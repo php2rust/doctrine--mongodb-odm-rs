@@ -14,6 +14,8 @@ php2rust-mongodb = { git = "https://github.com/php2rust/mongodb--mongo-php-libra
 php2rust-doctrine-persistence = { git = "https://github.com/php2rust/doctrine--persistence-rs", rev = "cdceca844af7dedcb99f1a24b6c4234cb2c38b9e" }
 php2rust-doctrine-collections = { git = "https://github.com/php2rust/doctrine--collections-rs", rev = "c801f9a3a2b7376a025fd31d67c61fd8170a19d3" }
 php2rust-doctrine-event-manager = { git = "https://github.com/php2rust/doctrine--event-manager-rs", rev = "6b7b1dc8689e3e58362aaed7c8da9dc87eb80543" }
+# The schema commands.
+symfony-console = { package = "php2rust-symfony-console", git = "https://github.com/php2rust/symfony--symfony-rs", rev = "fcb90001b145d75d614e3c13806edd4299353079" }
 
 [[test]]
 name = "main"

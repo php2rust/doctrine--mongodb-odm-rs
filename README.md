@@ -25,8 +25,8 @@ An unofficial Rust port of [doctrine/mongodb-odm](https://github.com/doctrine/mo
 
 | Package | Tests | Ported | n/a | Pending |
 |---|---:|---:|---:|---:|
-| doctrine/mongodb-odm | 1611 | 133 | 0 | 1478 |
-| **Total** | 1611 | 133 | 0 | 1478 |
+| doctrine/mongodb-odm | 1611 | 146 | 0 | 1465 |
+| **Total** | 1611 | 146 | 0 | 1465 |
 
 ## Differences from upstream
 
@@ -50,7 +50,11 @@ An unofficial Rust port of [doctrine/mongodb-odm](https://github.com/doctrine/mo
   transactional flushes, `repositoryMethod` references, the `UUID`,
   `ALNUM` and custom identifier generators, the `decimal128`, `uuid` and
   vector types, GridFS, views, time series, sharding, validators,
-  encryption and search indexes.
+  encryption and search index mappings. The schema commands are
+  `odm:schema:create` and `odm:schema:drop`; the other console commands
+  are not ported.
+- A repository factory gives `DocumentRepository` objects (upstream: any
+  `ObjectRepository`).
 - Known gap: a managed document cannot become a lazy ghost again
   (`ReflectionClass::resetAsLazyGhost()`), so zenstruck/foundry's
   `AutoRefreshTest` cannot run on it yet. It needs support in
@@ -74,6 +78,8 @@ server, what a `pending` row covers only in part. Pending for that reason:
 - `ReferencesTest`, `UnitOfWorkTest`, `DocumentRepositoryTest`: the rows
   that use the query builder, `matching()`, lazy proxies, GridFS or
   transactions.
+- `CreateCommandTest` and `DropCommandTest`: the rows of the `atlas` group
+  need a search index mapping and a server with Atlas Search.
 
 The shared `Documents\*` fixtures (`tests/documents.rs`) leave out the
 fields whose mapping is not ported or that lead to unused fixtures; no

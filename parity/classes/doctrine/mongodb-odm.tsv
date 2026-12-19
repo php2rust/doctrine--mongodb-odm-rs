@@ -327,15 +327,15 @@ src/Tools/Console/Command/GenerateHydratorsCommand.php	GenerateHydratorsCommand	
 src/Tools/Console/Command/GeneratePersistentCollectionsCommand.php	GeneratePersistentCollectionsCommand	97	pending	
 src/Tools/Console/Command/GenerateProxiesCommand.php	GenerateProxiesCommand	85	pending	
 src/Tools/Console/Command/QueryCommand.php	QueryCommand	90	pending	
-src/Tools/Console/Command/Schema/AbstractCommand.php	AbstractCommand	96	pending	
+src/Tools/Console/Command/Schema/AbstractCommand.php	AbstractCommand	96	ported	crates/mongodb-odm/src/tools/console/command/schema/abstract_command.rs
 src/Tools/Console/Command/Schema/AbstractCommandCompatibility.php	AbstractCommandCompatibility AbstractCommandCompatibility	21	pending	
-src/Tools/Console/Command/Schema/CreateCommand.php	CreateCommand	110	pending	
-src/Tools/Console/Command/Schema/DropCommand.php	DropCommand	107	pending	
-src/Tools/Console/Command/Schema/SearchIndexWaitTrait.php	SearchIndexWaitTrait	74	pending	
+src/Tools/Console/Command/Schema/CreateCommand.php	CreateCommand	110	ported	crates/mongodb-odm/src/tools/console/command/schema/create_command.rs
+src/Tools/Console/Command/Schema/DropCommand.php	DropCommand	107	ported	crates/mongodb-odm/src/tools/console/command/schema/drop_command.rs
+src/Tools/Console/Command/Schema/SearchIndexWaitTrait.php	SearchIndexWaitTrait	74	ported	crates/mongodb-odm/src/tools/console/command/schema/search_index_wait_trait.rs
 src/Tools/Console/Command/Schema/ShardCommand.php	ShardCommand	50	pending	
 src/Tools/Console/Command/Schema/UpdateCommand.php	UpdateCommand	91	pending	
 src/Tools/Console/Command/Schema/ValidateCommand.php	ValidateCommand	46	pending	
-src/Tools/Console/Helper/DocumentManagerHelper.php	DocumentManagerHelperCompatibility DocumentManagerHelperCompatibility DocumentManagerHelper	36	pending	
+src/Tools/Console/Helper/DocumentManagerHelper.php	DocumentManagerHelperCompatibility DocumentManagerHelperCompatibility DocumentManagerHelper	36	ported	crates/mongodb-odm/src/tools/console/helper/document_manager_helper.rs
 src/Tools/Console/MetadataFilter.php	MetadataFilter	42	pending	
 src/Tools/ResolveTargetDocumentListener.php	ResolveTargetDocumentListener	75	pending	
 src/Types/AbstractVectorType.php	AbstractVectorType	91	pending	

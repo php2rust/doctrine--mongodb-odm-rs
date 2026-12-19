@@ -17,6 +17,7 @@ pub mod persisters;
 mod poison;
 pub mod repository;
 pub mod schema_manager;
+pub mod tools;
 pub mod types;
 pub mod unit_of_work;
 mod util;

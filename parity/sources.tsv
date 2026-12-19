@@ -83,6 +83,11 @@ crates/mongodb-odm/src/repository.rs	doctrine/mongodb-odm	src/Repository/Reposit
 crates/mongodb-odm/src/repository.rs	doctrine/mongodb-odm	src/Repository/AbstractRepositoryFactory.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
 crates/mongodb-odm/src/repository.rs	doctrine/mongodb-odm	src/Repository/DefaultRepositoryFactory.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
 crates/mongodb-odm/src/schema_manager.rs	doctrine/mongodb-odm	src/SchemaManager.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
+crates/mongodb-odm/src/tools/console/command/schema/abstract_command.rs	doctrine/mongodb-odm	src/Tools/Console/Command/Schema/AbstractCommand.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
+crates/mongodb-odm/src/tools/console/command/schema/create_command.rs	doctrine/mongodb-odm	src/Tools/Console/Command/Schema/CreateCommand.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
+crates/mongodb-odm/src/tools/console/command/schema/drop_command.rs	doctrine/mongodb-odm	src/Tools/Console/Command/Schema/DropCommand.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
+crates/mongodb-odm/src/tools/console/command/schema/search_index_wait_trait.rs	doctrine/mongodb-odm	src/Tools/Console/Command/Schema/SearchIndexWaitTrait.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
+crates/mongodb-odm/src/tools/console/helper/document_manager_helper.rs	doctrine/mongodb-odm	src/Tools/Console/Helper/DocumentManagerHelper.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
 crates/mongodb-odm/src/types.rs	doctrine/mongodb-odm	src/Types/Type.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
 crates/mongodb-odm/src/types.rs	doctrine/mongodb-odm	src/Types/IdType.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
 crates/mongodb-odm/src/types.rs	doctrine/mongodb-odm	src/Types/IntIdType.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
@@ -132,6 +137,11 @@ crates/mongodb-odm/tests/mapping/property_accessors/read_only_accessor_test.rs	d
 crates/mongodb-odm/tests/persistent_collection_test.rs	doctrine/mongodb-odm	tests/Tests/PersistentCollectionTest.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
 crates/mongodb-odm/tests/schema_manager_test.rs	doctrine/mongodb-odm	tests/Tests/SchemaManagerTest.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
 crates/mongodb-odm/tests/support.rs	doctrine/mongodb-odm	tests/Tests/BaseTestCase.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
+crates/mongodb-odm/tests/tools/console/command/schema/create_command_test.rs	doctrine/mongodb-odm	tests/Tests/Tools/Console/Command/Schema/CreateCommandTest.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
+crates/mongodb-odm/tests/tools/console/command/schema/create_command_test.rs	doctrine/mongodb-odm	tests/Tests/Tools/Console/Command/AbstractCommandTestCase.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
+crates/mongodb-odm/tests/tools/console/command/schema/drop_command_test.rs	doctrine/mongodb-odm	tests/Tests/Tools/Console/Command/Schema/DropCommandTest.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
+crates/mongodb-odm/tests/tools/console/command/schema/drop_command_test.rs	doctrine/mongodb-odm	tests/Tests/Tools/Console/Command/AbstractCommandTestCase.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
+crates/mongodb-odm/tests/tools/console/command/schema/search_index_wait_trait_test.rs	doctrine/mongodb-odm	tests/Tests/Tools/Console/Command/Schema/SearchIndexWaitTraitTest.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
 crates/mongodb-odm/tests/types/date_immutable_type_test.rs	doctrine/mongodb-odm	tests/Tests/Types/DateImmutableTypeTest.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
 crates/mongodb-odm/tests/types/date_type_test.rs	doctrine/mongodb-odm	tests/Tests/Types/DateTypeTest.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
 crates/mongodb-odm/tests/types/type_test.rs	doctrine/mongodb-odm	tests/Tests/Types/TypeTest.php	2f95a18734d8c93a22ed80705173508c5a3a8e15

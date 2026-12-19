@@ -1456,20 +1456,20 @@ tests/Tests/SchemaManagerTest.php	SchemaManagerTest::testUpdateDocumentValidator
 tests/Tests/SchemaManagerTest.php	SchemaManagerTest::testUpdateDocumentWhenSearchNotEnabled	pending	
 tests/Tests/SchemaManagerTest.php	SchemaManagerTest::testUpdateValidators	pending	
 tests/Tests/Tools/Console/Command/Schema/CreateCommandTest.php	CreateCommandTest::testClassScopedCreateIncludesSearchIndex	pending	
-tests/Tests/Tools/Console/Command/Schema/CreateCommandTest.php	CreateCommandTest::testClassScopedCreateOrder	pending	
-tests/Tests/Tools/Console/Command/Schema/CreateCommandTest.php	CreateCommandTest::testCollectionOnly	pending	
-tests/Tests/Tools/Console/Command/Schema/CreateCommandTest.php	CreateCommandTest::testIndexOnly	pending	
-tests/Tests/Tools/Console/Command/Schema/DropCommandTest.php	DropCommandTest::testAllClassesDropRunsFullOrderIncludingDatabase	pending	
-tests/Tests/Tools/Console/Command/Schema/DropCommandTest.php	DropCommandTest::testClassScopedDropCombinedFlagsPreservesOrder	pending	
-tests/Tests/Tools/Console/Command/Schema/DropCommandTest.php	DropCommandTest::testClassScopedDropExcludesDatabase	pending	
+tests/Tests/Tools/Console/Command/Schema/CreateCommandTest.php	CreateCommandTest::testClassScopedCreateOrder	ported	crates/mongodb-odm/tests/tools/console/command/schema/create_command_test.rs::testClassScopedCreateOrder
+tests/Tests/Tools/Console/Command/Schema/CreateCommandTest.php	CreateCommandTest::testCollectionOnly	ported	crates/mongodb-odm/tests/tools/console/command/schema/create_command_test.rs::testCollectionOnly
+tests/Tests/Tools/Console/Command/Schema/CreateCommandTest.php	CreateCommandTest::testIndexOnly	ported	crates/mongodb-odm/tests/tools/console/command/schema/create_command_test.rs::testIndexOnly
+tests/Tests/Tools/Console/Command/Schema/DropCommandTest.php	DropCommandTest::testAllClassesDropRunsFullOrderIncludingDatabase	ported	crates/mongodb-odm/tests/tools/console/command/schema/drop_command_test.rs::testAllClassesDropRunsFullOrderIncludingDatabase
+tests/Tests/Tools/Console/Command/Schema/DropCommandTest.php	DropCommandTest::testClassScopedDropCombinedFlagsPreservesOrder	ported	crates/mongodb-odm/tests/tools/console/command/schema/drop_command_test.rs::testClassScopedDropCombinedFlagsPreservesOrder
+tests/Tests/Tools/Console/Command/Schema/DropCommandTest.php	DropCommandTest::testClassScopedDropExcludesDatabase	ported	crates/mongodb-odm/tests/tools/console/command/schema/drop_command_test.rs::testClassScopedDropExcludesDatabase
 tests/Tests/Tools/Console/Command/Schema/DropCommandTest.php	DropCommandTest::testClassScopedDropIncludesSearchIndex	pending	
-tests/Tests/Tools/Console/Command/Schema/DropCommandTest.php	DropCommandTest::testClassScopedDropWithExplicitDbFlagDropsDatabase	pending	
-tests/Tests/Tools/Console/Command/Schema/DropCommandTest.php	DropCommandTest::testCollectionOnly	pending	
-tests/Tests/Tools/Console/Command/Schema/DropCommandTest.php	DropCommandTest::testIndexOnly	pending	
-tests/Tests/Tools/Console/Command/Schema/SearchIndexWaitTraitTest.php	SearchIndexWaitTraitTest::testWaitOptionNotPassed	pending	
-tests/Tests/Tools/Console/Command/Schema/SearchIndexWaitTraitTest.php	SearchIndexWaitTraitTest::testWaitOptionWithInvalidValueThrows	pending	
-tests/Tests/Tools/Console/Command/Schema/SearchIndexWaitTraitTest.php	SearchIndexWaitTraitTest::testWaitOptionWithValidValue	pending	
-tests/Tests/Tools/Console/Command/Schema/SearchIndexWaitTraitTest.php	SearchIndexWaitTraitTest::testWaitOptionWithoutValueUsesDefaultTimeout	pending	
+tests/Tests/Tools/Console/Command/Schema/DropCommandTest.php	DropCommandTest::testClassScopedDropWithExplicitDbFlagDropsDatabase	ported	crates/mongodb-odm/tests/tools/console/command/schema/drop_command_test.rs::testClassScopedDropWithExplicitDbFlagDropsDatabase
+tests/Tests/Tools/Console/Command/Schema/DropCommandTest.php	DropCommandTest::testCollectionOnly	ported	crates/mongodb-odm/tests/tools/console/command/schema/drop_command_test.rs::testCollectionOnly
+tests/Tests/Tools/Console/Command/Schema/DropCommandTest.php	DropCommandTest::testIndexOnly	ported	crates/mongodb-odm/tests/tools/console/command/schema/drop_command_test.rs::testIndexOnly
+tests/Tests/Tools/Console/Command/Schema/SearchIndexWaitTraitTest.php	SearchIndexWaitTraitTest::testWaitOptionNotPassed	ported	crates/mongodb-odm/tests/tools/console/command/schema/search_index_wait_trait_test.rs::testWaitOptionNotPassed
+tests/Tests/Tools/Console/Command/Schema/SearchIndexWaitTraitTest.php	SearchIndexWaitTraitTest::testWaitOptionWithInvalidValueThrows	ported	crates/mongodb-odm/tests/tools/console/command/schema/search_index_wait_trait_test.rs::testWaitOptionWithInvalidValueThrows
+tests/Tests/Tools/Console/Command/Schema/SearchIndexWaitTraitTest.php	SearchIndexWaitTraitTest::testWaitOptionWithValidValue	ported	crates/mongodb-odm/tests/tools/console/command/schema/search_index_wait_trait_test.rs::testWaitOptionWithValidValue
+tests/Tests/Tools/Console/Command/Schema/SearchIndexWaitTraitTest.php	SearchIndexWaitTraitTest::testWaitOptionWithoutValueUsesDefaultTimeout	ported	crates/mongodb-odm/tests/tools/console/command/schema/search_index_wait_trait_test.rs::testWaitOptionWithoutValueUsesDefaultTimeout
 tests/Tests/Tools/Console/Command/Schema/UpdateCommandTest.php	UpdateCommandTest::testClassScopedUpdateIncludesSearchIndex	pending	
 tests/Tests/Tools/Console/Command/Schema/UpdateCommandTest.php	UpdateCommandTest::testClassScopedUpdateOrder	pending	
 tests/Tests/Tools/Console/Command/Schema/UpdateCommandTest.php	UpdateCommandTest::testDisabledValidatorProcessing	pending	

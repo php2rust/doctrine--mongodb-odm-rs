@@ -44,6 +44,13 @@ mod mapping {
         mod read_only_accessor_test;
     }
 }
+mod tools {
+    mod console {
+        mod command {
+            mod schema;
+        }
+    }
+}
 mod types {
     mod date_immutable_type_test;
     mod date_type_test;
