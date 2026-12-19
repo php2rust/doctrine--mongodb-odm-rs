@@ -18,7 +18,7 @@
 use std::sync::Arc;
 
 use php_value::datetime::DateTime;
-use php_value::{Key, Object, PhpArray, Thrown, Value};
+use php_value::{Key, Object, PhpArray, Thrown, Value, php_array};
 use php2rust_doctrine_event_manager::EventDispatcher;
 
 use crate::document_manager::DocumentManager;
@@ -307,6 +307,9 @@ fn embedded_many(
     Ok(elements)
 }
 
+/// `loadReferenceManyCollectionOwningSide($collection)`: the references of
+/// the document in their stored order, or sorted by the server when the
+/// mapping has a `sort`.
 fn references(
     dm: &Arc<DocumentManager>,
     mapping: &PhpArray,
@@ -315,6 +318,9 @@ fn references(
     let strategy = util::string(mapping, "strategy").unwrap_or_default();
     let list = class_metadata::is_list(&strategy);
     let store_as = util::string(mapping, "storeAs").unwrap_or_default();
+    if util::not_empty(mapping, "sort") {
+        return sorted_references(dm, mapping, data, &store_as);
+    }
     let mut elements = PhpArray::new();
     for (key, reference) in data.iter() {
         let class_name = dm.get_class_name_for_association(mapping, reference)?;
@@ -328,6 +334,47 @@ fn references(
         }
     }
     Ok(elements)
+}
+
+/// The referenced documents of each class, found with the mapping's
+/// `criteria`, `sort`, `limit` and `skip`.
+fn sorted_references(
+    dm: &Arc<DocumentManager>,
+    mapping: &PhpArray,
+    data: &PhpArray,
+    store_as: &str,
+) -> Result<PhpArray, Thrown> {
+    let mut grouped_ids: Vec<(String, Vec<Value>)> = Vec::new();
+    for reference in data.values() {
+        let class_name = dm.get_class_name_for_association(mapping, reference)?;
+        let id = get_reference_id(reference, store_as);
+        match grouped_ids
+            .iter_mut()
+            .find(|(class, _)| *class == class_name)
+        {
+            Some((_, ids)) => ids.push(id),
+            None => grouped_ids.push((class_name, vec![id])),
+        }
+    }
+    let sort = util::array(mapping, "sort");
+    let mut documents = Vec::new();
+    for (class_name, ids) in grouped_ids {
+        let mut criteria = php_array! { "_id" => php_array! { "$in" => PhpArray::list(ids) } };
+        for (key, value) in util::array(mapping, "criteria").iter() {
+            criteria.insert(key.clone(), value.clone());
+        }
+        documents.extend(
+            dm.get_unit_of_work()
+                .get_document_persister(&class_name)?
+                .load_all_raw(
+                    &criteria,
+                    &sort,
+                    util::int(mapping, "limit"),
+                    util::int(mapping, "skip"),
+                )?,
+        );
+    }
+    Ok(PhpArray::list(documents.into_iter().map(Value::Object)))
 }
 
 /// The documents of an inverse reference: those whose `mappedBy` field
