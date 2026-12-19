@@ -1,5 +1,5 @@
-//! `Doctrine\ODM\MongoDB\Repository\DocumentRepository` and the default
-//! repository factory.
+//! `Doctrine\ODM\MongoDB\Repository\DocumentRepository` and the
+//! repository factories.
 //!
 //! A repository class other than `DocumentRepository` must be a class
 //! registered with `php_reflection` that extends it; its repository is a
@@ -15,7 +15,7 @@
 )]
 
 use std::fmt;
-use std::sync::{Arc, Weak};
+use std::sync::{Arc, Mutex, Weak};
 
 use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_persistence::{ObjectRepository, php_reflection};
@@ -24,6 +24,7 @@ use crate::document_manager::DocumentManager;
 use crate::mapping::class_metadata::ClassMetadata;
 use crate::mapping::mapping_exception;
 use crate::persisters::document_persister::DocumentPersister;
+use crate::poison::IgnorePoison;
 use crate::unit_of_work::Hints;
 use crate::{mongodb_exception, util};
 
@@ -218,12 +219,103 @@ impl ObjectRepository for DocumentRepository {
     }
 }
 
-/// `DefaultRepositoryFactory::createRepository($dm, $documentName)`.
-pub fn create_repository(
-    dm: &Arc<DocumentManager>,
+/// `RepositoryFactory`: gives the repository of a document class
+/// (`Configuration::setRepositoryFactory()`).
+pub trait RepositoryFactory: Send + Sync {
+    /// `getRepository($documentManager, $documentName)`.
+    fn get_repository(
+        &self,
+        document_manager: &Arc<DocumentManager>,
+        document_name: &str,
+    ) -> Result<Arc<DocumentRepository>, Thrown>;
+}
+
+/// A repository, with the class and the document manager it is for.
+type Created = (String, Weak<DocumentManager>, Arc<DocumentRepository>);
+
+/// `AbstractRepositoryFactory`: the repositories it created, one for each
+/// class and document manager.
+#[derive(Debug, Default)]
+pub struct AbstractRepositoryFactory {
+    repositories: Mutex<Vec<Created>>,
+}
+
+impl AbstractRepositoryFactory {
+    /// `getRepository($documentManager, $documentName)`, with the
+    /// subclass's `instantiateRepository($repositoryClassName,
+    /// $documentManager, $metadata)`.
+    pub fn get_repository(
+        &self,
+        document_manager: &Arc<DocumentManager>,
+        document_name: &str,
+        instantiate_repository: impl FnOnce(
+            &str,
+            &Arc<DocumentManager>,
+            Arc<ClassMetadata>,
+        ) -> Result<Arc<DocumentRepository>, Thrown>,
+    ) -> Result<Arc<DocumentRepository>, Thrown> {
+        let metadata = document_manager.get_class_metadata(document_name)?;
+        let name = metadata.name().to_owned();
+        let this = Arc::downgrade(document_manager);
+        if let Some(repository) = self.known(&name, &this) {
+            return Ok(repository);
+        }
+        let repository_class = repository_class_name(document_manager, &metadata, document_name)?;
+        let repository = instantiate_repository(&repository_class, document_manager, metadata)?;
+        self.repositories
+            .lock()
+            .ignore_poison()
+            .push((name, this, Arc::clone(&repository)));
+        Ok(repository)
+    }
+
+    /// `$this->repositoryList[$hashKey]`.
+    fn known(&self, name: &str, dm: &Weak<DocumentManager>) -> Option<Arc<DocumentRepository>> {
+        self.repositories
+            .lock()
+            .ignore_poison()
+            .iter()
+            .find(|(class, manager, _)| class == name && manager.ptr_eq(dm))
+            .map(|(.., repository)| Arc::clone(repository))
+    }
+}
+
+/// `DefaultRepositoryFactory`: makes the repository objects.
+#[derive(Debug, Default)]
+pub struct DefaultRepositoryFactory {
+    parent: AbstractRepositoryFactory,
+}
+
+impl DefaultRepositoryFactory {
+    /// `new DefaultRepositoryFactory()`.
+    pub fn new() -> Self {
+        Self::default()
+    }
+}
+
+impl RepositoryFactory for DefaultRepositoryFactory {
+    fn get_repository(
+        &self,
+        document_manager: &Arc<DocumentManager>,
+        document_name: &str,
+    ) -> Result<Arc<DocumentRepository>, Thrown> {
+        self.parent
+            .get_repository(document_manager, document_name, |class, dm, metadata| {
+                Ok(Arc::new(DocumentRepository::with_class(
+                    dm,
+                    metadata,
+                    class.to_owned(),
+                )))
+            })
+    }
+}
+
+/// The class `AbstractRepositoryFactory::createRepository()` instantiates.
+fn repository_class_name(
+    dm: &DocumentManager,
+    metadata: &ClassMetadata,
     document_name: &str,
-) -> Result<DocumentRepository, Thrown> {
-    let metadata = dm.get_class_metadata(document_name)?;
+) -> Result<String, Thrown> {
     let (custom, embedded, view) = {
         let info = metadata.read();
         (
@@ -258,9 +350,5 @@ pub fn create_repository(
             DocumentRepository::CLASS,
         ));
     }
-    Ok(DocumentRepository::with_class(
-        dm,
-        metadata,
-        repository_class,
-    ))
+    Ok(repository_class)
 }

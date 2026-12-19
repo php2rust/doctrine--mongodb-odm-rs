@@ -39,7 +39,7 @@ use crate::mapping::class_metadata::{
 use crate::mapping::class_metadata_factory::ClassMetadataFactory;
 use crate::mapping::mapping_exception;
 use crate::poison::IgnorePoison;
-use crate::repository::{self, DocumentRepository};
+use crate::repository::{DocumentRepository, RepositoryFactory};
 use crate::schema_manager::SchemaManager;
 use crate::unit_of_work::{Hints, UnitOfWork};
 use crate::{mongodb_exception, util};
@@ -57,7 +57,7 @@ pub struct DocumentManager {
     unit_of_work: UnitOfWork,
     event_manager: RwLock<EventManager>,
     schema_manager: SchemaManager,
-    repositories: Mutex<HashMap<String, Arc<DocumentRepository>>>,
+    repository_factory: Arc<dyn RepositoryFactory>,
     document_databases: Mutex<HashMap<String, Database>>,
     document_collections: Mutex<HashMap<String, Collection>>,
     closed: AtomicBool,
@@ -91,6 +91,7 @@ impl DocumentManager {
             )?,
         };
         let metadata_factory = Arc::new(ClassMetadataFactory::new());
+        let repository_factory = config.get_repository_factory();
         let dm = Arc::new_cyclic(|weak: &Weak<Self>| Self {
             client,
             config,
@@ -98,7 +99,7 @@ impl DocumentManager {
             unit_of_work: UnitOfWork::new(weak.clone()),
             event_manager: RwLock::new(event_manager.unwrap_or_default()),
             schema_manager: SchemaManager::new(weak.clone()),
-            repositories: Mutex::new(HashMap::new()),
+            repository_factory,
             document_databases: Mutex::new(HashMap::new()),
             document_collections: Mutex::new(HashMap::new()),
             closed: AtomicBool::new(false),
@@ -232,18 +233,10 @@ impl DocumentManager {
             .collect()
     }
 
-    /// `getRepository($className)`: one repository per class.
+    /// `getRepository($className)`: what the repository factory gives.
     pub fn get_repository(&self, class_name: &str) -> Result<Arc<DocumentRepository>, Thrown> {
-        let name = self.get_class_metadata(class_name)?.name().to_owned();
-        if let Some(repository) = self.repositories.lock().ignore_poison().get(&name) {
-            return Ok(repository.clone());
-        }
-        let repository = Arc::new(repository::create_repository(&self.arc()?, &name)?);
-        self.repositories
-            .lock()
-            .ignore_poison()
-            .insert(name, repository.clone());
-        Ok(repository)
+        self.repository_factory
+            .get_repository(&self.arc()?, class_name)
     }
 
     fn error_if_closed(&self) -> Result<(), Thrown> {

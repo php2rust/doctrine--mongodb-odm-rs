@@ -19,7 +19,7 @@ use php_value::{PhpArray, Thrown, Value};
 use php2rust_doctrine_persistence::mapping::driver::MappingDriver;
 use php2rust_mongodb::ext_mongodb::driver::WriteConcern;
 
-use crate::repository::DocumentRepository;
+use crate::repository::{DefaultRepositoryFactory, DocumentRepository, RepositoryFactory};
 
 /// `Configuration::AUTOGENERATE_NEVER`.
 pub const AUTOGENERATE_NEVER: i64 = 0;
@@ -55,6 +55,7 @@ pub struct Configuration {
     lazy_ghost_object: bool,
     native_lazy_object: bool,
     default_document_repository_class_name: Option<String>,
+    repository_factory: Option<Arc<dyn RepositoryFactory>>,
 }
 
 impl fmt::Debug for Configuration {
@@ -271,5 +272,17 @@ impl Configuration {
         self.default_document_repository_class_name
             .as_deref()
             .unwrap_or(DocumentRepository::CLASS)
+    }
+
+    /// `setRepositoryFactory($repositoryFactory)`.
+    pub fn set_repository_factory(&mut self, repository_factory: Arc<dyn RepositoryFactory>) {
+        self.repository_factory = Some(repository_factory);
+    }
+
+    /// `getRepositoryFactory()`: a `DefaultRepositoryFactory` unless set.
+    pub fn get_repository_factory(&self) -> Arc<dyn RepositoryFactory> {
+        self.repository_factory
+            .clone()
+            .unwrap_or_else(|| Arc::new(DefaultRepositoryFactory::new()))
     }
 }
