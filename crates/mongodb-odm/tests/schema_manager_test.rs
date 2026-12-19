@@ -486,7 +486,16 @@ fn setup(test: &str, classes: &[&str]) -> TestCase {
             vec![Field::typed("string").into(), Index::unique().into()],
         );
     });
-    documents::test_case(test, classes)
+    // Not Comment: MongoDB refuses its index, see
+    // `an_index_order_is_sent_as_it_is_written`.
+    documents::declare_documents();
+    let classes: Vec<&str> = documents::ALL
+        .iter()
+        .chain(classes)
+        .copied()
+        .filter(|class| *class != COMMENT)
+        .collect();
+    TestCase::new(test, &classes)
 }
 
 fn collections(t: &TestCase, class: &str) -> BTreeSet<String> {
@@ -529,7 +538,7 @@ fn create_collections_makes_one_collection_per_document() {
         .unwrap();
 
     let created = collections(&t, USER);
-    for class in [USER, GROUP, PROJECT, CMS_ARTICLE, COMMENT, CAPPED] {
+    for class in [USER, GROUP, PROJECT, CMS_ARTICLE, CAPPED] {
         assert!(created.contains(&collection_name(&t, class)), "{class}");
     }
     assert!(!created.contains("BaseDocument"), "a mapped superclass");
@@ -574,7 +583,6 @@ fn ensure_indexes_creates_the_mapped_indexes() {
 
     schema.ensure_indexes(None, None, false).unwrap();
     assert_eq!(names(["_id_", "topic_1"]), index_names(&t, CMS_COMMENT));
-    assert_eq!(names(["_id_", "date_1"]), index_names(&t, COMMENT));
     assert_eq!(
         names(["_id_", "userId_1"]),
         index_names(&t, SIMPLE_REFERENCE_USER)
@@ -590,6 +598,20 @@ fn ensure_indexes_creates_the_mapped_indexes() {
         .find(|index| index.name() == "name_1")
         .expect("the index");
     assert!(unique.is_unique());
+}
+
+/// `#[Index(order: '1')]` of `Documents\Comment`: the string is neither
+/// `asc` nor `desc`, so it goes to the server, which refuses it.
+#[test]
+fn an_index_order_is_sent_as_it_is_written() {
+    require_server!();
+    let t = documents::test_case("schema_index_order", &[]);
+    let (class, message) = thrown(
+        t.dm.get_schema_manager()
+            .ensure_document_indexes(COMMENT, None, None, false),
+    );
+    assert_eq!("MongoDB\\Driver\\Exception\\CommandException", class);
+    assert!(message.contains("Unknown index plugin '1'"), "{message}");
 }
 
 /// `testUpdateDocumentIndexesShouldCreateMappedIndexes`,

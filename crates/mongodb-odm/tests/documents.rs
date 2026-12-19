@@ -10,13 +10,12 @@ use std::sync::Once;
 
 use php_value::datetime::{DateTime, DateTimeImmutable, date_default_timezone_get};
 use php_value::{Object, PhpArray, Value, php_array};
-use php2rust_doctrine_mongodb_odm::DocumentRepository;
-use php2rust_doctrine_mongodb_odm::event;
 use php2rust_doctrine_mongodb_odm::mapping::attributes::{
     ClassAttributes, Document, EmbedMany, EmbedOne, EmbeddedDocument, Field, Id, Index,
     MappedSuperclass, MappingAttribute, ReferenceMany, ReferenceOne, register_attributes,
 };
 use php2rust_doctrine_mongodb_odm::object::{register_method, void_method};
+use php2rust_doctrine_mongodb_odm::{DocumentRepository, event};
 use php2rust_doctrine_persistence::php_reflection::{ClassInfo, PropertyInfo};
 
 use crate::array_collection::array_collection;
@@ -107,7 +106,7 @@ fn named(mut field: Field, name: &str) -> Field {
     field
 }
 
-fn nullable(mut field: Field) -> Field {
+const fn nullable(mut field: Field) -> Field {
     field.field.nullable = true;
     field
 }
@@ -163,7 +162,8 @@ fn embedded_document(name: &str, properties: Vec<Property>) {
     });
 }
 
-fn declare_documents() {
+/// Declares the shared documents, once.
+pub fn declare_documents() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
         declare_user();
@@ -175,6 +175,7 @@ fn declare_documents() {
     });
 }
 
+#[expect(clippy::too_many_lines, reason = "the mapping of User")]
 fn declare_user() {
     declare(
         ClassInfo::class(BASE_DOCUMENT).abstract_class(),
@@ -239,7 +240,10 @@ fn declare_user() {
             property("password", Field::typed("bin_md5")),
             property("createdAt", Field::typed("date")),
             property("deletedAt", Field::typed("int")),
-            property("disabledAt", nullable(named(Field::typed("date"), "disable-at"))),
+            property(
+                "disabledAt",
+                nullable(named(Field::typed("date"), "disable-at")),
+            ),
             property("address", EmbedOne::target(ADDRESS)),
             property("addressNullable", address_nullable),
             property("profile", reference(PROFILE, "dbRef", &["all"])),
@@ -344,7 +348,11 @@ fn declare_user_parts() {
         SIMPLE_REFERENCE_USER,
         vec![
             property("id", Id::default()),
-            ("user", Value::Null, vec![user.into(), Index::default().into()]),
+            (
+                "user",
+                Value::Null,
+                vec![user.into(), Index::default().into()],
+            ),
             with_default(
                 property("users", references(USER, "id", &[])),
                 PhpArray::new(),

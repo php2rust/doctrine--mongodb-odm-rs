@@ -379,7 +379,9 @@ fn testParentAssociations() {
     uow.set_parent_association(&parent, mapping("c"), Some(b), "b.c");
     uow.set_parent_association(&document, mapping("c"), Some(parent.clone()), "b.c.d");
 
-    let (found_mapping, found_parent, path) = uow.get_parent_association(&document).expect("an association");
+    let (found_mapping, found_parent, path) = uow
+        .get_parent_association(&document)
+        .expect("an association");
     assert!(loose_equals(
         &Value::Array(mapping("c")),
         &Value::Array(found_mapping)
@@ -787,7 +789,10 @@ fn testCommitsInProgressIsUpdatedOnException() {
 
     t.dm.persist(&user).unwrap();
     let (class, message) = thrown(t.dm.flush());
-    assert_eq!(("Exception", "This should not happen"), (&*class, &*message));
+    assert_eq!(
+        ("Exception", "This should not happen"),
+        (&*class, &*message)
+    );
 
     // Upstream reads the private property through a bound closure.
     let uow = format!("{:?}", t.dm.get_unit_of_work());

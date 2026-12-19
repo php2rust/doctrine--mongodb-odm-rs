@@ -13,6 +13,7 @@ use php2rust_doctrine_mongodb_odm::mapping::attributes::{
     ClassAttributes, Document, EmbedMany, EmbedOne, EmbeddedDocument, Field, Id, MappedSuperclass,
     ReferenceOne, register_attributes,
 };
+use php2rust_doctrine_mongodb_odm::types;
 use php2rust_doctrine_persistence::php_reflection::{ClassInfo, PropertyInfo, class_info};
 
 use crate::array_collection::array_collection;
@@ -26,7 +27,8 @@ const BASE: &str = "Zenstruck\\Foundry\\Tests\\Fixture\\Model\\Base";
 const GENERIC_MODEL: &str = "Zenstruck\\Foundry\\Tests\\Fixture\\Model\\GenericModel";
 const GENERIC_DOCUMENT: &str = "Zenstruck\\Foundry\\Tests\\Fixture\\Document\\GenericDocument";
 const EMBEDDABLE: &str = "Zenstruck\\Foundry\\Tests\\Fixture\\Model\\Embeddable";
-const WITH_EMBEDDABLE: &str = "Zenstruck\\Foundry\\Tests\\Fixture\\Document\\WithEmbeddableDocument";
+const WITH_EMBEDDABLE: &str =
+    "Zenstruck\\Foundry\\Tests\\Fixture\\Document\\WithEmbeddableDocument";
 const WITH_READONLY: &str = "Zenstruck\\Foundry\\Tests\\Fixture\\Document\\DocumentWithReadonly";
 const WITH_UID: &str = "Zenstruck\\Foundry\\Tests\\Fixture\\Document\\DocumentWithUid";
 const WITH_ENUM_ARRAYS: &str =
@@ -103,9 +105,8 @@ fn declare_documents() {
 }
 
 fn declare_generic_document() {
-    let null = |name: &str, ty: &str| {
-        PropertyInfo::typed(name, ty, true).default_value(Value::Null)
-    };
+    let null =
+        |name: &str, ty: &str| PropertyInfo::typed(name, ty, true).default_value(Value::Null);
     declare_class_info(
         ClassInfo::class(GENERIC_MODEL)
             .abstract_class()
@@ -184,7 +185,8 @@ fn declare_embeddables() {
 
 fn declare_others() {
     declare_class_info(
-        ClassInfo::class(WITH_UID).property(PropertyInfo::typed("id", "string", false).no_default()),
+        ClassInfo::class(WITH_UID)
+            .property(PropertyInfo::typed("id", "string", false).no_default()),
     );
     let mut uid = Id::strategy("NONE");
     uid.field.r#type = Some("bin_uuid".to_owned());
@@ -227,9 +229,7 @@ fn declare_others() {
     );
     let mut listened = ReferenceOne::target(FOR_EVENTS);
     listened.0.cascade = Value::Array(PhpArray::list([Value::from("persist")]));
-    register_attributes(
-        named_attributes(WITH_RELATION).property("listened", [listened.into()]),
-    );
+    register_attributes(named_attributes(WITH_RELATION).property("listened", [listened.into()]));
 }
 
 fn setup(test: &str) -> TestCase {
@@ -243,7 +243,7 @@ fn enum_case(class: &str, number: usize) -> Value {
     Value::Object(class_info(class).expect("an enum").cases()[number].clone())
 }
 
-fn date() -> DateTimeImmutable {
+const fn date() -> DateTimeImmutable {
     DateTimeImmutable::from_timestamp(1_600_000_000, 0, TimeZone::Offset(0))
 }
 
@@ -278,9 +278,7 @@ fn reload(t: &TestCase, document: &Object) -> Object {
 /// `date->format('U.u')` of a date property.
 fn timestamp(value: &Value) -> i64 {
     let date = object(value);
-    php2rust_doctrine_mongodb_odm::types::date_of(&**date)
-        .expect("a date")
-        .timestamp()
+    types::date_of(&**date).expect("a date").timestamp()
 }
 
 #[test]
@@ -313,7 +311,14 @@ fn generic_documents_keep_every_field() {
     let next = new_generic("next");
     let next = reload(&t, &next);
     assert_eq!(Value::Int(2), get(&next, "id"));
-    for field in ["dateMutable", "bool", "float", "stringEnum", "intEnum", "date"] {
+    for field in [
+        "dateMutable",
+        "bool",
+        "float",
+        "stringEnum",
+        "intEnum",
+        "date",
+    ] {
         assert!(get(&next, field).is_null(), "{field}");
     }
 }
@@ -369,7 +374,10 @@ fn embedded_documents_are_saved_and_searched() {
     }
     assert!(
         repository
-            .find_one_by(&php_array! { "embeddable" => new_embeddable("other") }, None)
+            .find_one_by(
+                &php_array! { "embeddable" => new_embeddable("other") },
+                None
+            )
             .unwrap()
             .is_none()
     );

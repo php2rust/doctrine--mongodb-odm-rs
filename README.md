@@ -25,8 +25,8 @@ An unofficial Rust port of [doctrine/mongodb-odm](https://github.com/doctrine/mo
 
 | Package | Tests | Ported | n/a | Pending |
 |---|---:|---:|---:|---:|
-| doctrine/mongodb-odm | 1611 | 82 | 0 | 1529 |
-| **Total** | 1611 | 82 | 0 | 1529 |
+| doctrine/mongodb-odm | 1611 | 133 | 0 | 1478 |
+| **Total** | 1611 | 133 | 0 | 1478 |
 
 ## Differences from upstream
 

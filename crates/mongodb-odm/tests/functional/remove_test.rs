@@ -53,11 +53,7 @@ fn testRemove() {
     t.dm.remove(&user).unwrap();
     t.dm.flush().unwrap();
 
-    assert!(
-        t.dm.find(ACCOUNT, &get(&account, "id"))
-            .unwrap()
-            .is_none()
-    );
+    assert!(t.dm.find(ACCOUNT, &get(&account, "id")).unwrap().is_none());
     assert!(t.dm.find(USER, &get(&user, "id")).unwrap().is_none());
 }
 
@@ -243,20 +239,19 @@ fn removing_one_document_keeps_the_others() {
     t.dm.flush().unwrap();
     assert!(!t.dm.contains(&group));
 
-    let names: Vec<Value> = t
-        .dm
-        .get_repository(GROUP)
-        .unwrap()
-        .find_by(
-            &PhpArray::new(),
-            Some(&php_array! { "name" => "asc" }),
-            None,
-            None,
-        )
-        .unwrap()
-        .iter()
-        .map(|group| get(group, "name"))
-        .collect();
+    let names: Vec<Value> =
+        t.dm.get_repository(GROUP)
+            .unwrap()
+            .find_by(
+                &PhpArray::new(),
+                Some(&php_array! { "name" => "asc" }),
+                None,
+                None,
+            )
+            .unwrap()
+            .iter()
+            .map(|group| get(group, "name"))
+            .collect();
     assert_eq!(vec![Value::from("a"), Value::from("c")], names);
     assert_eq!(2, stored(&t, GROUP));
 }

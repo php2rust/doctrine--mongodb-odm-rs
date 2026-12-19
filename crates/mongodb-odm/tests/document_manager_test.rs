@@ -58,7 +58,10 @@ fn testGetConnection() {
 fn testGetMetadataFactory() {
     let t = setup("DocumentManagerTest::testGetMetadataFactory");
     assert_instance_of::<ClassMetadataFactory>(&**t.dm.get_metadata_factory());
-    assert!(Arc::ptr_eq(t.dm.get_metadata_factory(), t.dm.get_metadata_factory()));
+    assert!(Arc::ptr_eq(
+        t.dm.get_metadata_factory(),
+        t.dm.get_metadata_factory()
+    ));
 }
 
 #[test]
@@ -85,7 +88,10 @@ fn testGetEventManager() {
 fn testGetSchemaManager() {
     let t = setup("DocumentManagerTest::testGetSchemaManager");
     assert_instance_of::<SchemaManager>(t.dm.get_schema_manager());
-    assert!(ptr::eq(t.dm.get_schema_manager(), t.dm.get_schema_manager()));
+    assert!(ptr::eq(
+        t.dm.get_schema_manager(),
+        t.dm.get_schema_manager()
+    ));
 }
 
 #[test]

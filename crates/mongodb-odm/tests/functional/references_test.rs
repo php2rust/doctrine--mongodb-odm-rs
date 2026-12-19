@@ -35,10 +35,7 @@ fn raw(t: &TestCase, user: &Object) -> Value {
     let id = ObjectId::parse(id.as_bytes()).unwrap().object();
     t.dm.get_document_collection(USER)
         .unwrap()
-        .find_one(
-            &Value::Array(php_array! { "_id" => id }),
-            &PhpArray::new(),
-        )
+        .find_one(&Value::Array(php_array! { "_id" => id }), &PhpArray::new())
         .unwrap()
 }
 

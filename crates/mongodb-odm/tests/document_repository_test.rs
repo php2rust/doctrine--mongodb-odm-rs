@@ -14,7 +14,9 @@ use crate::support::{TestCase, append, assert_same, get, new_object, object, set
 /// `new ObjectId($document->getId())`.
 fn object_id(document: &Object) -> Value {
     let id = get(document, "id").to_php_string().expect("a string id");
-    ObjectId::parse(id.as_bytes()).expect("an ObjectId").object()
+    ObjectId::parse(id.as_bytes())
+        .expect("an ObjectId")
+        .object()
 }
 
 fn collection_name(t: &TestCase, class: &str) -> String {
