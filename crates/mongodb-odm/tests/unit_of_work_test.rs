@@ -6,7 +6,7 @@ use std::sync::{Arc, Once};
 use php_value::compare::loose_equals;
 use php_value::{Key, Object, PhpArray, Thrown, Value, php_array};
 use php2rust_doctrine_event_manager::{
-    EventArgs, EventListener, EventSubscriber, EventSubscriberRegistry, ListenerError,
+    EventArgs, EventListener, EventSubscriber, ListenerError,
 };
 use php2rust_doctrine_mongodb_odm::event::{self, ManagerEventArgs};
 use php2rust_doctrine_mongodb_odm::mapping::attributes::{
@@ -21,12 +21,12 @@ use php2rust_mongodb::ext_mongodb::bson::ObjectId;
 use crate::array_collection::array_collection;
 use crate::class_metadata_test_util::get_field_mapping;
 use crate::documents::{
-    self, ADDRESS, FORUM_AVATAR, FORUM_USER, USER, new_group, new_phonenumber, new_user,
+    self, ADDRESS, FORUM_AVATAR, FORUM_STAR, FORUM_USER, USER, new_group, new_phonenumber, new_user,
 };
 use crate::require_server;
 use crate::support::{
-    TestCase, append, assert_same, at, declare, declare_class_info, get, index, new_object,
-    new_object_id, set, thrown,
+    TestCase, append, assert_same, at, declare, declare_class_info, get, index,
+    is_lazy_object, new_object, new_object_id, object, set, thrown,
 };
 
 const PARENT_ASSOCIATION_TEST: &str = "Doctrine\\ODM\\MongoDB\\Tests\\ParentAssociationTest";
@@ -394,9 +394,8 @@ fn testParentAssociations() {
 fn testPreUpdateTriggeredWithEmptyChangeset() {
     require_server!();
     let t = setup("UnitOfWorkTest::testPreUpdateTriggeredWithEmptyChangeset");
-    t.dm.with_event_manager(|events| {
-        events.add_event_subscriber(Arc::new(PreUpdateListenerMock));
-    });
+    let events = t.dm.get_event_manager();
+    events.add_event_subscriber(Arc::new(PreUpdateListenerMock));
     let user = new_object(FORUM_USER);
     set(&user, "username", "12345");
 
@@ -406,6 +405,52 @@ fn testPreUpdateTriggeredWithEmptyChangeset() {
     set(&user, "username", "1234");
     t.dm.persist(&user).unwrap();
     t.dm.flush().unwrap();
+}
+
+/// The change set of a found user's `property`, a reference to a `class`,
+/// after it is computed again.
+fn recompute_reference(test: &str, property: &str, class: &str) -> PhpArray {
+    let t = setup(test);
+    let user = new_object(FORUM_USER);
+    set(&user, "username", "12345");
+    set(&user, property, Value::Object(new_object(class)));
+    t.dm.persist(&user).unwrap();
+    t.dm.flush().unwrap();
+    let id = get(&user, "id");
+    t.dm.clear().unwrap();
+
+    let user = t.dm.find(FORUM_USER, &id).unwrap().expect("the user");
+    let referenced = get(&user, property);
+    let referenced = object(&referenced);
+    assert!(is_lazy_object(referenced));
+
+    let class_metadata = t.dm.get_class_metadata(class).unwrap();
+    let uow = t.dm.get_unit_of_work();
+    uow.recompute_single_document_change_set(&class_metadata, referenced)
+        .unwrap();
+    uow.get_document_change_set(referenced)
+}
+
+#[test]
+fn testRecomputeChangesetForUninitializedProxyDoesNotCreateChangeset() {
+    require_server!();
+    let change_set = recompute_reference(
+        "UnitOfWorkTest::testRecomputeChangesetForUninitializedProxyDoesNotCreateChangeset",
+        "avatar",
+        FORUM_AVATAR,
+    );
+    assert_eq!(PhpArray::new(), change_set);
+}
+
+#[test]
+fn testRecomputeChangesetForNativeLazyGhostWithOnlyIdDoesNotCreateChangeset() {
+    require_server!();
+    let change_set = recompute_reference(
+        "UnitOfWorkTest::testRecomputeChangesetForNativeLazyGhostWithOnlyId",
+        "star",
+        FORUM_STAR,
+    );
+    assert_eq!(PhpArray::new(), change_set);
 }
 
 #[test]
@@ -781,9 +826,8 @@ fn testRecomputeUsesOriginalValueForIncrementDifference() {
 #[test]
 fn testCommitsInProgressIsUpdatedOnException() {
     let t = setup("UnitOfWorkTest::testCommitsInProgressIsUpdatedOnException");
-    t.dm.with_event_manager(|events| {
-        events.add_event_subscriber(Arc::new(ExceptionThrowingListenerMock));
-    });
+    let events = t.dm.get_event_manager();
+    events.add_event_subscriber(Arc::new(ExceptionThrowingListenerMock));
     let user = new_object(FORUM_USER);
     set(&user, "username", "12345");
 

@@ -48,6 +48,15 @@ pub const BLOG_POST: &str = "Documents\\BlogPost";
 pub const COMMENT: &str = "Documents\\Comment";
 pub const COMMENT_REPOSITORY: &str = "Documents\\CommentRepository";
 pub const TAG: &str = "Documents\\Tag";
+pub const ALBUM: &str = "Documents\\Album";
+pub const SONG: &str = "Documents\\Song";
+pub const EVENT: &str = "Documents\\Event";
+pub const SERVER: &str = "Documents\\Server";
+pub const GUEST_SERVER: &str = "Documents\\GuestServer";
+pub const AGENT: &str = "Documents\\Agent";
+pub const SPECIAL_USER: &str = "Documents\\SpecialUser";
+pub const DOCUMENT_WITH_UNMAPPED_PROPERTIES: &str =
+    "Documents\\DocumentWithUnmappedProperties";
 
 /// Every mapped fixture.
 pub const ALL: [&str; 26] = [
@@ -87,17 +96,17 @@ pub fn test_case(test: &str, classes: &[&str]) -> TestCase {
 }
 
 /// The mapping of one property: its name, its default and its attributes.
-type Property = (&'static str, Value, Vec<MappingAttribute>);
+pub type Property = (&'static str, Value, Vec<MappingAttribute>);
 
-fn property(name: &'static str, attribute: impl Into<MappingAttribute>) -> Property {
+pub fn property(name: &'static str, attribute: impl Into<MappingAttribute>) -> Property {
     (name, Value::Null, vec![attribute.into()])
 }
 
-fn with_default(property: Property, default: impl Into<Value>) -> Property {
+pub fn with_default(property: Property, default: impl Into<Value>) -> Property {
     (property.0, default.into(), property.2)
 }
 
-fn string(name: &'static str) -> Property {
+pub fn string(name: &'static str) -> Property {
     property(name, Field::typed("string"))
 }
 
@@ -117,14 +126,14 @@ fn increment(type_name: &str) -> Field {
     field
 }
 
-fn reference(target: &str, store_as: &str, cascade: &[&str]) -> ReferenceOne {
+pub fn reference(target: &str, store_as: &str, cascade: &[&str]) -> ReferenceOne {
     let mut reference = ReferenceOne::target(target);
     store_as.clone_into(&mut reference.0.store_as);
     reference.0.cascade = cascades(cascade);
     reference
 }
 
-fn references(target: &str, store_as: &str, cascade: &[&str]) -> ReferenceMany {
+pub fn references(target: &str, store_as: &str, cascade: &[&str]) -> ReferenceMany {
     let mut references = ReferenceMany::target(target);
     store_as.clone_into(&mut references.reference.store_as);
     references.reference.cascade = cascades(cascade);
@@ -135,7 +144,7 @@ fn cascades(cascade: &[&str]) -> Value {
     Value::Array(PhpArray::list(cascade.iter().map(|c| Value::from(*c))))
 }
 
-fn declare(
+pub fn declare(
     info: ClassInfo,
     properties: Vec<Property>,
     configure: impl FnOnce(ClassAttributes) -> ClassAttributes,
@@ -150,13 +159,13 @@ fn declare(
     register_attributes(attributes);
 }
 
-fn document(name: &str, properties: Vec<Property>) {
+pub fn document(name: &str, properties: Vec<Property>) {
     declare(ClassInfo::class(name), properties, |attributes| {
         attributes.class(Document::default())
     });
 }
 
-fn embedded_document(name: &str, properties: Vec<Property>) {
+pub fn embedded_document(name: &str, properties: Vec<Property>) {
     declare(ClassInfo::class(name), properties, |attributes| {
         attributes.class(EmbeddedDocument)
     });
@@ -172,6 +181,7 @@ pub fn declare_documents() {
         declare_forum();
         declare_cms();
         declare_blog();
+        declare_lazy();
     });
 }
 
@@ -597,6 +607,84 @@ fn declare_blog() {
 }
 
 /// `new DateTime()`.
+/// `Album`, `Event`, `Server`, ...: the documents of the lazy object tests.
+fn declare_lazy() {
+    declare(
+        ClassInfo::class(ALBUM),
+        vec![
+            property("id", Id::default()),
+            string("name"),
+            property("songs", EmbedMany::target(SONG)),
+        ],
+        |attributes| attributes.class(Document::collection("albums")),
+    );
+    embedded_document(SONG, vec![string("name")]);
+    document(
+        EVENT,
+        vec![
+            property("id", Id::default()),
+            property("user", reference(USER, "dbRef", &[])),
+            string("title"),
+            string("type"),
+        ],
+    );
+    let servers = || php_array! { "server" => SERVER, "server_guest" => GUEST_SERVER };
+    declare(
+        ClassInfo::class(SERVER),
+        vec![property("id", Id::default()), string("name")],
+        |attributes| {
+            attributes
+                .class(Document::collection("servers"))
+                .class(MappingAttribute::InheritanceType(
+                    "SINGLE_COLLECTION".to_owned(),
+                ))
+                .class(MappingAttribute::DiscriminatorField("stype".to_owned()))
+                .class(MappingAttribute::DiscriminatorMap(servers()))
+        },
+    );
+    declare(
+        ClassInfo::class(GUEST_SERVER).extends(SERVER),
+        vec![],
+        |attributes| attributes.class(Document::default()),
+    );
+    let mut server = ReferenceOne::default();
+    server.0.discriminator_map = Some(servers());
+    declare(
+        ClassInfo::class(AGENT),
+        vec![property("id", Id::default()), property("server", server)],
+        |attributes| attributes.class(Document::collection("agents")),
+    );
+    let text = |name: &str| PropertyInfo::typed(name, "string", false);
+    declare_class_info(
+        ClassInfo::class(DOCUMENT_WITH_UNMAPPED_PROPERTIES)
+            .property(text("id").no_default())
+            .property(text("foo").default_value(Value::from("bar")))
+            .property(text("mappedField").no_default()),
+    );
+    register_attributes(
+        ClassAttributes::new(DOCUMENT_WITH_UNMAPPED_PROPERTIES)
+            .class(Document::default())
+            .property("id", [Id::default().into()])
+            .property("mappedField", [Field::default().into()]),
+    );
+    declare(
+        ClassInfo::class(SPECIAL_USER).extends(USER),
+        vec![with_default(
+            property("rules", Field::typed("collection")),
+            PhpArray::new(),
+        )],
+        |attributes| attributes.class(Document::default()),
+    );
+}
+
+/// `new Album($name)`.
+pub fn new_album(name: &str) -> Object {
+    let album = new_object(ALBUM);
+    set(&album, "name", name);
+    set(&album, "songs", array_collection([]));
+    album
+}
+
 pub fn now() -> Value {
     DateTime::object(DateTimeImmutable::now(date_default_timezone_get()))
 }

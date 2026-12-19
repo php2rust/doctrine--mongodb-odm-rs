@@ -14,7 +14,7 @@ use std::sync::Arc;
 use php_value::{Key, Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_mongodb_odm::mapping::attribute_driver::AttributeDriver;
 use php2rust_doctrine_mongodb_odm::mapping::attributes::{self, ClassAttributes};
-use php2rust_doctrine_mongodb_odm::{Configuration, DocumentManager, object};
+use php2rust_doctrine_mongodb_odm::{Configuration, DocumentManager, ProxyFactory, object};
 use php2rust_doctrine_persistence::mapping::driver::ClassNames;
 use php2rust_doctrine_persistence::php_reflection::{
     self, ClassInfo, PropertyInfo, ReflectionClass,
@@ -83,6 +83,8 @@ pub fn get_configuration(database: &str, classes: &[&str]) -> Configuration {
     config.set_hydrator_namespace("Hydrators");
     config.set_persistent_collection_dir("/tmp/PersistentCollections");
     config.set_persistent_collection_namespace("PersistentCollections");
+    config.set_use_native_lazy_object(true);
+    ProxyFactory::enable_tracking(true);
     config.set_default_db(database);
     config.set_metadata_driver_impl(Arc::new(AttributeDriver::with_class_locator(Arc::new(
         ClassNames::new(classes.iter().copied()),
@@ -194,6 +196,23 @@ pub fn unset(collection: &Value, index: i64) {
 /// The object of `$value`.
 pub fn object(value: &Value) -> &Object {
     value.as_object().expect("an object")
+}
+
+/// `isLazyObject($document)` of `$value`: made as a lazy object, loaded since
+/// or not.
+pub fn is_lazy_object(value: &Object) -> bool {
+    ProxyFactory::is_lazy_object(value).expect("tracking is enabled")
+}
+
+/// `$this->dm->isUninitializedObject($object)`.
+pub fn is_uninitialized(t: &TestCase, object: &Object) -> bool {
+    t.dm.is_uninitialized_object(&Value::Object(Arc::clone(object)))
+}
+
+/// `$this->dm->flush(); $this->dm->clear();`.
+pub fn flush_and_clear(t: &TestCase) {
+    t.dm.flush().expect("a flush");
+    t.dm.clear().expect("a clear");
 }
 
 /// `assertSame($expected, $actual)` for objects: the same instance.
