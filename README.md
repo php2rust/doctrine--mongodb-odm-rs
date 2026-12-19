@@ -25,8 +25,34 @@ An unofficial Rust port of [doctrine/mongodb-odm](https://github.com/doctrine/mo
 
 | Package | Tests | Ported | n/a | Pending |
 |---|---:|---:|---:|---:|
-| doctrine/mongodb-odm | 1611 | 0 | 0 | 1611 |
-| **Total** | 1611 | 0 | 0 | 1611 |
+| doctrine/mongodb-odm | 1611 | 88 | 0 | 1523 |
+| **Total** | 1611 | 88 | 0 | 1523 |
+
+## Differences from upstream
+
+- Documents are objects of classes declared in persistence's class
+  registry (`object::declare_class`), with their mapping attributes
+  registered by `attributes::register_attributes` and the bodies of their
+  lifecycle callbacks by `object::register_method`. The attribute driver
+  finds the mapped classes with a class locator (persistence's
+  `ClassNames`) or its paths.
+- There are no proxies or lazy objects. `getReference()` returns the
+  managed document from the identity map, else loads it, else registers an
+  instance with only its identifier set; references are hydrated eagerly
+  and a `PersistentCollection` is always initialized. The proxy and
+  hydrator settings of `Configuration` are kept but unused.
+- Collections are written whole: `$set` of the new value (or `$unset` when
+  it is empty and `storeEmptyArray` is off), not the per-strategy updates
+  of `CollectionPersister`. A changed embedded document is `$set` whole or
+  updated through nested `prepareUpdateData()`.
+- Not ported: the query and aggregation builders, filters, `merge()`,
+  versioning and locking, the `NOTIFY` change tracking policy,
+  transactional flushes, `repositoryMethod` references, the `UUID`,
+  `ALNUM` and custom identifier generators, the `decimal128`, `uuid` and
+  vector types, GridFS, views, time series, sharding, validators,
+  encryption and search indexes.
+- `SchemaManager` compares an existing index with a mapped one by its
+  keys, `unique` and `sparse` options only.
 
 ## Checks
 
