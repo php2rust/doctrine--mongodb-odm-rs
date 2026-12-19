@@ -3,3 +3,26 @@
 //! doctrine/mongodb-odm-bundle and zenstruck/foundry use.
 //!
 //! Upstream: none
+
+pub mod configuration;
+pub mod document_manager;
+pub mod event;
+pub mod hydrator;
+pub mod id;
+pub mod mapping;
+pub mod mongodb_exception;
+pub mod object;
+pub mod persistent_collection;
+pub mod persisters;
+mod poison;
+pub mod repository;
+pub mod schema_manager;
+pub mod types;
+pub mod unit_of_work;
+mod util;
+
+pub use configuration::Configuration;
+pub use document_manager::DocumentManager;
+pub use persistent_collection::PersistentCollection;
+pub use repository::DocumentRepository;
+pub use unit_of_work::UnitOfWork;
