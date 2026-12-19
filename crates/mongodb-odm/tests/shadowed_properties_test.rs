@@ -2,11 +2,12 @@
 //! name have a value each, against what PHP 8.4.27 does
 //! (`oracle/recorders/shadowed_properties.php`): the `(array)` cast,
 //! reflection, lazy ghosts, hydration, the clone of an embedded document
-//! and change detection.
+//! (and its `__clone()`) and change detection.
 //!
 //! Upstream: none
 
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, LazyLock, Once};
 
 use php_value::{Object, PhpArray, Thrown, Value, json, php_array};
@@ -14,7 +15,7 @@ use php2rust_doctrine_mongodb_odm::mapping::attributes::{
     AbstractField, ClassAttributes, Document, EmbedOne, EmbeddedDocument, Field, Id,
     MappedSuperclass, register_attributes,
 };
-use php2rust_doctrine_mongodb_odm::object::DocumentObject;
+use php2rust_doctrine_mongodb_odm::object::{DocumentObject, register_method, void_method};
 use php2rust_doctrine_persistence::mapping::ClassMetadata as _;
 use php2rust_doctrine_persistence::php_reflection::{
     self, ClassInfo, PropertyInfo, ReflectionProperty,
@@ -31,6 +32,8 @@ const MAPPED_CHILD: &str = "Shadow\\MappedChild";
 const BOTH: &str = "Shadow\\Both";
 const EMBEDDED: &str = "Shadow\\Embedded";
 const OWNER: &str = "Shadow\\Owner";
+const CLONED: &str = "Shadow\\Cloned";
+const CLONE_OWNER: &str = "Shadow\\CloneOwner";
 const READONLY_BASE: &str = "Shadow\\ReadonlyBase";
 const READONLY_CHILD: &str = "Shadow\\ReadonlyChild";
 
@@ -109,9 +112,7 @@ fn declare_mapped_classes() {
             .property(code())
             .property(null("name", "string")),
     );
-    register_attributes(
-        document(CHILD, "child").property("name", [Field::typed("string").into()]),
-    );
+    register_attributes(document(CHILD, "child").property("name", [Field::typed("string").into()]));
     declare_class_info(
         ClassInfo::class(ID_CHILD).extends(BASE).property(
             PropertyInfo::typed("id", "int", true)
@@ -159,9 +160,44 @@ fn declare_mapped_classes() {
     );
 }
 
+/// `Cloned::$clones`.
+static CLONES: AtomicI64 = AtomicI64::new(0);
+
+fn declare_cloned() {
+    declare_class_info(ClassInfo::class(CLONED).property(null("name", "string")));
+    register_attributes(
+        ClassAttributes::new(CLONED)
+            .class(EmbeddedDocument)
+            .property("name", [Field::typed("string").into()]),
+    );
+    register_method(
+        CLONED,
+        "__clone",
+        void_method(|this, _| {
+            CLONES.fetch_add(1, Ordering::Relaxed);
+            let Value::String(name) = get(this, CLONED, "name") else {
+                panic!("a name");
+            };
+            let name = format!("{} cloned", name.to_string_lossy());
+            set(this, CLONED, "name", name);
+            Ok(())
+        }),
+    );
+    declare_class_info(
+        ClassInfo::class(CLONE_OWNER)
+            .property(null("id", "int"))
+            .property(null("embedded", CLONED)),
+    );
+    register_attributes(
+        id(document(CLONE_OWNER, "clone_owner"))
+            .property("embedded", [EmbedOne::target(CLONED).into()]),
+    );
+}
+
 fn declare_classes() {
     declare_class_info(ClassInfo::class(PLAIN_BASE).property(secret("base default").private()));
     declare_mapped_classes();
+    declare_cloned();
     declare_class_info(
         ClassInfo::class("Shadow\\Middle")
             .extends(PLAIN_BASE)
@@ -389,7 +425,16 @@ fn each_property_of_a_ghost_is_lazy() {
 
 fn set_up(test: &str) -> TestCase {
     declare();
-    TestCase::new(test, &[CHILD, ID_CHILD, MAPPED_CHILD, EMBEDDED, OWNER])
+    let classes = [
+        CHILD,
+        ID_CHILD,
+        MAPPED_CHILD,
+        EMBEDDED,
+        OWNER,
+        CLONED,
+        CLONE_OWNER,
+    ];
+    TestCase::new(test, &classes)
 }
 
 fn rows(t: &TestCase, class: &str) -> Value {
@@ -419,15 +464,11 @@ fn find(t: &TestCase, class: &str) -> Object {
 #[test]
 fn the_mapping_of_the_child_replaces_the_one_of_the_parent() {
     declare();
-    let t = TestCase::new(
-        "shadowed_properties_fields",
-        &[CHILD, MAPPED_CHILD, BOTH],
-    );
+    let t = TestCase::new("shadowed_properties_fields", &[CHILD, MAPPED_CHILD, BOTH]);
     for class in ["Child", "MappedChild", "Both"] {
-        let metadata = t
-            .dm
-            .get_class_metadata(&format!("Shadow\\{class}"))
-            .unwrap();
+        let metadata =
+            t.dm.get_class_metadata(&format!("Shadow\\{class}"))
+                .unwrap();
         let names = metadata.get_field_names().into_iter().map(|field| {
             let mapping = metadata.get_field_mapping(&field).unwrap();
             mapping.get(&"name".into()).cloned().expect("a name")
@@ -530,6 +571,19 @@ fn the_mapped_property_of_the_child_is_hydrated_and_saved() {
     assert_eq!(cast(&recorded("mapped_found")), raw(&found));
 }
 
+/// Two saved owners of `embedded`.
+fn save_owners(t: &TestCase, class: &str, embedded: &Object) -> [Object; 2] {
+    let owners = [1_i64, 2].map(|id| {
+        let owner = new_object(class);
+        set(&owner, class, "id", id);
+        set(&owner, class, "embedded", Value::Object(embedded.clone()));
+        t.dm.persist(&owner).unwrap();
+        owner
+    });
+    t.dm.flush().unwrap();
+    owners
+}
+
 /// The second owner of an embedded document gets a clone, with both values.
 #[test]
 fn the_clone_of_an_embedded_document_has_both_values() {
@@ -538,14 +592,7 @@ fn the_clone_of_an_embedded_document_has_both_values() {
     let embedded = new_object(EMBEDDED);
     set(&embedded, PLAIN_BASE, "secret", "base");
     set(&embedded, EMBEDDED, "secret", "child");
-    let owners = [1_i64, 2].map(|id| {
-        let owner = new_object(OWNER);
-        set(&owner, OWNER, "id", id);
-        set(&owner, OWNER, "embedded", Value::Object(embedded.clone()));
-        t.dm.persist(&owner).unwrap();
-        owner
-    });
-    t.dm.flush().unwrap();
+    let owners = save_owners(&t, OWNER, &embedded);
     let Value::Array(expected) = recorded("embedded") else {
         panic!("a list is recorded");
     };
@@ -556,4 +603,24 @@ fn the_clone_of_an_embedded_document_has_both_values() {
         assert_eq!(at(expected, "same"), Value::from(same));
         assert_eq!(cast(&at(expected, "raw")), raw(object(&of_owner)));
     }
+}
+
+#[test]
+fn cloning_an_embedded_document_calls_its_clone_method() {
+    require_server!();
+    let t = set_up("shadowed_properties_clone");
+    let embedded = new_object(CLONED);
+    set(&embedded, CLONED, "name", "name");
+    let owners = save_owners(&t, CLONE_OWNER, &embedded);
+    let names = owners.iter().map(|owner| {
+        let of_owner = get(owner, CLONE_OWNER, "embedded");
+        get(object(&of_owner), CLONED, "name")
+    });
+    let expected = recorded("embedded_clone");
+    assert_eq!(at(&expected, "names"), Value::Array(PhpArray::list(names)));
+    assert_eq!(
+        at(&expected, "clones"),
+        Value::Int(CLONES.load(Ordering::Relaxed))
+    );
+    assert_eq!(at(&expected, "stored"), rows(&t, CLONE_OWNER));
 }

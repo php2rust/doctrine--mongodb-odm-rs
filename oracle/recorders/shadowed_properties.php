@@ -86,6 +86,30 @@ class Owner
     public ?Embedded $embedded = null;
 }
 
+#[ODM\EmbeddedDocument]
+class Cloned
+{
+    public static int $clones = 0;
+
+    #[ODM\Field(type: 'string')]
+    public ?string $name = null;
+
+    public function __clone()
+    {
+        self::$clones++;
+        $this->name .= ' cloned';
+    }
+}
+
+#[ODM\Document(collection: 'clone_owner')]
+class CloneOwner
+{
+    #[ODM\Id(type: 'int', strategy: 'NONE')]
+    public ?int $id = null;
+    #[ODM\EmbedOne(targetDocument: Cloned::class)]
+    public ?Cloned $embedded = null;
+}
+
 class Middle extends PlainBase
 {
     private ?string $secret = 'middle default';
@@ -311,6 +335,24 @@ $out['embedded'] = array_map(
     ],
     $owners,
 );
+
+// The same, with a __clone().
+$embedded = new Cloned();
+$embedded->name = 'name';
+$owners = [];
+foreach ([1, 2] as $id) {
+    $owner = new CloneOwner();
+    $owner->id = $id;
+    $owner->embedded = $embedded;
+    $dm->persist($owner);
+    $owners[] = $owner;
+}
+$dm->flush();
+$out['embedded_clone'] = [
+    'clones' => Cloned::$clones,
+    'names' => array_map(static fn (CloneOwner $owner): ?string => $owner->embedded->name, $owners),
+    'stored' => $rows(CloneOwner::class),
+];
 
 $dm->getClient()->dropDatabase('shadowed_properties');
 

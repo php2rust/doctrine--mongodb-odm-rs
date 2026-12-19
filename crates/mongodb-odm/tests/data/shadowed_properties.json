@@ -244,5 +244,26 @@
                 "\u0000Shadow\\PlainBase\u0000secret": "base"
             }
         }
-    ]
+    ],
+    "embedded_clone": {
+        "clones": 1,
+        "names": [
+            "name",
+            "name cloned"
+        ],
+        "stored": [
+            {
+                "_id": 1,
+                "embedded": {
+                    "name": "name"
+                }
+            },
+            {
+                "_id": 2,
+                "embedded": {
+                    "name": "name cloned"
+                }
+            }
+        ]
+    }
 }

@@ -40,7 +40,7 @@ use crate::event::{
 use crate::mapping::class_metadata::{
     self, ClassMetadata, GENERATOR_TYPE_AUTO, GENERATOR_TYPE_NONE, MANY, ONE,
 };
-use crate::object::DocumentObject;
+use crate::object::{self, Call, DocumentObject};
 use crate::persistent_collection::{self, PersistentCollection};
 use crate::persisters::document_persister::DocumentPersister;
 use crate::poison::IgnorePoison;
@@ -1968,12 +1968,21 @@ fn related_objects(value: &Value) -> Result<Vec<Object>, Thrown> {
     })
 }
 
-/// `clone $object`: a new instance of the class with the same property
-/// values (a shallow copy).
+/// `clone $object`: a shallow copy, on which the class's `__clone()` body
+/// runs when one is registered ([`object::register_method`]).
 fn clone_object(object: &Object) -> Result<Object, Thrown> {
-    if let Some(document) = DocumentObject::of(&**object) {
-        return document.clone_object();
+    let copy = match DocumentObject::of(&**object) {
+        Some(document) => document.copy()?,
+        None => copy_properties(object)?,
+    };
+    if let Some(body) = object::find_method(copy.class(), "__clone") {
+        body(&copy, Call::default())?;
     }
+    Ok(copy)
+}
+
+/// A new instance of the class with the same property values.
+fn copy_properties(object: &Object) -> Result<Object, Thrown> {
     let copy = ReflectionClass::new(object.class())?.new_instance_without_constructor()?;
     let mut class = php_reflection::class_info(object.class());
     let mut depth = 0;

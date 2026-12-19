@@ -172,23 +172,24 @@ impl DocumentObject {
         Some(ghost)
     }
 
-    /// `clone $object`: a copy of every property (objects stay shared
-    /// handles), after a lazy ghost is loaded.
+    /// `clone $object` before its `__clone()`: a copy of every property
+    /// (objects stay shared handles), after a lazy ghost is loaded.
     ///
     /// # Errors
     ///
     /// What the initializer throws.
-    pub(crate) fn clone_object(&self) -> Result<Object, Thrown> {
+    pub(crate) fn copy(&self) -> Result<Object, Thrown> {
         self.initialize()?;
         let properties = self.properties.read().ignore_poison().clone();
-        Ok(Arc::new_cyclic(|this| Self {
+        let copy: Arc<Self> = Arc::new_cyclic(|this| Self {
             class: self.class.clone(),
             this: this.clone(),
             properties: RwLock::new(properties),
             has_shadowed: self.has_shadowed,
             readonly: self.readonly.clone(),
             ghost: Mutex::default(),
-        }))
+        });
+        Ok(copy)
     }
 
     /// `$object instanceof` this type.
