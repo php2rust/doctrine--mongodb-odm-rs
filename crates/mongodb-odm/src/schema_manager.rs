@@ -1,0 +1,464 @@
+//! `Doctrine\ODM\MongoDB\SchemaManager`: creates and drops the collections,
+//! indexes and databases of the mapped documents.
+//!
+//! Search indexes, validators, sharding, `GridFS` buckets, views, time
+//! series and encrypted collections are not ported.
+//!
+//! Upstream: doctrine/mongodb-odm src/SchemaManager.php
+
+#![expect(
+    clippy::disallowed_types,
+    reason = "the document manager and metadata are shared"
+)]
+
+use std::collections::HashSet;
+use std::sync::{Arc, Weak};
+
+use php_value::{Key, PhpArray, Thrown, Value, compare};
+use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
+use php2rust_mongodb::model::IndexInfo;
+
+use crate::document_manager::DocumentManager;
+use crate::mapping::class_metadata::{ClassMetadata, INHERITANCE_TYPE_SINGLE_COLLECTION};
+use crate::{hydrator, mongodb_exception, util};
+
+/// `SchemaManager`.
+#[derive(Debug, Clone)]
+pub struct SchemaManager {
+    dm: Weak<DocumentManager>,
+}
+
+/// `getWriteOptions($maxTimeMs, $writeConcern, $options)`.
+fn write_options(
+    max_time_ms: Option<i64>,
+    write_concern: Option<&Value>,
+    mut options: PhpArray,
+) -> PhpArray {
+    options.remove(&Key::from("maxTimeMs"));
+    options.remove(&Key::from("writeConcern"));
+    if let Some(max_time_ms) = max_time_ms {
+        options.insert("maxTimeMs", Value::Int(max_time_ms));
+    }
+    if let Some(write_concern) = write_concern {
+        options.insert("writeConcern", write_concern.clone());
+    }
+    options
+}
+
+fn skipped(class: &ClassMetadata, with_view: bool) -> bool {
+    let info = class.read();
+    info.is_mapped_superclass
+        || info.is_embedded_document
+        || info.is_query_result_document
+        || (with_view && info.is_view)
+}
+
+impl SchemaManager {
+    /// `new SchemaManager($dm, $metadataFactory)`.
+    pub const fn new(dm: Weak<DocumentManager>) -> Self {
+        Self { dm }
+    }
+
+    fn dm(&self) -> Result<Arc<DocumentManager>, Thrown> {
+        self.dm
+            .upgrade()
+            .ok_or_else(mongodb_exception::document_manager_closed)
+    }
+
+    fn all_metadata(&self) -> Result<Vec<Arc<ClassMetadata>>, Thrown> {
+        self.dm()?.get_metadata_factory().get_all_metadata()
+    }
+
+    /// `ensureIndexes($maxTimeMs, $writeConcern, $background)`.
+    pub fn ensure_indexes(
+        &self,
+        max_time_ms: Option<i64>,
+        write_concern: Option<&Value>,
+        background: bool,
+    ) -> Result<(), Thrown> {
+        for class in self.all_metadata()? {
+            if skipped(&class, true) {
+                continue;
+            }
+            self.ensure_document_indexes(class.name(), max_time_ms, write_concern, background)?;
+        }
+        Ok(())
+    }
+
+    /// `updateIndexes($maxTimeMs, $writeConcern)`.
+    pub fn update_indexes(
+        &self,
+        max_time_ms: Option<i64>,
+        write_concern: Option<&Value>,
+    ) -> Result<(), Thrown> {
+        for class in self.all_metadata()? {
+            if skipped(&class, true) {
+                continue;
+            }
+            self.update_document_indexes(class.name(), max_time_ms, write_concern)?;
+        }
+        Ok(())
+    }
+
+    /// `updateDocumentIndexes($documentName, $maxTimeMs, $writeConcern)`.
+    pub fn update_document_indexes(
+        &self,
+        document_name: &str,
+        max_time_ms: Option<i64>,
+        write_concern: Option<&Value>,
+    ) -> Result<(), Thrown> {
+        let dm = self.dm()?;
+        let class = dm.get_class_metadata(document_name)?;
+        if skipped(&class, true) {
+            return Err(mongodb_exception::invalid_argument(
+                "Cannot update document indexes for mapped super classes, embedded documents or aggregation result documents.",
+            ));
+        }
+        let document_indexes = self.get_document_indexes(document_name)?;
+        let collection = dm.get_document_collection(document_name)?;
+        for mongo_index in collection.list_indexes(&PhpArray::new())? {
+            if mongo_index.name() == "_id_" {
+                continue;
+            }
+            if document_indexes
+                .iter()
+                .any(|index| Self::is_mongo_index_equivalent_to_document_index(&mongo_index, index))
+            {
+                continue;
+            }
+            collection.drop_index(
+                &mongo_index.name(),
+                &write_options(max_time_ms, write_concern, PhpArray::new()),
+            )?;
+        }
+        self.ensure_document_indexes(document_name, max_time_ms, write_concern, false)
+    }
+
+    /// `isMongoIndexEquivalentToDocumentIndex($mongoIndex, $documentIndex)`:
+    /// the same keys and the same `unique`/`sparse` options.
+    pub fn is_mongo_index_equivalent_to_document_index(
+        mongo_index: &IndexInfo,
+        document_index: &PhpArray,
+    ) -> bool {
+        let keys = util::array(document_index, "keys");
+        let mongo_keys = mongo_index.key();
+        if keys.len() != mongo_keys.len() {
+            return false;
+        }
+        let same_keys = keys
+            .iter()
+            .zip(mongo_keys.iter())
+            .all(|((k1, v1), (k2, v2))| k1 == k2 && compare::loose_equals(v1, v2));
+        if !same_keys {
+            return false;
+        }
+        let options = util::array(document_index, "options");
+        mongo_index.is_unique() == util::is_true(&options, "unique")
+            && mongo_index.is_sparse() == util::is_true(&options, "sparse")
+    }
+
+    /// `getDocumentIndexes($documentName)`.
+    pub fn get_document_indexes(&self, document_name: &str) -> Result<Vec<PhpArray>, Thrown> {
+        let mut visited = HashSet::new();
+        self.do_get_document_indexes(document_name, &mut visited)
+    }
+
+    fn do_get_document_indexes(
+        &self,
+        document_name: &str,
+        visited: &mut HashSet<String>,
+    ) -> Result<Vec<PhpArray>, Thrown> {
+        if !visited.insert(document_name.to_owned()) {
+            return Ok(Vec::new());
+        }
+        let dm = self.dm()?;
+        let class = dm.get_class_metadata(document_name)?;
+        let mut indexes = self.prepare_indexes(&class)?;
+        let mut embedded_cache: Vec<(String, Vec<PhpArray>)> = Vec::new();
+        for (_, mapping) in class.field_mappings() {
+            let name = util::string(&mapping, "name").unwrap_or_default();
+            if util::isset(&mapping, "embedded") {
+                let possible: Vec<String> =
+                    if let Some(target) = util::string(&mapping, "targetDocument") {
+                        vec![target]
+                    } else if util::isset(&mapping, "discriminatorMap") {
+                        let mut seen = Vec::new();
+                        for value in util::array(&mapping, "discriminatorMap").values() {
+                            let class_name = util::to_string(value)?.to_string_lossy().into_owned();
+                            if !seen.contains(&class_name) {
+                                seen.push(class_name);
+                            }
+                        }
+                        seen
+                    } else {
+                        continue;
+                    };
+                for embed in possible {
+                    let embedded_indexes = if let Some((_, cached)) =
+                        embedded_cache.iter().find(|(c, _)| *c == embed)
+                    {
+                        cached.clone()
+                    } else {
+                        let found = self.do_get_document_indexes(&embed, visited)?;
+                        embedded_cache.push((embed.clone(), found.clone()));
+                        found
+                    };
+                    for mut index in embedded_indexes {
+                        let mut keys = PhpArray::new();
+                        for (key, value) in util::array(&index, "keys").iter() {
+                            keys.insert(
+                                format!("{name}.{}", util::key_string(key)).as_str(),
+                                value.clone(),
+                            );
+                        }
+                        index.insert("keys", Value::Array(keys));
+                        let mut options = util::array(&index, "options");
+                        if let Some(index_name) = util::string(&options, "name") {
+                            options.insert(
+                                "name",
+                                Value::from(format!("{name}_{index_name}").as_str()),
+                            );
+                            index.insert("options", Value::Array(options));
+                        }
+                        indexes.push(index);
+                    }
+                }
+            } else if util::isset(&mapping, "reference") && util::isset(&mapping, "targetDocument")
+            {
+                let store_as = util::string(&mapping, "storeAs").unwrap_or_default();
+                for index in &mut indexes {
+                    let mut keys = PhpArray::new();
+                    for (key, value) in util::array(index, "keys").iter() {
+                        let mut key = util::key_string(key);
+                        if key == name {
+                            key = hydrator::get_reference_field_name(&store_as, &key);
+                        }
+                        keys.insert(key.as_str(), value.clone());
+                    }
+                    index.insert("keys", Value::Array(keys));
+                }
+            }
+        }
+        Ok(indexes)
+    }
+
+    fn prepare_indexes(&self, class: &ClassMetadata) -> Result<Vec<PhpArray>, Thrown> {
+        let persister = self
+            .dm()?
+            .get_unit_of_work()
+            .get_document_persister(class.name())?;
+        let indexes = class.read().indexes.clone();
+        let mut prepared = Vec::new();
+        for index in indexes {
+            let mut keys = PhpArray::new();
+            for (key, value) in util::array(&index, "keys").iter() {
+                let key = persister.prepare_field_name(&util::key_string(key))?;
+                let name = class
+                    .read()
+                    .field_mapping(&key)
+                    .and_then(|m| util::string(m, "name"))
+                    .unwrap_or(key);
+                keys.insert(name.as_str(), value.clone());
+            }
+            let mut new_index = PhpArray::new();
+            new_index.insert("keys", Value::Array(keys));
+            new_index.insert("options", Value::Array(util::array(&index, "options")));
+            prepared.push(new_index);
+        }
+        Ok(prepared)
+    }
+
+    /// `ensureDocumentIndexes($documentName, $maxTimeMs, $writeConcern,
+    /// $background)`.
+    pub fn ensure_document_indexes(
+        &self,
+        document_name: &str,
+        max_time_ms: Option<i64>,
+        write_concern: Option<&Value>,
+        background: bool,
+    ) -> Result<(), Thrown> {
+        let dm = self.dm()?;
+        let class = dm.get_class_metadata(document_name)?;
+        if skipped(&class, true) {
+            return Err(mongodb_exception::invalid_argument(
+                "Cannot create document indexes for mapped super classes, embedded documents or query result documents.",
+            ));
+        }
+        let indexes = self.get_document_indexes(document_name)?;
+        if indexes.is_empty() {
+            return Ok(());
+        }
+        let collection = dm.get_document_collection(class.name())?;
+        for index in indexes {
+            let mut options = util::array(&index, "options");
+            if !options.contains_key(&Key::from("background")) {
+                options.insert("background", Value::Bool(background));
+            }
+            collection.create_index(
+                &Value::Array(util::array(&index, "keys")),
+                &write_options(max_time_ms, write_concern, options),
+            )?;
+        }
+        Ok(())
+    }
+
+    /// `deleteIndexes($maxTimeMs, $writeConcern)`.
+    pub fn delete_indexes(
+        &self,
+        max_time_ms: Option<i64>,
+        write_concern: Option<&Value>,
+    ) -> Result<(), Thrown> {
+        for class in self.all_metadata()? {
+            if skipped(&class, true) {
+                continue;
+            }
+            self.delete_document_indexes(class.name(), max_time_ms, write_concern)?;
+        }
+        Ok(())
+    }
+
+    /// `deleteDocumentIndexes($documentName, $maxTimeMs, $writeConcern)`.
+    pub fn delete_document_indexes(
+        &self,
+        document_name: &str,
+        max_time_ms: Option<i64>,
+        write_concern: Option<&Value>,
+    ) -> Result<(), Thrown> {
+        let dm = self.dm()?;
+        let class = dm.get_class_metadata(document_name)?;
+        if skipped(&class, true) {
+            return Err(mongodb_exception::invalid_argument(
+                "Cannot delete document indexes for mapped super classes, embedded documents or query result documents.",
+            ));
+        }
+        dm.get_document_collection(document_name)?
+            .drop_indexes(&write_options(max_time_ms, write_concern, PhpArray::new()))
+    }
+
+    /// `createCollections($maxTimeMs, $writeConcern)`.
+    pub fn create_collections(
+        &self,
+        max_time_ms: Option<i64>,
+        write_concern: Option<&Value>,
+    ) -> Result<(), Thrown> {
+        let mut single_inheritance_processed: Vec<String> = Vec::new();
+        for class in self.all_metadata()? {
+            if skipped(&class, false) {
+                continue;
+            }
+            let (inheritance, collection) = {
+                let info = class.read();
+                (info.inheritance_type, info.collection.clone())
+            };
+            if inheritance == INHERITANCE_TYPE_SINGLE_COLLECTION {
+                if single_inheritance_processed.contains(&collection) {
+                    continue;
+                }
+                single_inheritance_processed.push(collection);
+            }
+            self.create_document_collection(class.name(), max_time_ms, write_concern)?;
+        }
+        Ok(())
+    }
+
+    /// `createDocumentCollection($documentName, $maxTimeMs,
+    /// $writeConcern)`.
+    pub fn create_document_collection(
+        &self,
+        document_name: &str,
+        max_time_ms: Option<i64>,
+        write_concern: Option<&Value>,
+    ) -> Result<(), Thrown> {
+        let dm = self.dm()?;
+        let class = dm.get_class_metadata(document_name)?;
+        if skipped(&class, false) {
+            return Err(mongodb_exception::invalid_argument(
+                "Cannot create document collection for mapped super classes, embedded documents or query result documents.",
+            ));
+        }
+        let (collection, capped, size, max) = {
+            let info = class.read();
+            (
+                info.collection.clone(),
+                info.collection_capped,
+                info.collection_size,
+                info.collection_max,
+            )
+        };
+        let mut options = PhpArray::new();
+        options.insert("capped", Value::Bool(capped));
+        options.insert("size", Value::Int(size));
+        options.insert("max", Value::Int(max));
+        dm.get_document_database(document_name)?.create_collection(
+            &collection,
+            &write_options(max_time_ms, write_concern, options),
+        )?;
+        Ok(())
+    }
+
+    /// `dropCollections($maxTimeMs, $writeConcern)`.
+    pub fn drop_collections(
+        &self,
+        max_time_ms: Option<i64>,
+        write_concern: Option<&Value>,
+    ) -> Result<(), Thrown> {
+        for class in self.all_metadata()? {
+            if skipped(&class, false) {
+                continue;
+            }
+            self.drop_document_collection(class.name(), max_time_ms, write_concern)?;
+        }
+        Ok(())
+    }
+
+    /// `dropDocumentCollection($documentName, $maxTimeMs, $writeConcern)`.
+    pub fn drop_document_collection(
+        &self,
+        document_name: &str,
+        max_time_ms: Option<i64>,
+        write_concern: Option<&Value>,
+    ) -> Result<(), Thrown> {
+        let dm = self.dm()?;
+        let class = dm.get_class_metadata(document_name)?;
+        if skipped(&class, false) {
+            return Err(mongodb_exception::invalid_argument(
+                "Cannot delete document indexes for mapped super classes, embedded documents or query result documents.",
+            ));
+        }
+        dm.get_document_collection(document_name)?
+            .drop(&write_options(max_time_ms, write_concern, PhpArray::new()))
+    }
+
+    /// `dropDatabases($maxTimeMs, $writeConcern)`.
+    pub fn drop_databases(
+        &self,
+        max_time_ms: Option<i64>,
+        write_concern: Option<&Value>,
+    ) -> Result<(), Thrown> {
+        for class in self.all_metadata()? {
+            if skipped(&class, false) {
+                continue;
+            }
+            self.drop_document_database(class.name(), max_time_ms, write_concern)?;
+        }
+        Ok(())
+    }
+
+    /// `dropDocumentDatabase($documentName, $maxTimeMs, $writeConcern)`.
+    pub fn drop_document_database(
+        &self,
+        document_name: &str,
+        max_time_ms: Option<i64>,
+        write_concern: Option<&Value>,
+    ) -> Result<(), Thrown> {
+        let dm = self.dm()?;
+        let class = dm.get_class_metadata(document_name)?;
+        if skipped(&class, false) {
+            return Err(mongodb_exception::invalid_argument(
+                "Cannot drop document database for mapped super classes, embedded documents or query result documents.",
+            ));
+        }
+        dm.get_document_database(document_name)?
+            .drop(&write_options(max_time_ms, write_concern, PhpArray::new()))
+    }
+}
