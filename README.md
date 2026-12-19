@@ -25,8 +25,8 @@ An unofficial Rust port of [doctrine/mongodb-odm](https://github.com/doctrine/mo
 
 | Package | Tests | Ported | n/a | Pending |
 |---|---:|---:|---:|---:|
-| doctrine/mongodb-odm | 1611 | 146 | 0 | 1465 |
-| **Total** | 1611 | 146 | 0 | 1465 |
+| doctrine/mongodb-odm | 1611 | 179 | 0 | 1432 |
+| **Total** | 1611 | 179 | 0 | 1432 |
 
 ## Differences from upstream
 
@@ -36,11 +36,23 @@ An unofficial Rust port of [doctrine/mongodb-odm](https://github.com/doctrine/mo
   lifecycle callbacks by `object::register_method`. The attribute driver
   finds the mapped classes with a class locator (persistence's
   `ClassNames`) or its paths.
-- There are no proxies or lazy objects. `getReference()` returns the
-  managed document from the identity map, else loads it, else registers an
-  instance with only its identifier set; references are hydrated eagerly
-  and a `PersistentCollection` is always initialized. The proxy and
-  hydrator settings of `Configuration` are kept but unused.
+- Lazy objects are always PHP 8.4's native lazy ghosts
+  (`DocumentObject::new_lazy_ghost()` and `reset_as_lazy_ghost()`), also
+  with `setUseNativeLazyObject(false)`: there are no generated proxy
+  classes, and the proxy and hydrator settings of `Configuration` are kept
+  but unused. `getReference()` and a `ReferenceOne` give a ghost. A document
+  class with its own Rust type (not a `DocumentObject`) cannot be a ghost,
+  so it is loaded at once.
+- A ghost loads when a property is read, written, checked or unset. An
+  error of the load reaches the caller through `DocumentObject::read()`,
+  `assign()` and the reflection functions; `PhpObject::property()` has no
+  way to throw and gives `None`. `PhpObject::properties()` (PHP's
+  `(array) $object`) does not load a ghost, and so neither does php_value's
+  `==`, which loads it in PHP.
+- A ghost made by `getReference()` does not keep its document manager
+  alive: reading it after the manager is gone throws.
+- A `PersistentCollection` is always initialized: its documents are loaded
+  with its owner, one query per class. Those that do not exist stay ghosts.
 - Collections are written whole: `$set` of the new value (or `$unset` when
   it is empty and `storeEmptyArray` is off), not the per-strategy updates
   of `CollectionPersister`. A changed embedded document is `$set` whole or
@@ -55,11 +67,6 @@ An unofficial Rust port of [doctrine/mongodb-odm](https://github.com/doctrine/mo
   are not ported.
 - A repository factory gives `DocumentRepository` objects (upstream: any
   `ObjectRepository`).
-- Known gap: a managed document cannot become a lazy ghost again
-  (`ReflectionClass::resetAsLazyGhost()`), so zenstruck/foundry's
-  `AutoRefreshTest` cannot run on it yet. It needs support in
-  `DocumentObject`, `UnitOfWork::is_uninitialized_object()` to see such a
-  document, and `compute_change_sets()` to skip it.
 
 ## Tests
 
@@ -76,8 +83,20 @@ server, what a `pending` row covers only in part. Pending for that reason:
   client. `PersistentCollectionTest`: the rows that mock the wrapped
   collection or serialize.
 - `ReferencesTest`, `UnitOfWorkTest`, `DocumentRepositoryTest`: the rows
-  that use the query builder, `matching()`, lazy proxies, GridFS or
-  transactions.
+  that use the query builder, `matching()`, collections that are not loaded
+  yet, GridFS or transactions.
+- `ProxyFactoryTest::testCreateProxyForDocumentWithStaticProperties` and
+  `ReferencesTest::testSkipInitializationForStaticProperties` read a static
+  property, which declared classes do not store.
+- `HydratorTest`: the two rows about a collection element of the wrong type
+  expect an exception when the collection is first read; the port loads
+  collections with their owner and does not check their elements.
+- `ReadOnlyObjectIdentifierReferenceTest`: all rows but one need the `uuid`
+  type.
+
+`tests/lazy_ghosts_test.rs` compares lazy ghosts with what PHP does, alone
+and managed, as zenstruck/foundry's auto-refresh uses them
+(`oracle/recorders/lazy_ghosts.php`, recorded by `scripts/record.sh`).
 - `CreateCommandTest` and `DropCommandTest`: the rows of the `atlas` group
   need a search index mapping and a server with Atlas Search.
 

@@ -214,7 +214,7 @@ tests/Tests/DocumentManagerTest.php	DocumentManagerTest::testGetEventManager	por
 tests/Tests/DocumentManagerTest.php	DocumentManagerTest::testGetFilterCollection	pending	
 tests/Tests/DocumentManagerTest.php	DocumentManagerTest::testGetMetadataFactory	ported	crates/mongodb-odm/tests/document_manager_test.rs::testGetMetadataFactory
 tests/Tests/DocumentManagerTest.php	DocumentManagerTest::testGetPartialReference	ported	crates/mongodb-odm/tests/document_manager_test.rs::testGetPartialReference
-tests/Tests/DocumentManagerTest.php	DocumentManagerTest::testGetProxyFactory	pending	
+tests/Tests/DocumentManagerTest.php	DocumentManagerTest::testGetProxyFactory	ported	crates/mongodb-odm/tests/document_manager_test.rs::testGetProxyFactory
 tests/Tests/DocumentManagerTest.php	DocumentManagerTest::testGetSchemaManager	ported	crates/mongodb-odm/tests/document_manager_test.rs::testGetSchemaManager
 tests/Tests/DocumentManagerTest.php	DocumentManagerTest::testGetUnitOfWork	ported	crates/mongodb-odm/tests/document_manager_test.rs::testGetUnitOfWork
 tests/Tests/DocumentManagerTest.php	DocumentManagerTest::testThrowsExceptionOnNonObjectValues	pending	
@@ -449,7 +449,7 @@ tests/Tests/Functional/FunctionalTest.php	FunctionalTest::testNotAnnotatedDocume
 tests/Tests/Functional/FunctionalTest.php	FunctionalTest::testNotSameCollectionThrowsException	pending	
 tests/Tests/Functional/FunctionalTest.php	FunctionalTest::testNotSavedFields	pending	
 tests/Tests/Functional/FunctionalTest.php	FunctionalTest::testNullFieldValuesAllowed	pending	
-tests/Tests/Functional/FunctionalTest.php	FunctionalTest::testPersistingNewDocumentWithOnlyOneReference	pending	
+tests/Tests/Functional/FunctionalTest.php	FunctionalTest::testPersistingNewDocumentWithOnlyOneReference	ported	crates/mongodb-odm/tests/functional/functional_test.rs::testPersistingNewDocumentWithOnlyOneReference
 tests/Tests/Functional/FunctionalTest.php	FunctionalTest::testPreUpdate	pending	
 tests/Tests/Functional/FunctionalTest.php	FunctionalTest::testReplaceEntireGroupsArray	pending	
 tests/Tests/Functional/FunctionalTest.php	FunctionalTest::testSameCollectionTest	pending	
@@ -480,7 +480,7 @@ tests/Tests/Functional/IdTest.php	IdTest::testIdTypesAndStrategies	pending
 tests/Tests/Functional/IdTest.php	IdTest::testStrategyAutoWithNotValidIdThrowsException	pending	
 tests/Tests/Functional/IdTest.php	IdTest::testStrategyNoneAndNoIdThrowsException	pending	
 tests/Tests/Functional/IdTest.php	IdTest::testUuidId	pending	
-tests/Tests/Functional/IdentifiersTest.php	IdentifiersTest::testGetIdentifierValue	pending	
+tests/Tests/Functional/IdentifiersTest.php	IdentifiersTest::testGetIdentifierValue	ported	crates/mongodb-odm/tests/functional/identifiers_test.rs::testGetIdentifierValue
 tests/Tests/Functional/IdentifiersTest.php	IdentifiersTest::testIdentifiersAreSet	pending	
 tests/Tests/Functional/IdentifiersTest.php	IdentifiersTest::testIdentityMap	pending	
 tests/Tests/Functional/IncrementUpsertTest.php	IncrementUpsertTest::testDecimal128IncrementOnUpsertWithoutPersistedValue	pending	
@@ -497,7 +497,7 @@ tests/Tests/Functional/IndexesTest.php	IndexesTest::testPartialIndexCreation	por
 tests/Tests/Functional/IndexesTest.php	IndexesTest::testUniqueIndexOnDocument	ported	crates/mongodb-odm/tests/functional/indexes_test.rs::testUniqueIndexOnDocument
 tests/Tests/Functional/IndexesTest.php	IndexesTest::testUniqueIndexOnField	ported	crates/mongodb-odm/tests/functional/indexes_test.rs::testUniqueIndexOnField
 tests/Tests/Functional/InheritanceTest.php	InheritanceTest::testCollectionPerClassInheritance	pending	
-tests/Tests/Functional/InheritanceTest.php	InheritanceTest::testInheritanceProxy	pending	
+tests/Tests/Functional/InheritanceTest.php	InheritanceTest::testInheritanceProxy	ported	crates/mongodb-odm/tests/functional/inheritance_test.rs::testInheritanceProxy
 tests/Tests/Functional/InheritanceTest.php	InheritanceTest::testPrePersistIsCalledFromMappedSuperClass	pending	
 tests/Tests/Functional/InheritanceTest.php	InheritanceTest::testSingleCollectionInhertiance	pending	
 tests/Tests/Functional/Iterator/CachingIteratorTest.php	CachingIteratorTest::testConstructorRewinds	pending	
@@ -637,7 +637,7 @@ tests/Tests/Functional/ReadOnlyObjectIdentifierReferenceTest.php	ReadOnlyObjectI
 tests/Tests/Functional/ReadOnlyObjectIdentifierReferenceTest.php	ReadOnlyObjectIdentifierReferenceTest::testReadonlyObjectIdentifierReference	pending	
 tests/Tests/Functional/ReadOnlyObjectIdentifierReferenceTest.php	ReadOnlyObjectIdentifierReferenceTest::testReadonlyObjectIdentifierReferenceToMissingDocumentThrowsOnAccess	pending	
 tests/Tests/Functional/ReadOnlyObjectIdentifierReferenceTest.php	ReadOnlyObjectIdentifierReferenceTest::testReadonlyObjectIdentifierReferencedFromEmbeddedDocument	pending	
-tests/Tests/Functional/ReadOnlyObjectIdentifierReferenceTest.php	ReadOnlyObjectIdentifierReferenceTest::testReadonlyScalarIdentifierReference	pending	
+tests/Tests/Functional/ReadOnlyObjectIdentifierReferenceTest.php	ReadOnlyObjectIdentifierReferenceTest::testReadonlyScalarIdentifierReference	ported	crates/mongodb-odm/tests/functional/read_only_object_identifier_reference_test.rs::testReadonlyScalarIdentifierReference
 tests/Tests/Functional/ReadOnlyPropertiesTest.php	ReadOnlyPropertiesTest::testReadOnlyDocument	ported	crates/mongodb-odm/tests/functional/read_only_properties_test.rs::testReadOnlyDocument
 tests/Tests/Functional/ReadPreferenceTest.php	ReadPreferenceTest::testDocumentLevelReadPreferenceCanBeOverriddenInQueryBuilder	pending	
 tests/Tests/Functional/ReadPreferenceTest.php	ReadPreferenceTest::testDocumentLevelReadPreferenceIsAppliedInQueryBuilder	pending	
@@ -667,10 +667,10 @@ tests/Tests/Functional/ReferenceRepositoryMethodTest.php	ReferenceRepositoryMeth
 tests/Tests/Functional/ReferenceRepositoryMethodTest.php	ReferenceRepositoryMethodTest::testOneToOne	pending	
 tests/Tests/Functional/ReferenceRepositoryMethodTest.php	ReferenceRepositoryMethodTest::testRepositoryMethodWithoutMappedBy	pending	
 tests/Tests/Functional/ReferenceRepositoryMethodTest.php	ReferenceRepositoryMethodTest::testSetStrategy	pending	
-tests/Tests/Functional/ReferencesTest.php	ReferencesTest::testDocumentNotFoundEvent	pending	
-tests/Tests/Functional/ReferencesTest.php	ReferencesTest::testDocumentNotFoundExceptionWithArrayId	pending	
-tests/Tests/Functional/ReferencesTest.php	ReferencesTest::testDocumentNotFoundExceptionWithMongoBinDataId	pending	
-tests/Tests/Functional/ReferencesTest.php	ReferencesTest::testDocumentNotFoundExceptionWithObjectId	pending	
+tests/Tests/Functional/ReferencesTest.php	ReferencesTest::testDocumentNotFoundEvent	ported	crates/mongodb-odm/tests/functional/references_test.rs::testDocumentNotFoundEvent
+tests/Tests/Functional/ReferencesTest.php	ReferencesTest::testDocumentNotFoundExceptionWithArrayId	ported	crates/mongodb-odm/tests/functional/references_test.rs::testDocumentNotFoundExceptionWithArrayId
+tests/Tests/Functional/ReferencesTest.php	ReferencesTest::testDocumentNotFoundExceptionWithMongoBinDataId	ported	crates/mongodb-odm/tests/functional/references_test.rs::testDocumentNotFoundExceptionWithMongoBinDataId
+tests/Tests/Functional/ReferencesTest.php	ReferencesTest::testDocumentNotFoundExceptionWithObjectId	ported	crates/mongodb-odm/tests/functional/references_test.rs::testDocumentNotFoundExceptionWithObjectId
 tests/Tests/Functional/ReferencesTest.php	ReferencesTest::testFlushInitializesEmptyPersistentCollection	ported	crates/mongodb-odm/tests/functional/references_test.rs::testFlushInitializesEmptyPersistentCollection
 tests/Tests/Functional/ReferencesTest.php	ReferencesTest::testFlushInitializesNotEmptyPersistentCollection	ported	crates/mongodb-odm/tests/functional/references_test.rs::testFlushInitializesNotEmptyPersistentCollection
 tests/Tests/Functional/ReferencesTest.php	ReferencesTest::testLazyLoadReference	pending	
@@ -682,7 +682,7 @@ tests/Tests/Functional/ReferencesTest.php	ReferencesTest::testManyReferenceWithA
 tests/Tests/Functional/ReferencesTest.php	ReferencesTest::testOneEmbedded	pending	
 tests/Tests/Functional/ReferencesTest.php	ReferencesTest::testOneReference	pending	
 tests/Tests/Functional/ReferencesTest.php	ReferencesTest::testSkipInitializationForStaticProperties	pending	
-tests/Tests/Functional/ReferencesTest.php	ReferencesTest::testSkipInitializationForUnmappedProperties	pending	
+tests/Tests/Functional/ReferencesTest.php	ReferencesTest::testSkipInitializationForUnmappedProperties	ported	crates/mongodb-odm/tests/functional/references_test.rs::testSkipInitializationForUnmappedProperties
 tests/Tests/Functional/ReferencesTest.php	ReferencesTest::testSortReferenceManyOwningSide	ported	crates/mongodb-odm/tests/functional/references_test.rs::testSortReferenceManyOwningSide
 tests/Tests/Functional/RemoveTest.php	RemoveTest::testRemove	ported	crates/mongodb-odm/tests/functional/remove_test.rs::testRemove
 tests/Tests/Functional/RemoveTest.php	RemoveTest::testUnsetFromEmbeddedCollection	ported	crates/mongodb-odm/tests/functional/remove_test.rs::testUnsetFromEmbeddedCollection
@@ -739,7 +739,7 @@ tests/Tests/Functional/Ticket/GH1294Test.php	GH1294Test::testRegexSearchOnIdenti
 tests/Tests/Functional/Ticket/GH1344Test.php	GH1344Test::testGeneratingIndexesDoesNotThrowException	pending	
 tests/Tests/Functional/Ticket/GH1344Test.php	GH1344Test::testGeneratingIndexesWithLongIndexNameDoesNotThrowExceptionAfterMongoDB42	pending	
 tests/Tests/Functional/Ticket/GH1344Test.php	GH1344Test::testGeneratingIndexesWithTooLongIndexNameThrowsExceptionBeforeMongoDB42	pending	
-tests/Tests/Functional/Ticket/GH1346Test.php	GH1346Test::testPublicProperty	pending	
+tests/Tests/Functional/Ticket/GH1346Test.php	GH1346Test::testPublicProperty	ported	crates/mongodb-odm/tests/functional/ticket/gh1346_test.rs::testPublicProperty
 tests/Tests/Functional/Ticket/GH1418Test.php	GH1418Test::testManualHydrateAndMerge	pending	
 tests/Tests/Functional/Ticket/GH1418Test.php	GH1418Test::testReadDocumentAndManage	pending	
 tests/Tests/Functional/Ticket/GH1428Test.php	GH1428Test::testShortNameLossOnReplacingMiddleEmbeddedDocOfNestedEmbedding	pending	
@@ -751,12 +751,12 @@ tests/Tests/Functional/Ticket/GH1525Test.php	GH1525Test::testEmbedCloneWithIdStr
 tests/Tests/Functional/Ticket/GH1525Test.php	GH1525Test::testEmbedCloneWithIdStrategyNoneOnParentAndLatePersist	pending	
 tests/Tests/Functional/Ticket/GH1572Test.php	GH1572Test::testPersistentCollectionCount	pending	
 tests/Tests/Functional/Ticket/GH1674Test.php	GH1674Test::testElemMatchUsesCorrectMapping	pending	
-tests/Tests/Functional/Ticket/GH1775Test.php	GH1775Test::testProxyInitializationDoesNotLoseData	pending	
+tests/Tests/Functional/Ticket/GH1775Test.php	GH1775Test::testProxyInitializationDoesNotLoseData	ported	crates/mongodb-odm/tests/functional/ticket/gh1775_test.rs::testProxyInitializationDoesNotLoseData
 tests/Tests/Functional/Ticket/GH1962Test.php	GH1962Test::testDiscriminatorMaps	pending	
 tests/Tests/Functional/Ticket/GH1962Test.php	GH1962Test::testFetchingDiscriminatedDocuments	pending	
 tests/Tests/Functional/Ticket/GH1962Test.php	GH1962Test::testFetchingDiscriminatedDocumentsWithoutDiscriminatorMap	pending	
 tests/Tests/Functional/Ticket/GH1964Test.php	GH1964Test::testSortMetaShouldReturnCorrectQuery	pending	
-tests/Tests/Functional/Ticket/GH1990Test.php	GH1990Test::testInitialisationOfInverseProxy	pending	
+tests/Tests/Functional/Ticket/GH1990Test.php	GH1990Test::testInitialisationOfInverseProxy	ported	crates/mongodb-odm/tests/functional/ticket/gh1990_test.rs::testInitialisationOfInverseProxy
 tests/Tests/Functional/Ticket/GH2002Test.php	GH2002Test::testBuildingReferenceCreatesCorrectStructure	pending	
 tests/Tests/Functional/Ticket/GH2002Test.php	GH2002Test::testBuildingReferenceForUnlistedClassCausesException	pending	
 tests/Tests/Functional/Ticket/GH2157Test.php	GH2157Test::testFacetDiscriminatorMapCreation	pending	
@@ -851,7 +851,7 @@ tests/Tests/Functional/Ticket/GH909Test.php	GH909Test::testManyReferenceAddAndPe
 tests/Tests/Functional/Ticket/GH921Test.php	GH921Test::testPersistentCollectionCountAndIterationShouldBeConsistent	pending	
 tests/Tests/Functional/Ticket/GH927Test.php	GH927Test::testInheritedClassHasAssociationMapping	pending	
 tests/Tests/Functional/Ticket/GH928Test.php	GH928Test::testNullIdCriteriaShouldNotRemoveEverything	pending	
-tests/Tests/Functional/Ticket/GH936Test.php	GH936Test::testRemoveCascadesThroughProxyDocuments	pending	
+tests/Tests/Functional/Ticket/GH936Test.php	GH936Test::testRemoveCascadesThroughProxyDocuments	ported	crates/mongodb-odm/tests/functional/ticket/gh936_test.rs::testRemoveCascadesThroughProxyDocuments
 tests/Tests/Functional/Ticket/GH942Test.php	GH942Test::testDiscriminatorValueUsesClassNameIfMapIsNotDefined	pending	
 tests/Tests/Functional/Ticket/GH942Test.php	GH942Test::testDiscriminatorValueUsesClassNameIfNotInMap	pending	
 tests/Tests/Functional/Ticket/GH944Test.php	GH944Test::testIssue	pending	
@@ -887,7 +887,7 @@ tests/Tests/Functional/Ticket/MODM67Test.php	MODM67Test::testDerivedClassListene
 tests/Tests/Functional/Ticket/MODM70Test.php	MODM70Test::testTest	pending	
 tests/Tests/Functional/Ticket/MODM72Test.php	MODM72Test::testTest	pending	
 tests/Tests/Functional/Ticket/MODM76Test.php	MODM76Test::testTest	pending	
-tests/Tests/Functional/Ticket/MODM81Test.php	MODM81Test::testDocumentIdWithSameProxyId	pending	
+tests/Tests/Functional/Ticket/MODM81Test.php	MODM81Test::testDocumentIdWithSameProxyId	ported	crates/mongodb-odm/tests/functional/ticket/modm81_test.rs::testDocumentIdWithSameProxyId
 tests/Tests/Functional/Ticket/MODM83Test.php	MODM83Test::testDocumentWithEmbeddedDocumentNotUpdated	pending	
 tests/Tests/Functional/Ticket/MODM88Test.php	MODM88Test::testTest	pending	
 tests/Tests/Functional/Ticket/MODM90Test.php	MODM90Test::testDiscriminatorFieldValuePresentIfRealProperty	pending	
@@ -901,8 +901,8 @@ tests/Tests/Functional/TimeSeriesTest.php	TimeSeriesTest::testCreateTimeSeriesDo
 tests/Tests/Functional/TypedPropertiesTest.php	TypedPropertiesTest::testMerge	pending	
 tests/Tests/Functional/TypedPropertiesTest.php	TypedPropertiesTest::testMergeWithUninitializedAssociations	pending	
 tests/Tests/Functional/TypedPropertiesTest.php	TypedPropertiesTest::testNullableProperties	pending	
-tests/Tests/Functional/TypedPropertiesTest.php	TypedPropertiesTest::testPersistNew	pending	
-tests/Tests/Functional/TypedPropertiesTest.php	TypedPropertiesTest::testProxying	pending	
+tests/Tests/Functional/TypedPropertiesTest.php	TypedPropertiesTest::testPersistNew	ported	crates/mongodb-odm/tests/functional/typed_properties_test.rs::testPersistNew
+tests/Tests/Functional/TypedPropertiesTest.php	TypedPropertiesTest::testProxying	ported	crates/mongodb-odm/tests/functional/typed_properties_test.rs::testProxying
 tests/Tests/Functional/UpsertTest.php	UpsertTest::testUpsertDoesNotOverwriteNullableFieldsOnNull	ported	crates/mongodb-odm/tests/functional/upsert_test.rs::testUpsertDoesNotOverwriteNullableFieldsOnNull
 tests/Tests/Functional/UpsertTest.php	UpsertTest::testUpsertEmbedManyDoesNotCreateObject	ported	crates/mongodb-odm/tests/functional/upsert_test.rs::testUpsertEmbedManyDoesNotCreateObject
 tests/Tests/Functional/UpsertTest.php	UpsertTest::testUpsertsWritesNullableFieldsOnInsert	ported	crates/mongodb-odm/tests/functional/upsert_test.rs::testUpsertsWritesNullableFieldsOnInsert
@@ -919,14 +919,14 @@ tests/Tests/Functional/ViewTest.php	ViewTest::testViewAggregationPipeline	pendin
 tests/Tests/Functional/ViewTest.php	ViewTest::testViewReferences	pending	
 tests/Tests/Functional/XmlMappingQueryableEncryptionTest.php	XmlMappingQueryableEncryptionTest::testCreateAndQueryEncryptedCollection	pending	
 tests/Tests/HydratorTest.php	HydratorTest::testEmbedManyWithWrongElementType	pending	
-tests/Tests/HydratorTest.php	HydratorTest::testEmbedManyWithWrongType	pending	
-tests/Tests/HydratorTest.php	HydratorTest::testEmbedOneWithWrongType	pending	
-tests/Tests/HydratorTest.php	HydratorTest::testHydrateProxyWithMissingAssociations	pending	
-tests/Tests/HydratorTest.php	HydratorTest::testHydrator	pending	
-tests/Tests/HydratorTest.php	HydratorTest::testReadOnly	pending	
+tests/Tests/HydratorTest.php	HydratorTest::testEmbedManyWithWrongType	ported	crates/mongodb-odm/tests/hydrator_test.rs::testEmbedManyWithWrongType
+tests/Tests/HydratorTest.php	HydratorTest::testEmbedOneWithWrongType	ported	crates/mongodb-odm/tests/hydrator_test.rs::testEmbedOneWithWrongType
+tests/Tests/HydratorTest.php	HydratorTest::testHydrateProxyWithMissingAssociations	ported	crates/mongodb-odm/tests/hydrator_test.rs::testHydrateProxyWithMissingAssociations
+tests/Tests/HydratorTest.php	HydratorTest::testHydrator	ported	crates/mongodb-odm/tests/hydrator_test.rs::testHydrator
+tests/Tests/HydratorTest.php	HydratorTest::testReadOnly	ported	crates/mongodb-odm/tests/hydrator_test.rs::testReadOnly
 tests/Tests/HydratorTest.php	HydratorTest::testReferenceManyWithWrongElementType	pending	
-tests/Tests/HydratorTest.php	HydratorTest::testReferenceManyWithWrongType	pending	
-tests/Tests/HydratorTest.php	HydratorTest::testReferenceOneWithWrongType	pending	
+tests/Tests/HydratorTest.php	HydratorTest::testReferenceManyWithWrongType	ported	crates/mongodb-odm/tests/hydrator_test.rs::testReferenceManyWithWrongType
+tests/Tests/HydratorTest.php	HydratorTest::testReferenceOneWithWrongType	ported	crates/mongodb-odm/tests/hydrator_test.rs::testReferenceOneWithWrongType
 tests/Tests/Id/IncrementGeneratorTest.php	IncrementGeneratorTest::testIdGeneratorWithStartingValue	pending	
 tests/Tests/Id/IncrementGeneratorTest.php	IncrementGeneratorTest::testUsesOneAsStartingValueIfNotOverridden	pending	
 tests/Tests/Mapping/AnnotationDriverTest.php	AnnotationDriverTest::testAssocations	pending	
@@ -1066,12 +1066,12 @@ tests/Tests/Mapping/ClassMetadataTest.php	ClassMetadataTest::testFieldIsNullable
 tests/Tests/Mapping/ClassMetadataTest.php	ClassMetadataTest::testFieldTypeFromReflection	pending	
 tests/Tests/Mapping/ClassMetadataTest.php	ClassMetadataTest::testGetAssociationTargetClassWithoutTargetDocument	pending	
 tests/Tests/Mapping/ClassMetadataTest.php	ClassMetadataTest::testGetFieldValue	pending	
-tests/Tests/Mapping/ClassMetadataTest.php	ClassMetadataTest::testGetFieldValueInitializesProxy	pending	
-tests/Tests/Mapping/ClassMetadataTest.php	ClassMetadataTest::testGetFieldValueOfIdentifierDoesNotInitializeProxy	pending	
+tests/Tests/Mapping/ClassMetadataTest.php	ClassMetadataTest::testGetFieldValueInitializesProxy	ported	crates/mongodb-odm/tests/mapping/class_metadata_test.rs::testGetFieldValueInitializesProxy
+tests/Tests/Mapping/ClassMetadataTest.php	ClassMetadataTest::testGetFieldValueOfIdentifierDoesNotInitializeProxy	ported	crates/mongodb-odm/tests/mapping/class_metadata_test.rs::testGetFieldValueOfIdentifierDoesNotInitializeProxy
 tests/Tests/Mapping/ClassMetadataTest.php	ClassMetadataTest::testIdFieldsTypeMustNotBeOverridden	pending	
-tests/Tests/Mapping/ClassMetadataTest.php	ClassMetadataTest::testInvokeLifecycleCallbacksAllowsInstanceOfClass	pending	
-tests/Tests/Mapping/ClassMetadataTest.php	ClassMetadataTest::testInvokeLifecycleCallbacksShouldAllowProxyOfExactClass	pending	
-tests/Tests/Mapping/ClassMetadataTest.php	ClassMetadataTest::testInvokeLifecycleCallbacksShouldRequireInstanceOfClass	pending	
+tests/Tests/Mapping/ClassMetadataTest.php	ClassMetadataTest::testInvokeLifecycleCallbacksAllowsInstanceOfClass	ported	crates/mongodb-odm/tests/mapping/class_metadata_test.rs::testInvokeLifecycleCallbacksAllowsInstanceOfClass
+tests/Tests/Mapping/ClassMetadataTest.php	ClassMetadataTest::testInvokeLifecycleCallbacksShouldAllowProxyOfExactClass	ported	crates/mongodb-odm/tests/mapping/class_metadata_test.rs::testInvokeLifecycleCallbacksShouldAllowProxyOfExactClass
+tests/Tests/Mapping/ClassMetadataTest.php	ClassMetadataTest::testInvokeLifecycleCallbacksShouldRequireInstanceOfClass	ported	crates/mongodb-odm/tests/mapping/class_metadata_test.rs::testInvokeLifecycleCallbacksShouldRequireInstanceOfClass
 tests/Tests/Mapping/ClassMetadataTest.php	ClassMetadataTest::testIsNotShardedIfThereIsNoShardKey	pending	
 tests/Tests/Mapping/ClassMetadataTest.php	ClassMetadataTest::testIsShardedIfThereIsAShardKey	pending	
 tests/Tests/Mapping/ClassMetadataTest.php	ClassMetadataTest::testLoadingAllMetadataDoesNotDeprecatePropertyWrites	pending	
@@ -1090,7 +1090,7 @@ tests/Tests/Mapping/ClassMetadataTest.php	ClassMetadataTest::testSearchIndexDefi
 tests/Tests/Mapping/ClassMetadataTest.php	ClassMetadataTest::testSetCustomRepositoryClass	pending	
 tests/Tests/Mapping/ClassMetadataTest.php	ClassMetadataTest::testSetDiscriminatorMapInGlobalNamespace	pending	
 tests/Tests/Mapping/ClassMetadataTest.php	ClassMetadataTest::testSetFieldValue	pending	
-tests/Tests/Mapping/ClassMetadataTest.php	ClassMetadataTest::testSetFieldValueWithProxy	pending	
+tests/Tests/Mapping/ClassMetadataTest.php	ClassMetadataTest::testSetFieldValueWithProxy	ported	crates/mongodb-odm/tests/mapping/class_metadata_test.rs::testSetFieldValueWithProxy
 tests/Tests/Mapping/ClassMetadataTest.php	ClassMetadataTest::testSetShardKeyForClassWithCollPerClassInheritance	pending	
 tests/Tests/Mapping/ClassMetadataTest.php	ClassMetadataTest::testSetShardKeyForClassWithSingleCollectionInheritance	pending	
 tests/Tests/Mapping/ClassMetadataTest.php	ClassMetadataTest::testSetShardKeyForClassWithSingleCollectionInheritanceWhichAlreadyHasIt	pending	
@@ -1231,7 +1231,7 @@ tests/Tests/Persisters/PersistenceBuilderTest.php	PersistenceBuilderTest::testPr
 tests/Tests/Persisters/PersistenceBuilderTest.php	PersistenceBuilderTest::testPrepareUpsertData	pending	
 tests/Tests/Persisters/PersistenceBuilderTest.php	PersistenceBuilderTest::testQueryBuilderUpdateWithDiscriminatorMap	pending	
 tests/Tests/Proxy/Factory/ProxyFactoryTest.php	ProxyFactoryTest::testCreateProxyForDocumentWithStaticProperties	pending	
-tests/Tests/Proxy/Factory/ProxyFactoryTest.php	ProxyFactoryTest::testCreateProxyForDocumentWithUnmappedProperties	pending	
+tests/Tests/Proxy/Factory/ProxyFactoryTest.php	ProxyFactoryTest::testCreateProxyForDocumentWithUnmappedProperties	ported	crates/mongodb-odm/tests/proxy/factory/proxy_factory_test.rs::testCreateProxyForDocumentWithUnmappedProperties
 tests/Tests/Proxy/Factory/ProxyFactoryTest.php	ProxyFactoryTest::testProxyInitializeWithException	pending	
 tests/Tests/Query/BuilderTest.php	BuilderTest::testAddElemMatch	pending	
 tests/Tests/Query/BuilderTest.php	BuilderTest::testAddNot	pending	
@@ -1572,8 +1572,8 @@ tests/Tests/UnitOfWorkTest.php	UnitOfWorkTest::testPersistRemovedDocument	ported
 tests/Tests/UnitOfWorkTest.php	UnitOfWorkTest::testPersistRemovedEmbeddedDocument	ported	crates/mongodb-odm/tests/unit_of_work_test.rs::testPersistRemovedEmbeddedDocument
 tests/Tests/UnitOfWorkTest.php	UnitOfWorkTest::testPersistingEmbeddedDocumentWithoutIdentifier	ported	crates/mongodb-odm/tests/unit_of_work_test.rs::testPersistingEmbeddedDocumentWithoutIdentifier
 tests/Tests/UnitOfWorkTest.php	UnitOfWorkTest::testPreUpdateTriggeredWithEmptyChangeset	ported	crates/mongodb-odm/tests/unit_of_work_test.rs::testPreUpdateTriggeredWithEmptyChangeset
-tests/Tests/UnitOfWorkTest.php	UnitOfWorkTest::testRecomputeChangesetForNativeLazyGhostWithOnlyIdDoesNotCreateChangeset	pending	
-tests/Tests/UnitOfWorkTest.php	UnitOfWorkTest::testRecomputeChangesetForUninitializedProxyDoesNotCreateChangeset	pending	
+tests/Tests/UnitOfWorkTest.php	UnitOfWorkTest::testRecomputeChangesetForNativeLazyGhostWithOnlyIdDoesNotCreateChangeset	ported	crates/mongodb-odm/tests/unit_of_work_test.rs::testRecomputeChangesetForNativeLazyGhostWithOnlyIdDoesNotCreateChangeset
+tests/Tests/UnitOfWorkTest.php	UnitOfWorkTest::testRecomputeChangesetForUninitializedProxyDoesNotCreateChangeset	ported	crates/mongodb-odm/tests/unit_of_work_test.rs::testRecomputeChangesetForUninitializedProxyDoesNotCreateChangeset
 tests/Tests/UnitOfWorkTest.php	UnitOfWorkTest::testRecomputeKeepsOriginalValueOfFieldChangedAgain	ported	crates/mongodb-odm/tests/unit_of_work_test.rs::testRecomputeKeepsOriginalValueOfFieldChangedAgain
 tests/Tests/UnitOfWorkTest.php	UnitOfWorkTest::testRecomputeKeepsOriginalValueOfReplacedCollection	ported	crates/mongodb-odm/tests/unit_of_work_test.rs::testRecomputeKeepsOriginalValueOfReplacedCollection
 tests/Tests/UnitOfWorkTest.php	UnitOfWorkTest::testRecomputeUsesOriginalValueForIncrementDifference	ported	crates/mongodb-odm/tests/unit_of_work_test.rs::testRecomputeUsesOriginalValueForIncrementDifference
