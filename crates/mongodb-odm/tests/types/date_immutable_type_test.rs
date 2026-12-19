@@ -142,13 +142,6 @@ fn testClosureToPHP() {
 }
 
 #[test]
-fn test32bit1900Date() {
-    // PHP_INT_SIZE is 8 here: upstream skips this test on 64-bit
-    // platforms.
-    eprintln!("skipped: Platform is not 32-bit");
-}
-
-#[test]
 fn test64bit1900Date() {
     let ty = types::get_type(types::DATE_IMMUTABLE).unwrap();
     let result = ty

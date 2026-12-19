@@ -1,70 +1,31 @@
-//! Upstream: doctrine/mongodb-odm tests/Tests/DocumentManagerTest.php tests/Tests/ClassMetadataTestUtil.php
-//!
-//! The `Documents\*` fixtures are declared with the fields these tests
-//! use. The `getX()` accessor tests check what the Rust types already
-//! guarantee (`assertInstanceOf`), so they call the accessor. `merge` is
-//! not ported: the data provider rows for it are left out.
+//! Upstream: doctrine/mongodb-odm tests/Tests/DocumentManagerTest.php
 
-use std::sync::Once;
+use std::ptr;
+use std::sync::{Arc, Once};
 
 use php_value::compare::loose_equals;
 use php_value::object::StdClass;
 use php_value::{Key, PhpArray, Value, php_array};
+use php2rust_doctrine_event_manager::EventManager;
 use php2rust_doctrine_mongodb_odm::mapping::attributes::{
-    ClassAttributes, Document, Field, Id, ReferenceOne,
+    ClassAttributes, Document, Id, ReferenceOne,
 };
 use php2rust_doctrine_mongodb_odm::mapping::class_metadata;
-use php2rust_doctrine_mongodb_odm::types;
+use php2rust_doctrine_mongodb_odm::mapping::class_metadata_factory::ClassMetadataFactory;
+use php2rust_doctrine_mongodb_odm::schema_manager::SchemaManager;
+use php2rust_doctrine_mongodb_odm::{Configuration, UnitOfWork};
+use php2rust_mongodb::Client;
 use php2rust_mongodb::ext_mongodb::bson::ObjectId;
 
-use crate::support::{TestCase, declare, get, new_object, set, thrown};
+use crate::class_metadata_test_util::get_field_mapping;
+use crate::documents::{self, CMS_PHONENUMBER, CMS_USER, FORUM_USER, USER};
+use crate::support::{TestCase, assert_instance_of, declare, get, new_object, set, thrown};
 
-const USER: &str = "Documents\\User";
-const FORUM_USER: &str = "Documents\\ForumUser";
-const CMS_USER: &str = "Documents\\CmsUser";
-const CMS_PHONENUMBER: &str = "Documents\\CmsPhonenumber";
 const REFERENCE_STORE_AS_DOCUMENT: &str = "Doctrine\\ODM\\MongoDB\\Tests\\ReferenceStoreAsDocument";
 
 fn setup(test: &str) -> TestCase {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
-        declare(
-            USER,
-            None,
-            &["id", "username"],
-            ClassAttributes::new(USER)
-                .class(Document::collection("users"))
-                .property("id", [Id::default().into()])
-                .property("username", [Field::typed("string").into()]),
-        );
-        declare(
-            FORUM_USER,
-            None,
-            &["id", "username"],
-            ClassAttributes::new(FORUM_USER)
-                .class(Document::default())
-                .property("id", [Id::default().into()])
-                .property("username", [Field::typed("string").into()]),
-        );
-        declare(
-            CMS_USER,
-            None,
-            &["id", "name"],
-            ClassAttributes::new(CMS_USER)
-                .class(Document::default())
-                .property("id", [Id::default().into()])
-                .property("name", [Field::typed("string").into()]),
-        );
-        let mut phonenumber = Id::strategy("NONE");
-        phonenumber.field.r#type = Some("custom_id".to_owned());
-        declare(
-            CMS_PHONENUMBER,
-            None,
-            &["phonenumber"],
-            ClassAttributes::new(CMS_PHONENUMBER)
-                .class(Document::default())
-                .property("phonenumber", [phonenumber.into()]),
-        );
         let reference = |store_as: &str| {
             let mut reference = ReferenceOne::target(USER);
             store_as.clone_into(&mut reference.0.store_as);
@@ -83,76 +44,48 @@ fn setup(test: &str) -> TestCase {
                 .property("ref4", [reference("ref")]),
         );
     });
-    TestCase::new(
-        test,
-        &[
-            USER,
-            FORUM_USER,
-            CMS_USER,
-            CMS_PHONENUMBER,
-            REFERENCE_STORE_AS_DOCUMENT,
-        ],
-    )
-}
-
-/// `ClassMetadataTestUtil::getFieldMapping($mapping)`.
-fn get_field_mapping(mapping: PhpArray) -> PhpArray {
-    let defaults = php_array! {
-        "type" => types::STRING,
-        "fieldName" => "name",
-        "name" => "name",
-        "isCascadeRemove" => false,
-        "isCascadePersist" => false,
-        "isCascadeRefresh" => false,
-        "isCascadeMerge" => false,
-        "isCascadeDetach" => false,
-        "isOwningSide" => false,
-        "isInverseSide" => false,
-        "strategy" => class_metadata::STORAGE_STRATEGY_SET,
-    };
-    let mut result = mapping;
-    for (key, value) in defaults.iter() {
-        if result.get(key).is_none() {
-            result.insert(key.clone(), value.clone());
-        }
-    }
-    result
+    documents::test_case(test, &[REFERENCE_STORE_AS_DOCUMENT])
 }
 
 #[test]
 fn testGetConnection() {
     let t = setup("DocumentManagerTest::testGetConnection");
-    let _client = t.dm.get_client();
+    assert_instance_of::<Client>(t.dm.get_client());
+    assert!(ptr::eq(t.dm.get_client(), t.dm.get_client()));
 }
 
 #[test]
 fn testGetMetadataFactory() {
     let t = setup("DocumentManagerTest::testGetMetadataFactory");
-    let _factory = t.dm.get_metadata_factory();
+    assert_instance_of::<ClassMetadataFactory>(&**t.dm.get_metadata_factory());
+    assert!(Arc::ptr_eq(t.dm.get_metadata_factory(), t.dm.get_metadata_factory()));
 }
 
 #[test]
 fn testGetConfiguration() {
     let t = setup("DocumentManagerTest::testGetConfiguration");
-    let _configuration = t.dm.get_configuration();
+    assert_instance_of::<Configuration>(t.dm.get_configuration());
+    assert!(ptr::eq(t.dm.get_configuration(), t.dm.get_configuration()));
 }
 
 #[test]
 fn testGetUnitOfWork() {
     let t = setup("DocumentManagerTest::testGetUnitOfWork");
-    let _uow = t.dm.get_unit_of_work();
+    assert_instance_of::<UnitOfWork>(t.dm.get_unit_of_work());
+    assert!(ptr::eq(t.dm.get_unit_of_work(), t.dm.get_unit_of_work()));
 }
 
 #[test]
 fn testGetEventManager() {
     let t = setup("DocumentManagerTest::testGetEventManager");
-    let _event_manager = t.dm.get_event_manager();
+    assert_instance_of::<EventManager>(&t.dm.get_event_manager());
 }
 
 #[test]
 fn testGetSchemaManager() {
     let t = setup("DocumentManagerTest::testGetSchemaManager");
-    let _schema_manager = t.dm.get_schema_manager();
+    assert_instance_of::<SchemaManager>(t.dm.get_schema_manager());
+    assert!(ptr::eq(t.dm.get_schema_manager(), t.dm.get_schema_manager()));
 }
 
 #[test]
@@ -173,10 +106,12 @@ fn testDocumentManagerIsClosedAccessor() {
     assert!(!t.dm.is_open());
 }
 
+/// `testAffectedByErrorIfClosedException` without `merge`, which is not
+/// ported.
 #[test]
-fn testAffectedByErrorIfClosedException() {
+fn methods_of_a_closed_document_manager_throw() {
     for method in ["flush", "persist", "remove", "refresh"] {
-        let t = setup("DocumentManagerTest::testAffectedByErrorIfClosedException");
+        let t = setup("closed_document_manager");
         t.dm.close().unwrap();
         let Value::Object(object) = StdClass::object(PhpArray::new()) else {
             unreachable!();

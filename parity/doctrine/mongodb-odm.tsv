@@ -193,7 +193,7 @@ tests/Tests/ConfigurationTest.php	ConfigurationTest::testNativeLazyObjectDepreca
 tests/Tests/ConfigurationTest.php	ConfigurationTest::testUseLazyGhostObject	pending	
 tests/Tests/ConfigurationTest.php	ConfigurationTest::testUseLazyGhostObjectWithSymfony8	pending	
 tests/Tests/ConfigurationTest.php	ConfigurationTest::testUseNativeLazyObjectBeforePHP84	pending	
-tests/Tests/DocumentManagerTest.php	DocumentManagerTest::testAffectedByErrorIfClosedException	ported	crates/mongodb-odm/tests/document_manager_test.rs::testAffectedByErrorIfClosedException
+tests/Tests/DocumentManagerTest.php	DocumentManagerTest::testAffectedByErrorIfClosedException	pending	
 tests/Tests/DocumentManagerTest.php	DocumentManagerTest::testCannotCreateDbRefWithoutId	ported	crates/mongodb-odm/tests/document_manager_test.rs::testCannotCreateDbRefWithoutId
 tests/Tests/DocumentManagerTest.php	DocumentManagerTest::testCreateAggregationBuilder	pending	
 tests/Tests/DocumentManagerTest.php	DocumentManagerTest::testCreateDbRefWithNonNullEmptyId	ported	crates/mongodb-odm/tests/document_manager_test.rs::testCreateDbRefWithNonNullEmptyId
@@ -1495,7 +1495,7 @@ tests/Tests/Types/BinaryUuidTypeTest.php	BinaryUuidTypeTest::testConvertInvalidB
 tests/Tests/Types/BinaryUuidTypeTest.php	BinaryUuidTypeTest::testConvertInvalidUuid	pending	
 tests/Tests/Types/BinaryUuidTypeTest.php	BinaryUuidTypeTest::testConvertToDatabaseValue	pending	
 tests/Tests/Types/BinaryUuidTypeTest.php	BinaryUuidTypeTest::testConvertToPHPValue	pending	
-tests/Tests/Types/DateImmutableTypeTest.php	DateImmutableTypeTest::test32bit1900Date	ported	crates/mongodb-odm/tests/types/date_immutable_type_test.rs::test32bit1900Date
+tests/Tests/Types/DateImmutableTypeTest.php	DateImmutableTypeTest::test32bit1900Date	pending	
 tests/Tests/Types/DateImmutableTypeTest.php	DateImmutableTypeTest::test64bit1900Date	ported	crates/mongodb-odm/tests/types/date_immutable_type_test.rs::test64bit1900Date
 tests/Tests/Types/DateImmutableTypeTest.php	DateImmutableTypeTest::testClosureToPHP	ported	crates/mongodb-odm/tests/types/date_immutable_type_test.rs::testClosureToPHP
 tests/Tests/Types/DateImmutableTypeTest.php	DateImmutableTypeTest::testConvertDateTime	ported	crates/mongodb-odm/tests/types/date_immutable_type_test.rs::testConvertDateTime
@@ -1505,7 +1505,7 @@ tests/Tests/Types/DateImmutableTypeTest.php	DateImmutableTypeTest::testConvertTo
 tests/Tests/Types/DateImmutableTypeTest.php	DateImmutableTypeTest::testConvertToPHPValue	ported	crates/mongodb-odm/tests/types/date_immutable_type_test.rs::testConvertToPHPValue
 tests/Tests/Types/DateImmutableTypeTest.php	DateImmutableTypeTest::testConvertToPHPValueDoesNotConvertNull	ported	crates/mongodb-odm/tests/types/date_immutable_type_test.rs::testConvertToPHPValueDoesNotConvertNull
 tests/Tests/Types/DateImmutableTypeTest.php	DateImmutableTypeTest::testGetDateTime	ported	crates/mongodb-odm/tests/types/date_immutable_type_test.rs::testGetDateTime
-tests/Tests/Types/DateTypeTest.php	DateTypeTest::test32bit1900Date	ported	crates/mongodb-odm/tests/types/date_type_test.rs::test32bit1900Date
+tests/Tests/Types/DateTypeTest.php	DateTypeTest::test32bit1900Date	pending	
 tests/Tests/Types/DateTypeTest.php	DateTypeTest::test64bit1900Date	ported	crates/mongodb-odm/tests/types/date_type_test.rs::test64bit1900Date
 tests/Tests/Types/DateTypeTest.php	DateTypeTest::testClosureToPHP	ported	crates/mongodb-odm/tests/types/date_type_test.rs::testClosureToPHP
 tests/Tests/Types/DateTypeTest.php	DateTypeTest::testConvertDateTimeImmutable	ported	crates/mongodb-odm/tests/types/date_type_test.rs::testConvertDateTimeImmutable
@@ -1521,9 +1521,9 @@ tests/Tests/Types/InvalidValueExceptionTest.php	InvalidValueExceptionTest::testC
 tests/Tests/Types/InvalidValueExceptionTest.php	InvalidValueExceptionTest::testCollectionDoesntAcceptScalar	pending	
 tests/Tests/Types/InvalidValueExceptionTest.php	InvalidValueExceptionTest::testHashDoesntAcceptObject	pending	
 tests/Tests/Types/InvalidValueExceptionTest.php	InvalidValueExceptionTest::testHashDoesntAcceptScalar	pending	
-tests/Tests/Types/TypeTest.php	TypeTest::testConversion	ported	crates/mongodb-odm/tests/types/type_test.rs::testConversion
-tests/Tests/Types/TypeTest.php	TypeTest::testConversionIsIdempotent	ported	crates/mongodb-odm/tests/types/type_test.rs::testConversionIsIdempotent
-tests/Tests/Types/TypeTest.php	TypeTest::testConversionWithClosureToPHP	ported	crates/mongodb-odm/tests/types/type_test.rs::testConversionWithClosureToPHP
+tests/Tests/Types/TypeTest.php	TypeTest::testConversion	pending	
+tests/Tests/Types/TypeTest.php	TypeTest::testConversionIsIdempotent	pending	
+tests/Tests/Types/TypeTest.php	TypeTest::testConversionWithClosureToPHP	pending	
 tests/Tests/Types/TypeTest.php	TypeTest::testConvertDateImmutablePreservesMilliseconds	ported	crates/mongodb-odm/tests/types/type_test.rs::testConvertDateImmutablePreservesMilliseconds
 tests/Tests/Types/TypeTest.php	TypeTest::testConvertDatePreservesMilliseconds	ported	crates/mongodb-odm/tests/types/type_test.rs::testConvertDatePreservesMilliseconds
 tests/Tests/Types/TypeTest.php	TypeTest::testConvertImmutableDate	ported	crates/mongodb-odm/tests/types/type_test.rs::testConvertImmutableDate

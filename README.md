@@ -25,8 +25,8 @@ An unofficial Rust port of [doctrine/mongodb-odm](https://github.com/doctrine/mo
 
 | Package | Tests | Ported | n/a | Pending |
 |---|---:|---:|---:|---:|
-| doctrine/mongodb-odm | 1611 | 88 | 0 | 1523 |
-| **Total** | 1611 | 88 | 0 | 1523 |
+| doctrine/mongodb-odm | 1611 | 82 | 0 | 1529 |
+| **Total** | 1611 | 82 | 0 | 1529 |
 
 ## Differences from upstream
 
@@ -51,8 +51,28 @@ An unofficial Rust port of [doctrine/mongodb-odm](https://github.com/doctrine/mo
   `ALNUM` and custom identifier generators, the `decimal128`, `uuid` and
   vector types, GridFS, views, time series, sharding, validators,
   encryption and search indexes.
-- `SchemaManager` compares an existing index with a mapped one by its
-  keys, `unique` and `sparse` options only.
+
+## Tests
+
+A row is `ported` when the whole upstream test is. Tests whose name does
+not start with `test` are this port's own: they check, often against a
+server, what a `pending` row covers only in part. Pending for that reason:
+
+- `TypeTest`: `testConversion`, `testConversionWithClosureToPHP` and
+  `testConversionIsIdempotent` have `decimal128` and `uuid` cases.
+- `DocumentManagerTest::testAffectedByErrorIfClosedException` also calls
+  `merge()`.
+- `test32bit1900Date` of both date types: PHP skips it on 64-bit.
+- `SchemaManagerTest`: every row but the two index comparisons mocks the
+  client. `PersistentCollectionTest`: the rows that mock the wrapped
+  collection or serialize.
+- `ReferencesTest`, `UnitOfWorkTest`, `DocumentRepositoryTest`: the rows
+  that use the query builder, `matching()`, lazy proxies, GridFS or
+  transactions.
+
+The shared `Documents\*` fixtures (`tests/documents.rs`) leave out the
+fields whose mapping is not ported or that lead to unused fixtures; no
+ported test reads them.
 
 ## Checks
 

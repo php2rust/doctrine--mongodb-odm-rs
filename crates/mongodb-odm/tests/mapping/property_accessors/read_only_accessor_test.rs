@@ -1,14 +1,15 @@
 //! Upstream: doctrine/mongodb-odm tests/Tests/Mapping/PropertyAccessors/ReadOnlyAccessorTest.php
 
-use std::fmt::Debug;
 use std::sync::Once;
 
 use php_value::compare::loose_equals;
 use php_value::{Object, Value};
-use php2rust_doctrine_mongodb_odm::mapping::property_accessors::create_property_accessor;
+use php2rust_doctrine_mongodb_odm::mapping::property_accessors::{
+    ReadonlyAccessor, create_property_accessor,
+};
 use php2rust_doctrine_persistence::php_reflection::{ClassInfo, PropertyInfo};
 
-use crate::support::{declare_class_info, get, new_object, set};
+use crate::support::{assert_instance_of, declare_class_info, get, new_object, set};
 
 const READ_ONLY_VALUE: &str =
     "Doctrine\\ODM\\MongoDB\\Tests\\Mapping\\PropertyAccessors\\ReadOnlyValue";
@@ -51,16 +52,12 @@ fn value(class: &str, value: &str) -> Value {
     Value::Object(object)
 }
 
-fn is_readonly_accessor(accessor: &dyn Debug) -> bool {
-    format!("{accessor:?}").starts_with("ReadonlyAccessor")
-}
-
 #[test]
 fn testReadOnlyProperty() {
     declare();
     let object = new_object(READ_ONLY_CLASS);
     let accessor = create_property_accessor(READ_ONLY_CLASS, "property").unwrap();
-    assert!(is_readonly_accessor(&accessor));
+    assert_instance_of::<ReadonlyAccessor>(&*accessor);
     accessor.set_value(&*object, Value::Int(1)).unwrap();
     assert!(loose_equals(&get(&object, "property"), &Value::Int(1)));
     assert!(loose_equals(
@@ -74,7 +71,7 @@ fn testReadOnlyPropertyOnlyOnce() {
     declare();
     let object = new_object(READ_ONLY_CLASS);
     let accessor = create_property_accessor(READ_ONLY_CLASS, "property").unwrap();
-    assert!(is_readonly_accessor(&accessor));
+    assert_instance_of::<ReadonlyAccessor>(&*accessor);
     accessor.set_value(&*object, Value::Int(1)).unwrap();
     let error = accessor.set_value(&*object, Value::Int(2)).unwrap_err();
     assert_eq!("LogicException", error.class);

@@ -13,9 +13,17 @@
     reason = "test code: PHPUnit's test names and values (3.14), a panic is a test failure, and the document manager is shared as the library shares it"
 )]
 
+mod array_collection;
+mod class_metadata_test_util;
+mod documents;
 mod support;
 
 mod document_manager_test;
+mod document_repository_test;
+mod foundry_documents_test;
+mod persistent_collection_test;
+mod schema_manager_test;
+mod unit_of_work_test;
 
 mod functional {
     mod custom_field_name_test;
@@ -26,6 +34,8 @@ mod functional {
     mod lifecycle_test;
     mod pre_persist_test;
     mod read_only_properties_test;
+    mod references_test;
+    mod remove_test;
     mod target_document_test;
     mod upsert_test;
 }

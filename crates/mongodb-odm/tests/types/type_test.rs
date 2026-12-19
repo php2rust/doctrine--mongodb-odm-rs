@@ -1,18 +1,24 @@
 //! Upstream: doctrine/mongodb-odm tests/Tests/Types/TypeTest.php
 //!
-//! The `decimal128` and `uuid` cases of the providers are left out: those
-//! types are not ported.
+//! `testConversion`, `testConversionWithClosureToPHP` and
+//! `testConversionIsIdempotent` are pending: their providers have
+//! `decimal128` and `uuid` cases, types that are not ported. The tests
+//! without the `test` prefix here run the other cases.
 
 use php_value::compare::loose_equals;
 use php_value::datetime::{DateTime, DateTimeImmutable, date_default_timezone_get};
 use php_value::object::StdClass;
 use php_value::{PhpArray, Value, php_array};
 use php2rust_doctrine_mongodb_odm::types;
+use php2rust_doctrine_persistence::php_reflection::ClassInfo;
 use php2rust_mongodb::ext_mongodb::bson::{
     Binary, Int64, MaxKey, MinKey, ObjectId, Timestamp, UtcDateTime,
 };
 
-use crate::support::thrown;
+use crate::support::{declare_class_info, new_object, thrown};
+
+/// `(new class () {})::class`.
+const ANONYMOUS_CLASS: &str = "class@anonymous\0/TypeTest.php:196$0";
 
 fn now() -> i64 {
     DateTimeImmutable::now(date_default_timezone_get()).timestamp()
@@ -155,7 +161,7 @@ fn assert_same_type_and_value(case: &str, expected: &Value, actual: &Value) {
 }
 
 #[test]
-fn testConversion() {
+fn conversion() {
     for (case, type_name, php_value, bson_value) in provide_types() {
         let bson_value = bson_value.unwrap_or_else(|| php_value.clone());
         let ty = types::get_type(type_name).unwrap();
@@ -173,7 +179,7 @@ fn testConversion() {
 }
 
 #[test]
-fn testConversionWithClosureToPHP() {
+fn conversion_with_closure_to_php() {
     for (case, type_name, expected, value) in provide_types() {
         let value = value.unwrap_or_else(|| expected.clone());
         let ty = types::get_type(type_name).unwrap();
@@ -182,7 +188,7 @@ fn testConversionWithClosureToPHP() {
 }
 
 #[test]
-fn testConversionIsIdempotent() {
+fn conversion_is_idempotent() {
     let t = now();
     let cases: Vec<(&str, Value)> = vec![
         (types::ID, ObjectId::generate().object()),
@@ -283,6 +289,7 @@ fn testConvertImmutableDate() {
 
 #[test]
 fn testGetTypeFromPHPVariable() {
+    declare_class_info(ClassInfo::anonymous(ANONYMOUS_CLASS));
     let cases: Vec<(&str, Option<&str>, Value)> = vec![
         ("null", None, Value::Null),
         ("bool", Some(types::BOOL), Value::Bool(true)),
@@ -299,9 +306,11 @@ fn testGetTypeFromPHPVariable() {
             Some(types::DATE_IMMUTABLE),
             DateTimeImmutable::now(date_default_timezone_get()).object(),
         ),
-        // An object of a class that is not a type (upstream: an anonymous
-        // class).
-        ("unknown object", None, StdClass::object(PhpArray::new())),
+        (
+            "unknown object",
+            None,
+            Value::Object(new_object(ANONYMOUS_CLASS)),
+        ),
     ];
     for (case, expected, variable) in cases {
         let ty = types::get_type_from_php_variable(&variable);

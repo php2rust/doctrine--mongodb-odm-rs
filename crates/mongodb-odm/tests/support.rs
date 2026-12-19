@@ -6,11 +6,12 @@
 //!
 //! Upstream: doctrine/mongodb-odm tests/Tests/BaseTestCase.php
 
+use std::any::{Any, type_name};
 use std::env;
 use std::fmt::Debug;
 use std::sync::Arc;
 
-use php_value::{Object, PhpArray, Thrown, Value};
+use php_value::{Key, Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_mongodb_odm::mapping::attribute_driver::AttributeDriver;
 use php2rust_doctrine_mongodb_odm::mapping::attributes::{self, ClassAttributes};
 use php2rust_doctrine_mongodb_odm::{Configuration, DocumentManager, object};
@@ -152,6 +153,60 @@ pub fn at(array: &Value, key: &str) -> Value {
         Value::Array(array) => array.get(&key.into()).cloned().unwrap_or_default(),
         _ => Value::Null,
     }
+}
+
+/// `$array[$index]` of an array or an `ArrayAccess` collection.
+pub fn index(value: &Value, index: i64) -> Value {
+    match value {
+        Value::Array(array) => array.get(&Key::Int(index)).cloned().unwrap_or_default(),
+        Value::Object(object) => object
+            .offset_get(&Value::Int(index))
+            .expect("an ArrayAccess")
+            .expect("an element"),
+        _ => panic!("{value:?} is not an array"),
+    }
+}
+
+/// `$object->$property[] = $value`.
+pub fn append(object: &Object, property: &str, value: impl Into<Value>) {
+    match get(object, property) {
+        Value::Null => set(object, property, PhpArray::list([value.into()])),
+        Value::Array(mut array) => {
+            array.push(value.into()).expect("a free key");
+            set(object, property, array);
+        }
+        Value::Object(collection) => collection
+            .offset_set(None, value.into())
+            .expect("an ArrayAccess")
+            .expect("an added element"),
+        other => panic!("{other:?} is not an array"),
+    }
+}
+
+/// `unset($collection[$index])`, as `$collection->remove($index)`.
+pub fn unset(collection: &Value, index: i64) {
+    object(collection)
+        .offset_unset(&Value::Int(index))
+        .expect("an ArrayAccess")
+        .expect("a removed element");
+}
+
+/// The object of `$value`.
+pub fn object(value: &Value) -> &Object {
+    value.as_object().expect("an object")
+}
+
+/// `assertSame($expected, $actual)` for objects: the same instance.
+pub fn assert_same(expected: &Object, actual: &Object) {
+    assert!(
+        Arc::ptr_eq(expected, actual),
+        "{expected:?} and {actual:?} are not the same instance"
+    );
+}
+
+/// `assertInstanceOf($class, $value)` for a class that is a Rust type.
+pub fn assert_instance_of<T: Any>(value: &dyn Any) {
+    assert!(value.is::<T>(), "not a {}", type_name::<T>());
 }
 
 /// The class of a thrown exception and its message.

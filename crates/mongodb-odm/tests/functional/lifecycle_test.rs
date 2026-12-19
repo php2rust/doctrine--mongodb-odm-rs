@@ -1,11 +1,8 @@
 //! Upstream: doctrine/mongodb-odm tests/Tests/Functional/LifecycleTest.php
-//!
-//! `prePersistPreUpdate()` sets the children to a PHP array where upstream
-//! makes an `ArrayCollection`: the ODM reads both the same way.
 
 use std::sync::Once;
 
-use php_value::{Object, PhpArray, Value};
+use php_value::{Object, Value};
 use php2rust_doctrine_mongodb_odm::event;
 use php2rust_doctrine_mongodb_odm::mapping::attributes::{
     ClassAttributes, Document, EmbedOne, EmbeddedDocument, Field, Id, MappingAttribute,
@@ -13,6 +10,7 @@ use php2rust_doctrine_mongodb_odm::mapping::attributes::{
 };
 use php2rust_doctrine_mongodb_odm::object::{register_method, void_method};
 
+use crate::array_collection::array_collection;
 use crate::require_server;
 use crate::support::{TestCase, count, declare, get, new_object, set};
 
@@ -56,7 +54,7 @@ fn setup(test: &str) -> TestCase {
             PARENT_OBJECT,
             "prePersistPreUpdate",
             void_method(|this, _| {
-                set(this, "children", PhpArray::list([get(this, "child")]));
+                set(this, "children", array_collection([get(this, "child")]));
                 Ok(())
             }),
         );
