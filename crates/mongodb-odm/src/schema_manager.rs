@@ -510,8 +510,8 @@ impl SchemaManager {
         };
         let mut options = PhpArray::new();
         options.insert("capped", Value::Bool(capped));
-        options.insert("size", Value::Int(size));
-        options.insert("max", Value::Int(max));
+        options.insert("size", size.map_or(Value::Null, Value::Int));
+        options.insert("max", max.map_or(Value::Null, Value::Int));
         dm.get_document_database(document_name)?.create_collection(
             &collection,
             &write_options(max_time_ms, write_concern, options),

@@ -148,9 +148,9 @@ pub struct ClassMetadataInfo {
     /// `$collectionCapped`.
     pub collection_capped: bool,
     /// `$collectionSize`.
-    pub collection_size: i64,
+    pub collection_size: Option<i64>,
     /// `$collectionMax`.
-    pub collection_max: i64,
+    pub collection_max: Option<i64>,
     /// `$readPreference`.
     pub read_preference: Option<String>,
     /// `$readPreferenceTags`.
@@ -262,8 +262,8 @@ impl ClassMetadataInfo {
             name,
             db: None,
             collection_capped: false,
-            collection_size: 0,
-            collection_max: 0,
+            collection_size: None,
+            collection_max: None,
             read_preference: None,
             read_preference_tags: PhpArray::new(),
             write_concern: Value::Null,
@@ -347,8 +347,8 @@ impl ClassMetadataInfo {
                 ));
             }
             self.collection_capped = util::get(options, "capped").is_truthy();
-            self.collection_size = util::int(options, "size").unwrap_or(0);
-            self.collection_max = util::int(options, "max").unwrap_or(0);
+            self.collection_size = Some(util::int(options, "size").unwrap_or(0));
+            self.collection_max = Some(util::int(options, "max").unwrap_or(0));
             self.collection = lossy(&util::get(options, "name"))?;
         } else {
             self.collection = lossy(name)?;
