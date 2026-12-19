@@ -7,6 +7,7 @@ use php_value::compare::loose_equals;
 use php_value::object::StdClass;
 use php_value::{Key, PhpArray, Value, php_array};
 use php2rust_doctrine_event_manager::EventManager;
+use php2rust_doctrine_mongodb_odm::document_manager::document_manager_of;
 use php2rust_doctrine_mongodb_odm::mapping::attributes::{
     ClassAttributes, Document, Id, ReferenceOne,
 };
@@ -52,6 +53,14 @@ fn testGetConnection() {
     let t = setup("DocumentManagerTest::testGetConnection");
     assert_instance_of::<Client>(t.dm.get_client());
     assert!(ptr::eq(t.dm.get_client(), t.dm.get_client()));
+}
+
+/// `$manager instanceof DocumentManager` for a persistence manager.
+#[test]
+fn document_manager_of_an_object_manager() {
+    let t = setup("DocumentManagerTest::document_manager_of_an_object_manager");
+    let dm = document_manager_of(t.dm.clone()).expect("a document manager");
+    assert!(Arc::ptr_eq(&dm, &t.dm));
 }
 
 #[test]

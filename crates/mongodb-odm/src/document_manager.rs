@@ -17,6 +17,7 @@
     reason = "the document manager is shared by its unit of work, repositories and event arguments"
 )]
 
+use std::any::Any;
 use std::collections::HashMap;
 use std::fmt;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -590,4 +591,18 @@ impl ObjectManager for DocumentManager {
     fn contains(&self, object: &Object) -> bool {
         Self::contains(self, object)
     }
+
+    fn into_any(self: Arc<Self>) -> Option<Box<dyn Any + Send + Sync>> {
+        Some(Box::new(self))
+    }
+}
+
+/// `$manager instanceof DocumentManager ? $manager : null` for a
+/// persistence `ObjectManager` (from a `ManagerRegistry`).
+pub fn document_manager_of(manager: Arc<dyn ObjectManager>) -> Option<Arc<DocumentManager>> {
+    manager
+        .into_any()?
+        .downcast::<Arc<DocumentManager>>()
+        .ok()
+        .map(|dm| *dm)
 }
