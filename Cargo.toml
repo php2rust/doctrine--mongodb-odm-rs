@@ -8,7 +8,7 @@ resolver = "3"
 # `php_value::` in code. To work on several repositories at once, override
 # the git sources with local paths in an uncommitted .cargo/config.toml.
 [workspace.dependencies]
-php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", rev = "ab1f1529b2546e589bebfc8a54e84cd8e1bd4934" }
+php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", rev = "CT_NEXT" }
 
 # One compatibility-tools rev for the whole build. Dependencies that name
 # compatibility-tools at another rev get this one, so Cargo builds one copy
@@ -16,9 +16,9 @@ php-value = { package = "php2rust-value", git = "https://github.com/php2rust/com
 # uses the old repository name compatibility-tools-rs, which GitHub
 # redirects (301) to php2rust/compatibility-tools: the same repository.
 [patch."https://github.com/php2rust/compatibility-tools"]
-php2rust-value = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "ab1f1529b2546e589bebfc8a54e84cd8e1bd4934" }
-php2rust-regex = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "ab1f1529b2546e589bebfc8a54e84cd8e1bd4934" }
-php2rust-date = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "ab1f1529b2546e589bebfc8a54e84cd8e1bd4934" }
+php2rust-value = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "CT_NEXT" }
+php2rust-regex = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "CT_NEXT" }
+php2rust-date = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "CT_NEXT" }
 
 # Lints for every member (`[lints] workspace = true`), the same rule set as
 # symfony-rs and php2rust-compatibility-tools, plus the Google Rust style
