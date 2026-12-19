@@ -110,7 +110,7 @@ impl AttributeDriver {
                     metadata.set_discriminator_field(Some(value))?;
                 }
                 MappingAttribute::DiscriminatorMap(value) => {
-                    metadata.set_discriminator_map(value)?
+                    metadata.set_discriminator_map(value)?;
                 }
                 MappingAttribute::DiscriminatorValue(value) => {
                     metadata.set_discriminator_value(value);

@@ -36,6 +36,10 @@ fn md5_odm() -> String {
 }
 
 /// `provideTypes()`.
+#[expect(
+    clippy::too_many_lines,
+    reason = "the data provider of the upstream test"
+)]
 fn provide_types() -> Vec<(&'static str, &'static str, Value, Option<Value>)> {
     let t = now();
     vec![
