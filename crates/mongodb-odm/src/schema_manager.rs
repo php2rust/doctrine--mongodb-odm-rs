@@ -1,7 +1,8 @@
 //! `Doctrine\ODM\MongoDB\SchemaManager`: creates and drops the collections,
 //! indexes and databases of the mapped documents.
 //!
-//! Search indexes, validators, sharding, `GridFS` buckets, views, time
+//! No document maps a search index in this port: creating them does
+//! nothing, deleting them drops those the server has. Validators, sharding, `GridFS` buckets, views, time
 //! series and encrypted collections are not ported.
 //!
 //! Upstream: doctrine/mongodb-odm src/SchemaManager.php
@@ -14,11 +15,12 @@
 use std::collections::HashSet;
 use std::sync::{Arc, Weak};
 
-use php_value::{Key, PhpArray, Thrown, Value, compare};
+use php_value::object::StdClass;
+use php_value::{Key, PhpArray, Thrown, Value, compare, php_array};
 use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 use php2rust_mongodb::model::IndexInfo;
 
-use crate::document_manager::DocumentManager;
+use crate::document_manager::{DocumentManager, client_type_map};
 use crate::mapping::class_metadata::{ClassMetadata, INHERITANCE_TYPE_SINGLE_COLLECTION};
 use crate::{hydrator, mongodb_exception, util};
 
@@ -583,5 +585,100 @@ impl SchemaManager {
         }
         dm.get_document_database(document_name)?
             .drop(&write_options(max_time_ms, write_concern, PhpArray::new()))
+    }
+
+    /// `createSearchIndexes()`.
+    pub fn create_search_indexes(&self) -> Result<(), Thrown> {
+        for class in self.all_metadata()? {
+            if skipped(&class, true) {
+                continue;
+            }
+            self.create_document_search_indexes(class.name())?;
+        }
+        Ok(())
+    }
+
+    /// `createDocumentSearchIndexes($documentName)`: the port maps no
+    /// search index, so `prepareSearchIndexes()` is always empty.
+    pub fn create_document_search_indexes(&self, document_name: &str) -> Result<(), Thrown> {
+        if skipped(&*self.dm()?.get_class_metadata(document_name)?, true) {
+            return Err(mongodb_exception::invalid_argument(
+                "Cannot create search indexes for mapped super classes, embedded documents, query result documents, or views.",
+            ));
+        }
+        Ok(())
+    }
+
+    /// `deleteSearchIndexes()`.
+    pub fn delete_search_indexes(&self) -> Result<(), Thrown> {
+        for class in self.all_metadata()? {
+            if skipped(&class, true) {
+                continue;
+            }
+            self.delete_document_search_indexes(class.name())?;
+        }
+        Ok(())
+    }
+
+    /// `deleteDocumentSearchIndexes($documentName)`: a server without
+    /// search indexes has none to remove.
+    pub fn delete_document_search_indexes(&self, document_name: &str) -> Result<(), Thrown> {
+        let dm = self.dm()?;
+        if skipped(&*dm.get_class_metadata(document_name)?, true) {
+            return Err(mongodb_exception::invalid_argument(
+                "Cannot delete search indexes for mapped super classes, embedded documents, query result documents, or views.",
+            ));
+        }
+        let collection = dm.get_document_collection(document_name)?;
+        let stage = php_array! { "$listSearchIndexes" => StdClass::object(PhpArray::new()) };
+        let listed = collection.aggregate(
+            &PhpArray::list([Value::Array(stage)]),
+            &php_array! { "typeMap" => client_type_map() },
+        );
+        let indexes = match listed.and_then(|cursor| cursor.to_array()) {
+            Ok(indexes) => indexes,
+            Err(e) if is_search_index_command_exception(&e) => return Ok(()),
+            Err(e) => return Err(e),
+        };
+        let database = dm.get_document_database(document_name)?;
+        for index in indexes {
+            let Value::Array(index) = index else { continue };
+            database.command(
+                &Value::Array(php_array! {
+                    "dropSearchIndex" => collection.collection_name(),
+                    "name" => util::get(&index, "name"),
+                }),
+                &PhpArray::new(),
+            )?;
+        }
+        Ok(())
+    }
+}
+
+/// `isSearchIndexCommandException($e)`: the server does not support search
+/// indexes.
+fn is_search_index_command_exception(e: &Thrown) -> bool {
+    let message = e.message.to_string_lossy();
+    match e.code {
+        115 | 31_082 | 6_047_401 | 7_501_001 => true,
+        59 => [
+            "createSearchIndexes",
+            "updateSearchIndex",
+            "dropSearchIndex",
+        ]
+        .iter()
+        .any(|command| {
+            ["command", "cmd"].iter().any(|word| {
+                message == format!("no such {word}: '{command}'")
+                    || message == format!("no such {word}: {command}")
+            })
+        }),
+        40_324 => ["listSearchIndexes", "search", "searchMeta", "vectorSearch"]
+            .iter()
+            .any(|stage| {
+                message == format!("Unrecognized pipeline stage name: '${stage}'")
+                    || message == format!("Unrecognized pipeline stage name: ${stage}")
+            }),
+        _ => false,
     }
 }
