@@ -606,7 +606,6 @@ fn declare_blog() {
     );
 }
 
-/// `new DateTime()`.
 /// `Album`, `Event`, `Server`, ...: the documents of the lazy object tests.
 fn declare_lazy() {
     declare(
@@ -685,6 +684,7 @@ pub fn new_album(name: &str) -> Object {
     album
 }
 
+/// `new DateTime()`.
 pub fn now() -> Value {
     DateTime::object(DateTimeImmutable::now(date_default_timezone_get()))
 }

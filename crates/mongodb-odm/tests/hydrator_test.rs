@@ -6,7 +6,7 @@
 use std::sync::Once;
 
 use php_value::compare::loose_equals;
-use php_value::datetime::DateTime;
+use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php_value::{Object, PhpArray, Value, php_array};
 use php2rust_doctrine_mongodb_odm::PersistentCollection;
 use php2rust_doctrine_mongodb_odm::hydrator::hydrate;
@@ -15,7 +15,7 @@ use php2rust_doctrine_mongodb_odm::mapping::attributes::{
 };
 use php2rust_doctrine_mongodb_odm::unit_of_work::Hints;
 
-use crate::documents::{document, embedded_document, now, property, string, with_default};
+use crate::documents::{document, embedded_document, property, string, with_default};
 use crate::require_server;
 use crate::support::{TestCase, get, index, is_lazy_object, new_object, object, thrown};
 
@@ -61,6 +61,15 @@ fn is_persistent_collection(value: &Value) -> bool {
     PersistentCollection::of(value).is_some()
 }
 
+/// `new DateTime('1961-01-01')`.
+fn birthdate() -> Value {
+    DateTime::object(DateTimeImmutable::from_timestamp(
+        -283_996_800,
+        0,
+        TimeZone::Offset(0),
+    ))
+}
+
 fn name(value: &Value) -> Value {
     get(object(value), "name")
 }
@@ -77,7 +86,7 @@ fn testHydrator() {
         "_id" => 1_i64,
         "title" => Value::Null,
         "name" => "jon",
-        "birthdate" => now(),
+        "birthdate" => birthdate(),
         "referenceOne" => reference("1"),
         "referenceMany" => PhpArray::list([reference("1"), reference("2")]),
         "embedOne" => embedded(),
@@ -131,7 +140,7 @@ fn testReadOnly() {
     let data = php_array! {
         "_id" => 1_i64,
         "name" => "maciej",
-        "birthdate" => now(),
+        "birthdate" => birthdate(),
         "embedOne" => embedded(),
         "embedMany" => PhpArray::list([embedded()]),
     };
