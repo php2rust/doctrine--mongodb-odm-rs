@@ -51,6 +51,11 @@ An unofficial Rust port of [doctrine/mongodb-odm](https://github.com/doctrine/mo
   `ALNUM` and custom identifier generators, the `decimal128`, `uuid` and
   vector types, GridFS, views, time series, sharding, validators,
   encryption and search indexes.
+- Known gap: a managed document cannot become a lazy ghost again
+  (`ReflectionClass::resetAsLazyGhost()`), so zenstruck/foundry's
+  `AutoRefreshTest` cannot run on it yet. It needs support in
+  `DocumentObject`, `UnitOfWork::is_uninitialized_object()` to see such a
+  document, and `compute_change_sets()` to skip it.
 
 ## Tests
 
