@@ -15,6 +15,11 @@
 //! and the first access to a property that is still lazy runs the
 //! initializer.
 //!
+//! When a class redeclares a private property of a parent, the object has a
+//! value for each, as in PHP and orm-rs. The child's goes by the property's
+//! name, the parent's by PHP's `(array)` key for it, `"\0Parent\0name"`, in
+//! every method here; `ReflectionProperty` finds the right one.
+//!
 //! The ODM itself works on any object whose class persistence's
 //! reflection can read and write ([`crate::mapping::ClassMetadata`] uses
 //! property accessors); [`declare_class`] gives a class this object type
@@ -27,6 +32,7 @@
     reason = "a PHP object is a handle shared by every variable that holds it"
 )]
 
+use std::borrow::Cow;
 use std::fmt;
 use std::sync::{Arc, Mutex, RwLock, Weak};
 
@@ -63,9 +69,22 @@ pub struct DocumentObject {
     /// The object itself, for `$this` in the bodies of its methods.
     this: Weak<Self>,
     properties: RwLock<Properties>,
+    /// Whether a class and a parent both declare a property of the same
+    /// name, the parent's private.
+    has_shadowed: bool,
     /// The `readonly` properties, with the class that declares each.
     readonly: Vec<(String, String)>,
     ghost: Mutex<Ghost>,
+}
+
+/// PHP's `(array)` key for the private property `$name` of `$class`.
+fn private_key(class: &str, name: &str) -> String {
+    format!("\0{class}\0{name}")
+}
+
+/// The declared name of the property that goes by `key`.
+fn declared_name(key: &str) -> &str {
+    key.rsplit_once('\0').map_or(key, |(_, name)| name)
 }
 
 /// The non-static properties `$class` and its parents declare, with their
@@ -79,17 +98,21 @@ fn declared_properties(class: &str) -> Option<(Properties, Vec<(String, String)>
     while let Some(class_info) = current {
         for property in class_info.properties() {
             let name = property.name();
-            if properties.iter().any(|(known, _)| known == name) {
-                continue;
-            }
             let Ok(reflection) = ReflectionProperty::new(class_info.name(), name) else {
                 continue;
             };
             if reflection.is_static() {
                 continue;
             }
+            let name = if properties.iter().all(|(known, _)| known != name) {
+                name.to_owned()
+            } else if reflection.is_private() {
+                private_key(class_info.name(), name)
+            } else {
+                continue;
+            };
             if reflection.is_readonly() {
-                readonly.push((name.to_owned(), class_info.name().to_owned()));
+                readonly.push((name.clone(), class_info.name().to_owned()));
             }
             let value = if reflection.has_default_value() {
                 Some(reflection.get_default_value())
@@ -98,7 +121,7 @@ fn declared_properties(class: &str) -> Option<(Properties, Vec<(String, String)>
             } else {
                 Some(Value::Null)
             };
-            properties.push((name.to_owned(), value));
+            properties.push((name, value));
         }
         depth += 1;
         current = class_info
@@ -129,6 +152,7 @@ impl DocumentObject {
         Some(Arc::new_cyclic(|this| Self {
             class: info.name().to_owned(),
             this: this.clone(),
+            has_shadowed: properties.iter().any(|(name, _)| name.starts_with('\0')),
             properties: RwLock::new(properties),
             readonly,
             ghost: Mutex::default(),
@@ -146,6 +170,25 @@ impl DocumentObject {
         let ghost = Self::instantiate(class)?;
         ghost.make_lazy(Arc::new(initializer));
         Some(ghost)
+    }
+
+    /// `clone $object`: a copy of every property (objects stay shared
+    /// handles), after a lazy ghost is loaded.
+    ///
+    /// # Errors
+    ///
+    /// What the initializer throws.
+    pub(crate) fn clone_object(&self) -> Result<Object, Thrown> {
+        self.initialize()?;
+        let properties = self.properties.read().ignore_poison().clone();
+        Ok(Arc::new_cyclic(|this| Self {
+            class: self.class.clone(),
+            this: this.clone(),
+            properties: RwLock::new(properties),
+            has_shadowed: self.has_shadowed,
+            readonly: self.readonly.clone(),
+            ghost: Mutex::default(),
+        }))
     }
 
     /// `$object instanceof` this type.
@@ -393,7 +436,10 @@ impl DocumentObject {
         match self.readonly.iter().find(|(known, _)| known == name) {
             Some((_, class)) if self.is_initialized(name) => Err(Thrown::new(
                 "Error",
-                format!("Cannot {action} readonly property {class}::${name}"),
+                format!(
+                    "Cannot {action} readonly property {class}::${}",
+                    declared_name(name)
+                ),
                 0,
             )),
             _ => Ok(()),
@@ -465,8 +511,11 @@ impl RawProperties for DocumentObject {
             Thrown::new(
                 "Error",
                 format!(
-                    "Typed property {}::${name} must not be accessed before initialization",
-                    self.class
+                    "Typed property {}::${} must not be accessed before initialization",
+                    name.strip_prefix('\0')
+                        .and_then(|key| key.rsplit_once('\0'))
+                        .map_or(self.class.as_str(), |(class, _)| class),
+                    declared_name(name)
                 ),
                 0,
             )
@@ -476,17 +525,34 @@ impl RawProperties for DocumentObject {
 
 impl ReflectionObject for DocumentObject {
     fn set_raw_property(&self, name: &str, value: Value) -> Option<Result<(), Thrown>> {
-        if let Err(error) = self.initialize_for(name) {
+        if let Err(error) = self
+            .initialize_for(name)
+            .and_then(|()| self.check_readonly(name, "modify"))
+        {
             return Some(Err(error));
         }
         self.write(name, Some(value)).map(Ok)
     }
 
     fn unset_raw_property(&self, name: &str) -> Option<Result<(), Thrown>> {
-        if let Err(error) = self.initialize_for(name) {
+        if let Err(error) = self
+            .initialize_for(name)
+            .and_then(|()| self.check_readonly(name, "unset"))
+        {
             return Some(Err(error));
         }
         self.write(name, None).map(Ok)
+    }
+
+    fn raw_property_key<'a>(&self, class: &str, name: &'a str) -> Cow<'a, str> {
+        if self.has_shadowed {
+            let key = private_key(class, name);
+            let properties = self.properties.read().ignore_poison();
+            if properties.iter().any(|(known, _)| *known == key) {
+                return Cow::Owned(key);
+            }
+        }
+        Cow::Borrowed(name)
     }
 }
 

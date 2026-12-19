@@ -14,20 +14,31 @@
     reason = "an accessor wraps its parent accessor, which class metadata shares with subclasses"
 )]
 
+use std::borrow::Cow;
 use std::sync::Arc;
 
 use php_value::{PhpObject, Thrown, Value, compare};
-use php2rust_doctrine_persistence::php_reflection::{self, PropertyAccessor, ReflectionProperty};
+use php2rust_doctrine_persistence::php_reflection::{
+    PropertyAccessor, ReflectionObject as _, ReflectionProperty,
+};
 use php2rust_doctrine_persistence::reflection::EnumReflectionProperty;
 
 use crate::mongodb_exception;
 use crate::object::DocumentObject;
 
+/// The name under which `document` knows the property.
+pub(crate) fn property_key<'a>(
+    property: &'a ReflectionProperty,
+    document: &DocumentObject,
+) -> Cow<'a, str> {
+    document.raw_property_key(property.class(), property.get_name())
+}
+
 /// `$property->isInitialized($object)`, which initializes a lazy ghost
 /// whose property is still lazy.
 fn is_initialized(property: &ReflectionProperty, object: &dyn PhpObject) -> Result<bool, Thrown> {
     if let Some(document) = DocumentObject::of(object) {
-        document.initialize_for(property.get_name())?;
+        document.initialize_for(&property_key(property, document))?;
     }
     Ok(property.is_initialized(object))
 }
@@ -56,11 +67,11 @@ impl PropertyAccessor for RawValuePropertyAccessor {
     }
 
     fn get_value(&self, object: &dyn PhpObject) -> Result<Value, Thrown> {
-        let name = self.reflection_property.get_name();
         if let Some(document) = DocumentObject::of(object) {
-            return Ok(document.get(name).unwrap_or_default());
+            let key = property_key(&self.reflection_property, document);
+            return Ok(document.get(&key).unwrap_or_default());
         }
-        Ok(match php_reflection::read_property(object, name) {
+        Ok(match self.reflection_property.read_raw(object) {
             Some(Ok(value)) => value,
             _ => Value::Null,
         })
@@ -68,7 +79,8 @@ impl PropertyAccessor for RawValuePropertyAccessor {
 
     fn set_value(&self, object: &dyn PhpObject, value: Value) -> Result<(), Thrown> {
         if DocumentObject::of(object).is_some_and(|document| {
-            document.set(self.reflection_property.get_name(), value.clone())
+            let key = property_key(&self.reflection_property, document);
+            document.set(&key, value.clone())
         }) {
             return Ok(());
         }

@@ -31,7 +31,7 @@ use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 use php_value::{Key, Object, PhpArray, Thrown, Value, compare};
 use php2rust_doctrine_event_manager::EventArgs;
-use php2rust_doctrine_persistence::php_reflection::{self, ReflectionClass};
+use php2rust_doctrine_persistence::php_reflection::{self, ReflectionClass, ReflectionProperty};
 
 use crate::document_manager::DocumentManager;
 use crate::event::{
@@ -1971,13 +1971,17 @@ fn related_objects(value: &Value) -> Result<Vec<Object>, Thrown> {
 /// `clone $object`: a new instance of the class with the same property
 /// values (a shallow copy).
 fn clone_object(object: &Object) -> Result<Object, Thrown> {
+    if let Some(document) = DocumentObject::of(&**object) {
+        return document.clone_object();
+    }
     let copy = ReflectionClass::new(object.class())?.new_instance_without_constructor()?;
     let mut class = php_reflection::class_info(object.class());
     let mut depth = 0;
     while let Some(info) = class {
         for property in info.properties() {
-            if let Some(Ok(value)) = php_reflection::read_property(&**object, property.name()) {
-                php_reflection::write_property(&*copy, property.name(), Some(value))?;
+            let property = ReflectionProperty::new(info.name(), property.name())?;
+            if let Some(Ok(value)) = property.read_raw(&**object) {
+                property.set_value(&*copy, value)?;
             }
         }
         depth += 1;

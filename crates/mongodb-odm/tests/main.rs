@@ -25,6 +25,7 @@ mod hydrator_test;
 mod lazy_ghosts_test;
 mod persistent_collection_test;
 mod schema_manager_test;
+mod shadowed_properties_test;
 mod unit_of_work_test;
 
 mod functional {

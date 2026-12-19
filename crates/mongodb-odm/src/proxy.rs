@@ -16,11 +16,12 @@
 use std::sync::{Arc, Mutex, Weak};
 
 use php_value::{Object, PhpArray, PhpObject, Thrown, Value};
-use php2rust_doctrine_persistence::php_reflection::ReflectionProperty;
+use php2rust_doctrine_persistence::php_reflection::{PropertyAccessor as _, ReflectionProperty};
 
 use crate::document_manager::DocumentManager;
 use crate::event::{self, DocumentNotFoundEventArgs};
 use crate::mapping::class_metadata::ClassMetadata;
+use crate::mapping::property_accessors::property_key;
 use crate::mongodb_exception;
 use crate::object::DocumentObject;
 use crate::poison::IgnorePoison;
@@ -67,6 +68,7 @@ impl ProxyFactory {
             return self.load_now(metadata, identifier, document);
         };
         let identifier_field = metadata.identifier().unwrap_or_default();
+        let identifier_accessor = metadata.read().accessor(&identifier_field)?;
         let dm = self.dm.clone();
         let class_name = metadata.name().to_owned();
         let id = identifier.clone();
@@ -76,7 +78,8 @@ impl ProxyFactory {
                 .ok_or_else(mongodb_exception::document_manager_closed)?;
             load(&dm, &class_name, &id, object)
         })?;
-        ghost.set(&identifier_field, identifier.clone());
+        let identifier_key = property_key(identifier_accessor.reflection(), ghost);
+        ghost.set(&identifier_key, identifier.clone());
         for name in ghost.property_names() {
             // A private property of a parent class is not among the class's
             // `getProperties()`: it stays lazy.

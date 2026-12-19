@@ -1081,7 +1081,7 @@ impl ClassMetadataInfo {
         put(&mut self.association_mappings, &field_name, mapping);
     }
 
-    fn accessor(&self, field: &str) -> Result<Accessor, Thrown> {
+    pub(crate) fn accessor(&self, field: &str) -> Result<Accessor, Thrown> {
         self.property_accessors
             .get(field)
             .cloned()

@@ -99,6 +99,9 @@ server, what a `pending` row covers only in part. Pending for that reason:
 `tests/lazy_ghosts_test.rs` compares lazy ghosts with what PHP does, alone
 and managed, as zenstruck/foundry's auto-refresh uses them
 (`oracle/recorders/lazy_ghosts.php`, recorded by `scripts/record.sh`).
+`tests/shadowed_properties_test.rs` does the same for a private property
+that a class and its parent both declare (`shadowed_properties.php`): a
+document keeps a value for each, and the mapping uses the declaring class's.
 
 The shared `Documents\*` fixtures (`tests/documents.rs`) leave out the
 fields whose mapping is not ported or that lead to unused fixtures; no
