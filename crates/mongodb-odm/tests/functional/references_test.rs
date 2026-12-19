@@ -10,9 +10,7 @@ use std::sync::{Arc, Once};
 
 use php_value::compare::loose_equals;
 use php_value::{Object, PhpArray, Value, php_array};
-use php2rust_doctrine_event_manager::{
-    EventArgs, EventListener, ListenerError,
-};
+use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
 use php2rust_doctrine_mongodb_odm::PersistentCollection;
 use php2rust_doctrine_mongodb_odm::event::{self, DocumentNotFoundEventArgs};
 use php2rust_doctrine_mongodb_odm::mapping::attributes::{
@@ -22,14 +20,13 @@ use php2rust_doctrine_persistence::php_reflection::{ClassInfo, PropertyInfo};
 use php2rust_mongodb::ext_mongodb::bson::{Binary, ObjectId};
 
 use crate::documents::{
-    self, ACCOUNT, ADDRESS, DOCUMENT_WITH_UNMAPPED_PROPERTIES, GROUP, PROFILE, USER, new_group, new_phonenumber, new_user, set_account,
-    test_case,
+    self, ACCOUNT, ADDRESS, DOCUMENT_WITH_UNMAPPED_PROPERTIES, GROUP, PROFILE, USER, new_group,
+    new_phonenumber, new_user, set_account, test_case,
 };
 use crate::require_server;
 use crate::support::{
-    declare_class_info,
-    TestCase, append, assert_same, at, count, flush_and_clear, get, index, is_lazy_object,
-    is_uninitialized, new_object, object, set, thrown, unset,
+    TestCase, append, assert_same, at, count, declare_class_info, flush_and_clear, get, index,
+    is_lazy_object, is_uninitialized, new_object, object, set, thrown, unset,
 };
 
 const DOCUMENT_WITH_ARRAY_REFERENCE: &str =
@@ -393,10 +390,14 @@ fn add_to_set_stores_each_reference_once() {
 
 #[test]
 fn testDocumentNotFoundExceptionWithArrayId() {
-    require_server!();
     static ONCE: Once = Once::new();
+    require_server!();
     ONCE.call_once(|| {
-        declare_reference(DOCUMENT_WITH_ARRAY_REFERENCE, DOCUMENT_WITH_ARRAY_ID, "hash");
+        declare_reference(
+            DOCUMENT_WITH_ARRAY_REFERENCE,
+            DOCUMENT_WITH_ARRAY_ID,
+            "hash",
+        );
     });
     let t = test_case(
         "ReferencesTest::testDocumentNotFoundExceptionWithArrayId",
@@ -443,8 +444,8 @@ fn testDocumentNotFoundExceptionWithObjectId() {
 
 #[test]
 fn testDocumentNotFoundExceptionWithMongoBinDataId() {
-    require_server!();
     static ONCE: Once = Once::new();
+    require_server!();
     ONCE.call_once(|| {
         declare_reference(
             DOCUMENT_WITH_MONGO_BIN_DATA_REFERENCE,

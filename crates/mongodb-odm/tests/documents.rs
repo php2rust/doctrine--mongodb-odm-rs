@@ -55,8 +55,7 @@ pub const SERVER: &str = "Documents\\Server";
 pub const GUEST_SERVER: &str = "Documents\\GuestServer";
 pub const AGENT: &str = "Documents\\Agent";
 pub const SPECIAL_USER: &str = "Documents\\SpecialUser";
-pub const DOCUMENT_WITH_UNMAPPED_PROPERTIES: &str =
-    "Documents\\DocumentWithUnmappedProperties";
+pub const DOCUMENT_WITH_UNMAPPED_PROPERTIES: &str = "Documents\\DocumentWithUnmappedProperties";
 
 /// Every mapped fixture.
 pub const ALL: [&str; 26] = [

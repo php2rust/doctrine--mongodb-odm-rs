@@ -5,9 +5,7 @@ use std::sync::{Arc, Once};
 
 use php_value::compare::loose_equals;
 use php_value::{Key, Object, PhpArray, Thrown, Value, php_array};
-use php2rust_doctrine_event_manager::{
-    EventArgs, EventListener, EventSubscriber, ListenerError,
-};
+use php2rust_doctrine_event_manager::{EventArgs, EventListener, EventSubscriber, ListenerError};
 use php2rust_doctrine_mongodb_odm::event::{self, ManagerEventArgs};
 use php2rust_doctrine_mongodb_odm::mapping::attributes::{
     ClassAttributes, Document, EmbedOne, EmbeddedDocument, Field, Id, MappedSuperclass,
@@ -25,8 +23,8 @@ use crate::documents::{
 };
 use crate::require_server;
 use crate::support::{
-    TestCase, append, assert_same, at, declare, declare_class_info, get, index,
-    is_lazy_object, new_object, new_object_id, object, set, thrown,
+    TestCase, append, assert_same, at, declare, declare_class_info, get, index, is_lazy_object,
+    new_object, new_object_id, object, set, thrown,
 };
 
 const PARENT_ASSOCIATION_TEST: &str = "Doctrine\\ODM\\MongoDB\\Tests\\ParentAssociationTest";

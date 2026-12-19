@@ -8,12 +8,11 @@ use php2rust_doctrine_mongodb_odm::mapping::attributes::{EmbedMany, Id};
 use crate::array_collection::array_collection;
 use crate::documents::{document, embedded_document, property, reference, string};
 use crate::require_server;
-use crate::support::{
-    TestCase, assert_same, flush_and_clear, get, index, new_object, object, set,
-};
+use crate::support::{TestCase, assert_same, flush_and_clear, get, index, new_object, object, set};
 
 const DOCUMENT: &str = "Doctrine\\ODM\\MongoDB\\Tests\\Functional\\Ticket\\MODM81TestDocument";
-const EMBEDDED_DOCUMENT: &str = "Doctrine\\ODM\\MongoDB\\Tests\\Functional\\Ticket\\MODM81TestEmbeddedDocument";
+const EMBEDDED_DOCUMENT: &str =
+    "Doctrine\\ODM\\MongoDB\\Tests\\Functional\\Ticket\\MODM81TestEmbeddedDocument";
 
 fn setup(test: &str) -> TestCase {
     static ONCE: Once = Once::new();

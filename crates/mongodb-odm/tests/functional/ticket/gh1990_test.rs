@@ -13,8 +13,8 @@ const DOCUMENT: &str = "Doctrine\\ODM\\MongoDB\\Tests\\Functional\\Ticket\\GH199
 
 #[test]
 fn testInitialisationOfInverseProxy() {
-    require_server!();
     static ONCE: Once = Once::new();
+    require_server!();
     ONCE.call_once(|| {
         document(
             DOCUMENT,

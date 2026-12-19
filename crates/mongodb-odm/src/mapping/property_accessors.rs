@@ -60,18 +60,16 @@ impl PropertyAccessor for RawValuePropertyAccessor {
         if let Some(document) = DocumentObject::of(object) {
             return Ok(document.get(name).unwrap_or_default());
         }
-        Ok(
-            match php_reflection::read_property(object, name) {
-                Some(Ok(value)) => value,
-                _ => Value::Null,
-            },
-        )
+        Ok(match php_reflection::read_property(object, name) {
+            Some(Ok(value)) => value,
+            _ => Value::Null,
+        })
     }
 
     fn set_value(&self, object: &dyn PhpObject, value: Value) -> Result<(), Thrown> {
-        if DocumentObject::of(object)
-            .is_some_and(|document| document.set(self.reflection_property.get_name(), value.clone()))
-        {
+        if DocumentObject::of(object).is_some_and(|document| {
+            document.set(self.reflection_property.get_name(), value.clone())
+        }) {
             return Ok(());
         }
         self.reflection_property.set_value(object, value)

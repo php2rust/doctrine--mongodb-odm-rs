@@ -9,10 +9,8 @@ use std::any::Any;
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, Once};
 
-use php_value::{Key, Object, PhpArray, PhpObject, Thrown, Value, json, php_array};
-use php2rust_doctrine_event_manager::{
-    EventArgs, EventListener, ListenerError,
-};
+use php_value::{Key, Object, PhpArray, Thrown, Value, json, php_array};
+use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
 use php2rust_doctrine_mongodb_odm::event::{
     DocumentNotFoundEventArgs, LifecycleEventArgs, PreLoadEventArgs, PreUpdateEventArgs,
 };
@@ -551,7 +549,7 @@ impl Server {
         Self { t, listener }
     }
 
-    fn dm(&self) -> &Arc<DocumentManager> {
+    const fn dm(&self) -> &Arc<DocumentManager> {
         &self.t.dm
     }
 
@@ -649,7 +647,10 @@ fn the_unit_of_work_does_not_load_a_managed_ghost() {
         "identifier_value" => s.metadata().get_identifier_value(&one).unwrap(),
     };
     actual.insert("lazy_after", Value::from(lazy(&one)));
-    actual.insert("scheduled_for_insert", Value::from(uow.is_scheduled_for_insert(&one)));
+    actual.insert(
+        "scheduled_for_insert",
+        Value::from(uow.is_scheduled_for_insert(&one)),
+    );
     assert_recorded("managed", actual);
 
     dm.persist(&one).unwrap();
@@ -1018,9 +1019,8 @@ fn a_collection_loads_its_documents_and_keeps_the_missing_ones_lazy() {
     require_server!();
     let s = Server::new("lazy_ghosts_many");
     s.fresh(true);
-    let references = [2_i64, 42, 1].map(|id| {
-        Value::Array(php_array! { "$ref" => "Doc", "$id" => id })
-    });
+    let references =
+        [2_i64, 42, 1].map(|id| Value::Array(php_array! { "$ref" => "Doc", "$id" => id }));
     s.update(1, php_array! { "many" => PhpArray::list(references) });
     s.dm().clear().unwrap();
     let many = read(&s.find(1), "many");

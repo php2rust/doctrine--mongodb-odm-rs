@@ -6,7 +6,9 @@ use std::sync::{Arc, Once};
 use php_value::compare::loose_equals;
 use php_value::object::StdClass;
 use php_value::{Key, PhpArray, Value, php_array};
-use php2rust_doctrine_event_manager::{EventArgs, EventListener, EventManager, EventManagerInterface, ListenerError};
+use php2rust_doctrine_event_manager::{
+    EventArgs, EventListener, EventManager, EventManagerInterface, ListenerError,
+};
 use php2rust_doctrine_mongodb_odm::document_manager::document_manager_of;
 use php2rust_doctrine_mongodb_odm::mapping::attributes::{
     ClassAttributes, Document, Id, ReferenceOne,
@@ -14,7 +16,9 @@ use php2rust_doctrine_mongodb_odm::mapping::attributes::{
 use php2rust_doctrine_mongodb_odm::mapping::class_metadata;
 use php2rust_doctrine_mongodb_odm::mapping::class_metadata_factory::ClassMetadataFactory;
 use php2rust_doctrine_mongodb_odm::schema_manager::SchemaManager;
-use php2rust_doctrine_mongodb_odm::{Configuration, DocumentManager, ProxyFactory, UnitOfWork, event};
+use php2rust_doctrine_mongodb_odm::{
+    Configuration, DocumentManager, ProxyFactory, UnitOfWork, event,
+};
 use php2rust_mongodb::Client;
 use php2rust_mongodb::ext_mongodb::bson::ObjectId;
 

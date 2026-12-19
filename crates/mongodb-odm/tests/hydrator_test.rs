@@ -30,7 +30,8 @@ fn setup(test: &str) -> TestCase {
     ONCE.call_once(|| {
         let mut title = Field::typed("string");
         title.field.nullable = true;
-        let list = |name, attribute| with_default((name, Value::Null, vec![attribute]), PhpArray::new());
+        let list =
+            |name, attribute| with_default((name, Value::Null, vec![attribute]), PhpArray::new());
         document(
             USER,
             vec![
@@ -39,7 +40,10 @@ fn setup(test: &str) -> TestCase {
                 string("name"),
                 property("birthdate", Field::typed("date")),
                 property("referenceOne", ReferenceOne::target(REFERENCE_ONE)),
-                list("referenceMany", ReferenceMany::target(REFERENCE_MANY).into()),
+                list(
+                    "referenceMany",
+                    ReferenceMany::target(REFERENCE_MANY).into(),
+                ),
                 property("embedOne", EmbedOne::target(EMBED_ONE)),
                 list("embedMany", EmbedMany::target(EMBED_MANY).into()),
             ],
@@ -97,7 +101,11 @@ fn testHydrator() {
     assert!(loose_equals(&Value::Int(1), &get(&user, "id")));
     assert!(get(&user, "title").is_null());
     assert_eq!(Value::from("jon"), get(&user, "name"));
-    assert!(object(&get(&user, "birthdate")).downcast_ref::<DateTime>().is_some());
+    assert!(
+        object(&get(&user, "birthdate"))
+            .downcast_ref::<DateTime>()
+            .is_some()
+    );
     let reference_one = get(&user, "referenceOne");
     assert_eq!(REFERENCE_ONE, object(&reference_one).class());
     assert!(is_lazy_object(object(&reference_one)));
@@ -150,11 +158,17 @@ fn testReadOnly() {
     };
     hydrate(&t.dm, &user, &data, hints).unwrap();
 
-    let in_identity_map =
-        |document: &Object| t.dm.get_unit_of_work().is_in_identity_map(document).unwrap();
+    let in_identity_map = |document: &Object| {
+        t.dm.get_unit_of_work()
+            .is_in_identity_map(document)
+            .unwrap()
+    };
     assert!(!in_identity_map(&user));
     assert!(!in_identity_map(object(&get(&user, "embedOne"))));
-    assert!(!in_identity_map(object(&index(&get(&user, "embedMany"), 0))));
+    assert!(!in_identity_map(object(&index(
+        &get(&user, "embedMany"),
+        0
+    ))));
 }
 
 /// Hydrates a user whose association `field` is a string.
@@ -186,7 +200,10 @@ fn testEmbedManyWithWrongType() {
 
 #[test]
 fn testReferenceOneWithWrongType() {
-    assert_wrong_type("HydratorTest::testReferenceOneWithWrongType", "referenceOne");
+    assert_wrong_type(
+        "HydratorTest::testReferenceOneWithWrongType",
+        "referenceOne",
+    );
 }
 
 #[test]

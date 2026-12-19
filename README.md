@@ -93,12 +93,12 @@ server, what a `pending` row covers only in part. Pending for that reason:
   collections with their owner and does not check their elements.
 - `ReadOnlyObjectIdentifierReferenceTest`: all rows but one need the `uuid`
   type.
+- `CreateCommandTest` and `DropCommandTest`: the rows of the `atlas` group
+  need a search index mapping and a server with Atlas Search.
 
 `tests/lazy_ghosts_test.rs` compares lazy ghosts with what PHP does, alone
 and managed, as zenstruck/foundry's auto-refresh uses them
 (`oracle/recorders/lazy_ghosts.php`, recorded by `scripts/record.sh`).
-- `CreateCommandTest` and `DropCommandTest`: the rows of the `atlas` group
-  need a search index mapping and a server with Atlas Search.
 
 The shared `Documents\*` fixtures (`tests/documents.rs`) leave out the
 fields whose mapping is not ported or that lead to unused fixtures; no
@@ -129,5 +129,8 @@ docker run -d --rm --name mongo-test --network mongo-test mongo:7.0
 # DOCTRINE_MONGODB_SERVER=mongodb://mongo-test:27017/
 docker rm -f mongo-test && docker network rm mongo-test
 ```
+
+A skipped test prints `skipped: DOCTRINE_MONGODB_SERVER is not set`, and cargo still
+lists it as passed: only a run with a server checks these tests.
 
 Not affiliated with or endorsed by the Doctrine Project. See LICENSE and LICENSE-UPSTREAM for copyright and license notices.

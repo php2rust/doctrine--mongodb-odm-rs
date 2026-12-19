@@ -11,12 +11,13 @@ use crate::require_server;
 use crate::support::{TestCase, append, count, flush_and_clear, get, new_object, set};
 
 const DOCUMENT: &str = "Doctrine\\ODM\\MongoDB\\Tests\\Functional\\Ticket\\GH1346Document";
-const REFERENCED_DOCUMENT: &str = "Doctrine\\ODM\\MongoDB\\Tests\\Functional\\Ticket\\GH1346ReferencedDocument";
+const REFERENCED_DOCUMENT: &str =
+    "Doctrine\\ODM\\MongoDB\\Tests\\Functional\\Ticket\\GH1346ReferencedDocument";
 
 #[test]
 fn testPublicProperty() {
-    require_server!();
     static ONCE: Once = Once::new();
+    require_server!();
     ONCE.call_once(|| {
         document(
             DOCUMENT,

@@ -56,8 +56,16 @@ fn setup(test: &str) -> TestCase {
 /// `new GH1775Post([$blog], [$image])`.
 fn new_post(blog: &Object, image: &Object) -> Object {
     let post = new_object(POST);
-    set(&post, "blogs", array_collection([Value::Object(blog.clone())]));
-    set(&post, "images", array_collection([Value::Object(image.clone())]));
+    set(
+        &post,
+        "blogs",
+        array_collection([Value::Object(blog.clone())]),
+    );
+    set(
+        &post,
+        "images",
+        array_collection([Value::Object(image.clone())]),
+    );
     post
 }
 

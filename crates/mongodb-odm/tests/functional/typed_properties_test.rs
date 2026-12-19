@@ -155,7 +155,9 @@ fn testProxying() {
     t.dm.persist(&doc).unwrap();
     flush_and_clear(&t);
 
-    let proxy = t.dm.get_reference(TYPED_DOCUMENT, &get(&doc, "id")).unwrap();
+    let proxy =
+        t.dm.get_reference(TYPED_DOCUMENT, &get(&doc, "id"))
+            .unwrap();
     assert_eq!(get(&doc, "id"), get(&proxy, "id"));
     assert_eq!(get(&doc, "name"), get(&proxy, "name"));
     assert_equals(&get(&doc, "embedOne"), &get(&proxy, "embedOne"));
