@@ -64,3 +64,38 @@ fn a_static_property_does_not_load_the_document() {
     assert!(!proxy.properties().contains_key(&"foo".into()));
     assert!(is_uninitialized(&t, &proxy));
 }
+
+/// `getProperties()` leaves out the private properties of the parent classes,
+/// so a ghost's are still lazy.
+#[test]
+fn a_private_property_of_a_parent_class_stays_lazy() {
+    const PARENT: &str = "Tests\\UnmappedPrivateParent";
+    const CHILD: &str = "Tests\\UnmappedPrivateChild";
+    static ONCE: Once = Once::new();
+    ONCE.call_once(|| {
+        let text = |name: &str| PropertyInfo::typed(name, "string", false);
+        declare_class_info(
+            ClassInfo::class(PARENT)
+                .property(text("hidden").private().default_value("parent".into()))
+                .property(text("shown").default_value("parent".into())),
+        );
+        declare_class_info(
+            ClassInfo::class(CHILD)
+                .extends(PARENT)
+                .property(text("id").no_default())
+                .property(text("mappedField").no_default()),
+        );
+        register_attributes(
+            ClassAttributes::new(CHILD)
+                .class(Document::default())
+                .property("id", [Id::default().into()])
+                .property("mappedField", [Field::default().into()]),
+        );
+    });
+    let t = TestCase::new("ProxyFactoryTest::private", &[CHILD]);
+    let proxy = t.dm.get_reference(CHILD, &Value::from("123")).unwrap();
+    let values = proxy.properties();
+    assert!(values.contains_key(&"shown".into()));
+    assert!(!values.contains_key(&"hidden".into()));
+    assert!(is_uninitialized(&t, &proxy));
+}

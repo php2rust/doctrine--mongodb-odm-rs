@@ -16,6 +16,7 @@
 use std::sync::{Arc, Mutex, Weak};
 
 use php_value::{Object, PhpArray, PhpObject, Thrown, Value};
+use php2rust_doctrine_persistence::php_reflection::ReflectionProperty;
 
 use crate::document_manager::DocumentManager;
 use crate::event::{self, DocumentNotFoundEventArgs};
@@ -55,7 +56,7 @@ impl ProxyFactory {
     ///
     /// # Errors
     ///
-    /// For a class that is not declared or has no identifier.
+    /// For a class that is not declared.
     pub fn get_proxy(
         &self,
         metadata: &Arc<ClassMetadata>,
@@ -77,7 +78,10 @@ impl ProxyFactory {
         })?;
         ghost.set(&identifier_field, identifier.clone());
         for name in ghost.property_names() {
-            if !metadata.read().property_accessors.contains_key(&name) {
+            // A private property of a parent class is not among the class's
+            // `getProperties()`: it stays lazy.
+            let visible = ReflectionProperty::new(metadata.name(), &name).is_ok();
+            if visible && !metadata.read().property_accessors.contains_key(&name) {
                 ghost.skip_lazy_property(&name);
             }
         }
