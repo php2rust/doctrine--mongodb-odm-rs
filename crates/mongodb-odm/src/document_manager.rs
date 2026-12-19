@@ -4,11 +4,8 @@
 //! unit of work, the event manager and the schema manager, and gives the
 //! databases, collections and repositories of the mapped documents.
 //!
-//! `getReference()` loads the document (there are no proxies); a document
-//! that is not in the database gives an instance with only its
-//! identifier, as `getPartialReference()` does. Query and aggregation
-//! builders, `GridFS` buckets, client-side encryption and locking are not
-//! ported.
+//! Query and aggregation builders, `GridFS` buckets, client-side encryption
+//! and locking are not ported.
 //!
 //! Upstream: doctrine/mongodb-odm src/DocumentManager.php
 
@@ -21,10 +18,10 @@ use std::any::Any;
 use std::collections::HashMap;
 use std::fmt;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, RwLock, Weak};
+use std::sync::{Arc, Mutex, Weak};
 
 use php_value::{Key, Object, PhpArray, Thrown, Value, php_array};
-use php2rust_doctrine_event_manager::EventManager;
+use php2rust_doctrine_event_manager::{EventManager, EventManagerInterface};
 use php2rust_doctrine_persistence::mapping::{
     AbstractClassMetadataFactory, ClassMetadata as PersistenceClassMetadata,
     ClassMetadataFactory as PersistenceClassMetadataFactory,
@@ -40,9 +37,10 @@ use crate::mapping::class_metadata::{
 use crate::mapping::class_metadata_factory::ClassMetadataFactory;
 use crate::mapping::mapping_exception;
 use crate::poison::IgnorePoison;
+use crate::proxy::ProxyFactory;
 use crate::repository::{DocumentRepository, RepositoryFactory};
 use crate::schema_manager::SchemaManager;
-use crate::unit_of_work::{Hints, UnitOfWork};
+use crate::unit_of_work::UnitOfWork;
 use crate::{mongodb_exception, util};
 
 /// `DocumentManager::CLIENT_TYPEMAP`.
@@ -56,8 +54,9 @@ pub struct DocumentManager {
     config: Configuration,
     metadata_factory: Arc<ClassMetadataFactory>,
     unit_of_work: UnitOfWork,
-    event_manager: RwLock<EventManager>,
+    event_manager: Arc<dyn EventManagerInterface>,
     schema_manager: SchemaManager,
+    proxy_factory: ProxyFactory,
     repository_factory: Arc<dyn RepositoryFactory>,
     document_databases: Mutex<HashMap<String, Database>>,
     document_collections: Mutex<HashMap<String, Collection>>,
@@ -79,7 +78,7 @@ impl DocumentManager {
     pub fn create(
         client: Option<Client>,
         config: Option<Configuration>,
-        event_manager: Option<EventManager>,
+        event_manager: Option<Arc<dyn EventManagerInterface>>,
     ) -> Result<Arc<Self>, Thrown> {
         mongodb_exception::register_classes();
         let config = config.unwrap_or_default();
@@ -98,8 +97,9 @@ impl DocumentManager {
             config,
             metadata_factory,
             unit_of_work: UnitOfWork::new(weak.clone()),
-            event_manager: RwLock::new(event_manager.unwrap_or_default()),
+            event_manager: event_manager.unwrap_or_else(|| Arc::new(EventManager::new())),
             schema_manager: SchemaManager::new(weak.clone()),
+            proxy_factory: ProxyFactory::new(weak.clone()),
             repository_factory,
             document_databases: Mutex::new(HashMap::new()),
             document_collections: Mutex::new(HashMap::new()),
@@ -122,6 +122,11 @@ impl DocumentManager {
         &self.client
     }
 
+    /// `getProxyFactory()`.
+    pub const fn get_proxy_factory(&self) -> &ProxyFactory {
+        &self.proxy_factory
+    }
+
     /// `getMetadataFactory()`.
     pub const fn get_metadata_factory(&self) -> &Arc<ClassMetadataFactory> {
         &self.metadata_factory
@@ -132,15 +137,9 @@ impl DocumentManager {
         &self.unit_of_work
     }
 
-    /// `getEventManager()` (a copy; [`Self::with_event_manager`] changes
-    /// it).
-    pub fn get_event_manager(&self) -> EventManager {
-        self.event_manager.read().ignore_poison().clone()
-    }
-
-    /// Changes the event manager (`$dm->getEventManager()->add...()`).
-    pub fn with_event_manager<T>(&self, f: impl FnOnce(&mut EventManager) -> T) -> T {
-        f(&mut self.event_manager.write().ignore_poison())
+    /// `getEventManager()`, which other document managers may share.
+    pub fn get_event_manager(&self) -> Arc<dyn EventManagerInterface> {
+        Arc::clone(&self.event_manager)
     }
 
     /// `getConfiguration()`.
@@ -319,29 +318,24 @@ impl DocumentManager {
     }
 
     /// `getReference($documentName, $identifier)`: the managed document,
-    /// else the loaded one, else an instance with only the identifier.
+    /// else a lazy one ([`ProxyFactory::get_proxy`]).
     pub fn get_reference(&self, document_name: &str, identifier: &Value) -> Result<Object, Thrown> {
         let class = self.get_class_metadata(document_name)?;
         if let Some(document) = self.unit_of_work.try_get_by_id(identifier, &class)? {
             return Ok(document);
         }
-        let mut criteria = PhpArray::new();
-        criteria.insert("_id", identifier.clone());
-        let loaded = self
+        let document = self.proxy_factory.get_proxy(&class, identifier)?;
+        // A class without lazy ghosts is loaded, and managed, already.
+        if self
             .unit_of_work
-            .get_document_persister(class.name())?
-            .load(&Value::Array(criteria), None, Hints::default(), None)?;
-        if let Some(document) = loaded {
-            return Ok(document);
+            .try_get_by_id(identifier, &class)?
+            .is_none()
+        {
+            let mut data = PhpArray::new();
+            data.insert(class.identifier().unwrap_or_default(), identifier.clone());
+            self.unit_of_work
+                .register_managed(&document, identifier, data)?;
         }
-        let document = class.new_instance()?;
-        class.set_identifier_value(&document, identifier)?;
-        let mut data = PhpArray::new();
-        if let Some(field) = class.identifier() {
-            data.insert(field.as_str(), identifier.clone());
-        }
-        self.unit_of_work
-            .register_managed(&document, identifier, data)?;
         Ok(document)
     }
 
@@ -525,14 +519,15 @@ impl DocumentManager {
         Ok(target)
     }
 
-    /// `initializeObject($obj)`: documents are never lazy here.
-    #[expect(clippy::unused_self, reason = "an instance method upstream")]
-    pub const fn initialize_object(&self, _object: &Object) {}
+    /// `initializeObject($obj)`: loads a lazy document.
+    pub fn initialize_object(&self, object: &Object) -> Result<(), Thrown> {
+        self.unit_of_work.initialize_object(object)
+    }
 
-    /// `isUninitializedObject($obj)`: documents are never lazy here.
-    #[expect(clippy::unused_self, reason = "an instance method upstream")]
-    pub const fn is_uninitialized_object(&self, _value: &Value) -> bool {
-        false
+    /// `isUninitializedObject($obj)`: whether it is a document that is
+    /// still lazy.
+    pub fn is_uninitialized_object(&self, value: &Value) -> bool {
+        self.unit_of_work.is_uninitialized_object(value)
     }
 }
 
@@ -580,12 +575,12 @@ impl ObjectManager for DocumentManager {
         self.metadata_factory.clone()
     }
 
-    fn initialize_object(&self, _obj: &Object) -> Result<(), Thrown> {
-        Ok(())
+    fn initialize_object(&self, obj: &Object) -> Result<(), Thrown> {
+        Self::initialize_object(self, obj)
     }
 
-    fn is_uninitialized_object(&self, _value: &Value) -> bool {
-        false
+    fn is_uninitialized_object(&self, value: &Value) -> bool {
+        Self::is_uninitialized_object(self, value)
     }
 
     fn contains(&self, object: &Object) -> bool {
