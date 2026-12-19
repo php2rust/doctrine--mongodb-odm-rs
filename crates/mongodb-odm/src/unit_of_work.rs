@@ -159,8 +159,10 @@ pub struct UnitOfWork {
 
 impl fmt::Debug for UnitOfWork {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let commits_in_progress = self.lock().commits_in_progress;
         f.debug_struct("UnitOfWork")
             .field("size", &self.size())
+            .field("commits_in_progress", &commits_in_progress)
             .finish_non_exhaustive()
     }
 }
