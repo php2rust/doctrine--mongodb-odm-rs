@@ -54,6 +54,25 @@ fn change(pair: &Value) -> (Value, Value) {
     }
 }
 
+/// Whether MongoDB holds two prepared values to be the same: equal scalars,
+/// documents with the same fields in the same order, and BSON objects of the
+/// same class with the same contents.
+fn same_stored_value(a: &Value, b: &Value) -> bool {
+    let same_fields = |a: &PhpArray, b: &PhpArray| {
+        a.len() == b.len()
+            && a.iter()
+                .zip(b.iter())
+                .all(|((k1, v1), (k2, v2))| k1 == k2 && same_stored_value(v1, v2))
+    };
+    match (a, b) {
+        (Value::Array(a), Value::Array(b)) => same_fields(a, b),
+        (Value::Object(a), Value::Object(b)) => {
+            a.class() == b.class() && same_fields(&a.properties(), &b.properties())
+        }
+        _ => a.identical(b),
+    }
+}
+
 fn discriminator(class: &ClassMetadata) -> Result<Option<(String, Value)>, Thrown> {
     let info = class.read();
     let Some(field) = info.discriminator_field.clone() else {
@@ -121,12 +140,10 @@ impl PersistenceBuilder {
                 }
                 Some(_) => {
                     let store_empty = util::is_true(&mapping, "storeEmptyArray");
-                    let strategy = util::string(&mapping, "strategy").unwrap_or_default();
                     let empty = persistent_collection::elements_of(&new)?.is_empty();
                     if util::string(&mapping, "type").as_deref() == Some(MANY)
                         && !util::is_true(&mapping, "isInverseSide")
                         && (!empty || store_empty)
-                        && (strategy != class_metadata::STORAGE_STRATEGY_ADD_TO_SET || store_empty)
                     {
                         insert.insert(
                             name.as_str(),
@@ -482,6 +499,16 @@ impl PersistenceBuilder {
         let strategy = util::string(mapping, "strategy").unwrap_or_default();
         if class_metadata::is_list(&strategy) {
             data = PhpArray::list(data.values().cloned());
+        }
+        if strategy == class_metadata::STORAGE_STRATEGY_ADD_TO_SET {
+            // `$addToSet` skips a value the array already has.
+            let mut unique: Vec<Value> = Vec::new();
+            for value in data.values() {
+                if !unique.iter().any(|known| same_stored_value(known, value)) {
+                    unique.push(value.clone());
+                }
+            }
+            data = PhpArray::list(unique);
         }
         Ok(data)
     }
