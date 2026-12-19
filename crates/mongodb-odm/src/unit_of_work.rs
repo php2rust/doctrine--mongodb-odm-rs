@@ -1747,7 +1747,12 @@ impl UnitOfWork {
             (id, serialized_id, managed)
         };
         if let Some(document) = managed {
-            if hints.refresh || object_is_lazy(&document) {
+            let lazy = object_is_lazy(&document);
+            if lazy && let Some(ghost) = DocumentObject::of(&*document) {
+                // Before the preLoad event, which sees an initialized document.
+                ghost.mark_lazy_object_as_initialized();
+            }
+            if lazy || hints.refresh {
                 let hydrated = hydrator::hydrate(&dm, &document, &data, hints)?;
                 self.lock()
                     .original_document_data
