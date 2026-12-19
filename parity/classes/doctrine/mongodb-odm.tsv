@@ -294,8 +294,8 @@ src/Persisters/DocumentPersister.php	DocumentPersister	1005	ported	crates/mongod
 src/Persisters/PersistenceBuilder.php	PersistenceBuilder	312	ported	crates/mongodb-odm/src/persisters/persistence_builder.rs
 src/Proxy/Autoloader.php	Autoloader	47	pending	
 src/Proxy/Factory/LazyGhostProxyFactory.php	LazyGhostProxyFactory	270	pending	
-src/Proxy/Factory/NativeLazyObjectFactory.php	NativeLazyObjectFactory	96	pending	
-src/Proxy/Factory/ProxyFactory.php	ProxyFactory	8	pending	
+src/Proxy/Factory/NativeLazyObjectFactory.php	NativeLazyObjectFactory	96	ported	crates/mongodb-odm/src/proxy.rs
+src/Proxy/Factory/ProxyFactory.php	ProxyFactory	8	ported	crates/mongodb-odm/src/proxy.rs
 src/Proxy/Factory/StaticProxyFactory.php	StaticProxyFactory	118	pending	
 src/Proxy/FileLocator.php	FileLocator	16	pending	
 src/Proxy/InternalProxy.php	InternalProxy	7	pending	
@@ -375,4 +375,4 @@ src/Types/Versionable.php	Versionable	6	ported	crates/mongodb-odm/src/types.rs
 src/UnitOfWork.php	UnitOfWork	1782	ported	crates/mongodb-odm/src/unit_of_work.rs
 src/Utility/CollectionHelper.php	CollectionHelper	32	ported	crates/mongodb-odm/src/mapping/class_metadata.rs
 src/Utility/EncryptedFieldsMapGenerator.php	EncryptedFieldsMapGenerator	102	pending	
-src/Utility/LifecycleEventManager.php	LifecycleEventManager	183	ported	crates/mongodb-odm/src/unit_of_work.rs
+src/Utility/LifecycleEventManager.php	LifecycleEventManager	183	ported	crates/mongodb-odm/src/proxy.rs crates/mongodb-odm/src/unit_of_work.rs

@@ -6,7 +6,9 @@ use std::sync::{Arc, Once};
 use php_value::compare::loose_equals;
 use php_value::object::StdClass;
 use php_value::{Key, PhpArray, Value, php_array};
-use php2rust_doctrine_event_manager::EventManager;
+use php2rust_doctrine_event_manager::{
+    EventArgs, EventListener, EventManager, EventManagerInterface, ListenerError,
+};
 use php2rust_doctrine_mongodb_odm::document_manager::document_manager_of;
 use php2rust_doctrine_mongodb_odm::mapping::attributes::{
     ClassAttributes, Document, Id, ReferenceOne,
@@ -14,7 +16,9 @@ use php2rust_doctrine_mongodb_odm::mapping::attributes::{
 use php2rust_doctrine_mongodb_odm::mapping::class_metadata;
 use php2rust_doctrine_mongodb_odm::mapping::class_metadata_factory::ClassMetadataFactory;
 use php2rust_doctrine_mongodb_odm::schema_manager::SchemaManager;
-use php2rust_doctrine_mongodb_odm::{Configuration, UnitOfWork};
+use php2rust_doctrine_mongodb_odm::{
+    Configuration, DocumentManager, ProxyFactory, UnitOfWork, event,
+};
 use php2rust_mongodb::Client;
 use php2rust_mongodb::ext_mongodb::bson::ObjectId;
 
@@ -90,7 +94,34 @@ fn testGetUnitOfWork() {
 #[test]
 fn testGetEventManager() {
     let t = setup("DocumentManagerTest::testGetEventManager");
-    assert_instance_of::<EventManager>(&t.dm.get_event_manager());
+    let events: Arc<dyn EventManagerInterface> = t.dm.get_event_manager();
+    assert!(Arc::ptr_eq(&events, &t.dm.get_event_manager()));
+}
+
+/// A listener that does nothing.
+struct NoOpListener;
+
+impl EventListener for NoOpListener {
+    fn call(&self, _event_name: &str, _event_args: &dyn EventArgs) -> Result<(), ListenerError> {
+        Ok(())
+    }
+}
+
+/// Document managers created with one event manager share its listeners.
+#[test]
+fn a_given_event_manager_is_shared() {
+    let t = setup("DocumentManagerTest::shared_event_manager");
+    let events: Arc<dyn EventManagerInterface> = Arc::new(EventManager::new());
+    let [first, second] = [(); 2].map(|()| {
+        let client = t.dm.get_client().clone();
+        DocumentManager::create(Some(client), None, Some(Arc::clone(&events)))
+            .expect("a document manager")
+    });
+    first
+        .get_event_manager()
+        .add_event_listener(&[event::POST_LOAD], Arc::new(NoOpListener));
+    assert!(second.get_event_manager().has_listeners(event::POST_LOAD));
+    assert!(events.has_listeners(event::POST_LOAD));
 }
 
 #[test]
@@ -222,6 +253,12 @@ fn testDifferentStoreAsDbReferences() {
 
     let db_ref = t.dm.create_reference(&r, &mapping("ref4")).unwrap();
     assert_eq!(vec!["id"], keys(&db_ref));
+}
+
+#[test]
+fn testGetProxyFactory() {
+    let t = setup("DocumentManagerTest::testGetProxyFactory");
+    assert_instance_of::<ProxyFactory>(t.dm.get_proxy_factory());
 }
 
 #[test]

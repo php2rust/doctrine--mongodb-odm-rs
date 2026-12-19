@@ -398,7 +398,7 @@ impl PersistenceBuilder {
             if util::not_empty(&mapping, "notSaved") {
                 continue;
             }
-            let raw = class.get_field_value(document, &field_name)?;
+            let raw = class.accessor_value(document, &field_name)?;
             let value = if raw.is_null() {
                 Value::Null
             } else {

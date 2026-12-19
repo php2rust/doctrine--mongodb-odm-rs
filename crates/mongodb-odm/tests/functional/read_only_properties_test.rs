@@ -1,7 +1,7 @@
 //! Upstream: doctrine/mongodb-odm tests/Tests/Functional/ReadOnlyPropertiesTest.php
 //!
 //! Upstream skips this test with the legacy proxy manager; the port has
-//! no proxies, so it always runs.
+//! only native lazy objects, so it always runs.
 
 use std::sync::Once;
 

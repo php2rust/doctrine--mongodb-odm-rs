@@ -3,7 +3,9 @@
 //! implementations of doctrine/persistence's `PropertyAccessor`.
 //!
 //! `getValue()` reads the raw value (`((array) $object)[$key] ?? null`):
-//! an uninitialized typed property reads as `null`.
+//! an uninitialized typed property reads as `null`, and so does a property
+//! of a lazy ghost that is not loaded yet. `setValue()` does not load the
+//! ghost either (`setRawValueWithoutLazyInitialization()`).
 //!
 //! Upstream: doctrine/mongodb-odm src/Mapping/PropertyAccessors/PropertyAccessor.php src/Mapping/PropertyAccessors/PropertyAccessorFactory.php src/Mapping/PropertyAccessors/RawValuePropertyAccessor.php src/Mapping/PropertyAccessors/TypedNoDefaultPropertyAccessor.php src/Mapping/PropertyAccessors/ReadonlyAccessor.php src/Mapping/PropertyAccessors/EnumPropertyAccessor.php
 
@@ -19,6 +21,16 @@ use php2rust_doctrine_persistence::php_reflection::{self, PropertyAccessor, Refl
 use php2rust_doctrine_persistence::reflection::EnumReflectionProperty;
 
 use crate::mongodb_exception;
+use crate::object::DocumentObject;
+
+/// `$property->isInitialized($object)`, which initializes a lazy ghost
+/// whose property is still lazy.
+fn is_initialized(property: &ReflectionProperty, object: &dyn PhpObject) -> Result<bool, Thrown> {
+    if let Some(document) = DocumentObject::of(object) {
+        document.initialize_for(property.get_name())?;
+    }
+    Ok(property.is_initialized(object))
+}
 
 /// A shared property accessor.
 pub type Accessor = Arc<dyn PropertyAccessor>;
@@ -44,15 +56,22 @@ impl PropertyAccessor for RawValuePropertyAccessor {
     }
 
     fn get_value(&self, object: &dyn PhpObject) -> Result<Value, Thrown> {
-        Ok(
-            match php_reflection::read_property(object, self.reflection_property.get_name()) {
-                Some(Ok(value)) => value,
-                _ => Value::Null,
-            },
-        )
+        let name = self.reflection_property.get_name();
+        if let Some(document) = DocumentObject::of(object) {
+            return Ok(document.get(name).unwrap_or_default());
+        }
+        Ok(match php_reflection::read_property(object, name) {
+            Some(Ok(value)) => value,
+            _ => Value::Null,
+        })
     }
 
     fn set_value(&self, object: &dyn PhpObject, value: Value) -> Result<(), Thrown> {
+        if DocumentObject::of(object).is_some_and(|document| {
+            document.set(self.reflection_property.get_name(), value.clone())
+        }) {
+            return Ok(());
+        }
         self.reflection_property.set_value(object, value)
     }
 }
@@ -81,7 +100,7 @@ impl PropertyAccessor for TypedNoDefaultPropertyAccessor {
     }
 
     fn get_value(&self, object: &dyn PhpObject) -> Result<Value, Thrown> {
-        if self.reflection_property.is_initialized(object) {
+        if is_initialized(&self.reflection_property, object)? {
             self.parent.get_value(object)
         } else {
             Ok(Value::Null)
@@ -132,7 +151,7 @@ impl PropertyAccessor for ReadonlyAccessor {
     }
 
     fn set_value(&self, object: &dyn PhpObject, value: Value) -> Result<(), Thrown> {
-        if !self.reflection_property.is_initialized(object) {
+        if !is_initialized(&self.reflection_property, object)? {
             return self.parent.set_value(object, value);
         }
         let current = self.parent.get_value(object)?;

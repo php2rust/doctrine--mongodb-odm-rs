@@ -12,7 +12,8 @@
 # that talk to a server get MONGODB_URI, a mongo:7.0 container started on a
 # private Docker network for the run and removed after it.
 set -euo pipefail
-root=$(cd "$(dirname "$0")/.." && pwd)
+# A path Docker can mount, in Git Bash too (`pwd -W`).
+root=$(cd "$(dirname "$0")/.." && { pwd -W 2>/dev/null || pwd; })
 cd "$root"
 export MSYS_NO_PATHCONV=1
 
@@ -51,7 +52,7 @@ tmp=$(mktemp)
 $docker run --rm --network "$run" -e MONGODB_URI=mongodb://mongo:27017/ \
     -v "$root:/work:ro" -v "$root/$vendor:/oracle:ro" "$image" \
     "oracle/recorders/$target.php" > "$tmp"
-python -c 'import json,sys; json.load(open(sys.argv[1], encoding="utf-8"))' "$tmp"
+python -c 'import json, sys; json.load(sys.stdin.buffer)' < "$tmp"
 mkdir -p "$data"
 mv "$tmp" "$data/$target.json"
 echo "wrote $data/$target.json" >&2

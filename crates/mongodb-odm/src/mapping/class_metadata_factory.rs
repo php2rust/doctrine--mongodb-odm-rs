@@ -16,7 +16,6 @@ use std::fmt;
 use std::sync::{Arc, RwLock, Weak};
 
 use php_value::{Thrown, Value, numeric};
-use php2rust_doctrine_event_manager::{EventDispatcher, EventListenerIntrospector};
 use php2rust_doctrine_persistence::mapping::driver::MappingDriver;
 use php2rust_doctrine_persistence::mapping::{
     AbstractClassMetadataFactory, ClassMetadataFactoryState, ReflectionService,

@@ -4,8 +4,8 @@
 //! document class; [`hydrate`] runs what the generated code does, field
 //! by field.
 //!
-//! References and collections are loaded here, eagerly (upstream gives
-//! proxies and uninitialized collections, loaded on first use).
+//! A reference is a lazy document, loaded on first use, as upstream's.
+//! Collections are loaded here, eagerly (upstream's on first use).
 //! `repositoryMethod` references are not ported (the field stays unset).
 //!
 //! Upstream: doctrine/mongodb-odm src/Hydrator/HydratorFactory.php src/Hydrator/HydratorInterface.php
@@ -19,14 +19,13 @@ use std::sync::Arc;
 
 use php_value::datetime::DateTime;
 use php_value::{Key, Object, PhpArray, Thrown, Value, php_array};
-use php2rust_doctrine_event_manager::EventDispatcher;
 
 use crate::document_manager::DocumentManager;
 use crate::event::{self, LifecycleEventArgs, PreLoadEventArgs};
 use crate::mapping::class_metadata::{
     self, ClassMetadata, EMBED_MANY, EMBED_ONE, REFERENCE_MANY, REFERENCE_ONE,
 };
-use crate::object::{self, Call};
+use crate::object::{self, Call, DocumentObject};
 use crate::persistent_collection::PersistentCollection;
 use crate::unit_of_work::Hints;
 use crate::{mongodb_exception, types, util};
@@ -66,6 +65,11 @@ pub fn hydrate(
             let argument = [util::get(&data, field)];
             object::invoke(document, &method, Call::with(&argument))?;
         }
+    }
+
+    // Skip initialization to not load any object data
+    if let Some(object) = DocumentObject::of(&**document) {
+        object.mark_lazy_object_as_initialized();
     }
 
     let hydrated = hydrate_fields(dm, &metadata, document, &mut data, hints)?;
@@ -309,7 +313,8 @@ fn embedded_many(
 
 /// `loadReferenceManyCollectionOwningSide($collection)`: the references of
 /// the document in their stored order, or sorted by the server when the
-/// mapping has a `sort`.
+/// mapping has a `sort`. Those that are not loaded yet are loaded with one
+/// query per class; a missing document stays lazy.
 fn references(
     dm: &Arc<DocumentManager>,
     mapping: &PhpArray,
@@ -322,18 +327,69 @@ fn references(
         return sorted_references(dm, mapping, data, &store_as);
     }
     let mut elements = PhpArray::new();
+    let mut grouped_ids: Vec<(String, Vec<Value>)> = Vec::new();
     for (key, reference) in data.iter() {
         let class_name = dm.get_class_name_for_association(mapping, reference)?;
         let target = dm.get_class_metadata(&class_name)?;
-        let id = target.get_php_identifier_value(&get_reference_id(reference, &store_as))?;
+        let identifier = get_reference_id(reference, &store_as);
+        let id = target.get_php_identifier_value(&identifier)?;
         let document = Value::Object(dm.get_reference(&class_name, &id)?);
+        if dm.is_uninitialized_object(&document) {
+            group_id(&mut grouped_ids, class_name, identifier);
+        }
         if list {
             let _ = elements.push(document);
         } else {
             elements.insert(key.clone(), document);
         }
     }
+    let uow = dm.get_unit_of_work();
+    for (class_name, ids) in grouped_ids {
+        let class = dm.get_class_metadata(&class_name)?;
+        let criteria = uow
+            .get_document_persister(&class_name)?
+            .prepare_query_or_new_obj(&ids_criteria(mapping, ids), false)?;
+        let mut options = PhpArray::new();
+        for option in ["limit", "skip"] {
+            if let Some(value) = util::int(mapping, option) {
+                options.insert(option, Value::Int(value));
+            }
+        }
+        let cursor = dm
+            .get_document_collection(&class_name)?
+            .find(&Value::Array(criteria), &options)?;
+        for document_data in cursor.to_array()? {
+            let Value::Array(document_data) = document_data else {
+                continue;
+            };
+            let document = uow.get_by_id(&util::get(&document_data, "_id"), &class)?;
+            if uow.is_uninitialized_object(&Value::Object(document.clone())) {
+                let hydrated = hydrate(dm, &document, &document_data, Hints::default())?;
+                uow.set_original_document_data(&document, hydrated);
+            }
+        }
+    }
     Ok(elements)
+}
+
+/// `$groupedIds[$className][] = $identifier`.
+fn group_id(grouped_ids: &mut Vec<(String, Vec<Value>)>, class_name: String, id: Value) {
+    match grouped_ids
+        .iter_mut()
+        .find(|(class, _)| *class == class_name)
+    {
+        Some((_, ids)) => ids.push(id),
+        None => grouped_ids.push((class_name, vec![id])),
+    }
+}
+
+/// `['_id' => ['$in' => $ids]]` with the mapping's `criteria`.
+fn ids_criteria(mapping: &PhpArray, ids: Vec<Value>) -> PhpArray {
+    let mut criteria = php_array! { "_id" => php_array! { "$in" => PhpArray::list(ids) } };
+    for (key, value) in util::array(mapping, "criteria").iter() {
+        criteria.insert(key.clone(), value.clone());
+    }
+    criteria
 }
 
 /// The referenced documents of each class, found with the mapping's
@@ -347,22 +403,16 @@ fn sorted_references(
     let mut grouped_ids: Vec<(String, Vec<Value>)> = Vec::new();
     for reference in data.values() {
         let class_name = dm.get_class_name_for_association(mapping, reference)?;
-        let id = get_reference_id(reference, store_as);
-        match grouped_ids
-            .iter_mut()
-            .find(|(class, _)| *class == class_name)
-        {
-            Some((_, ids)) => ids.push(id),
-            None => grouped_ids.push((class_name, vec![id])),
-        }
+        group_id(
+            &mut grouped_ids,
+            class_name,
+            get_reference_id(reference, store_as),
+        );
     }
     let sort = util::array(mapping, "sort");
     let mut documents = Vec::new();
     for (class_name, ids) in grouped_ids {
-        let mut criteria = php_array! { "_id" => php_array! { "$in" => PhpArray::list(ids) } };
-        for (key, value) in util::array(mapping, "criteria").iter() {
-            criteria.insert(key.clone(), value.clone());
-        }
+        let criteria = ids_criteria(mapping, ids);
         documents.extend(
             dm.get_unit_of_work()
                 .get_document_persister(&class_name)?
