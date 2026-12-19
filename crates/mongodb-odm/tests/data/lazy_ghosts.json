@@ -1,0 +1,662 @@
+{
+    "new": {
+        "lazy": true,
+        "raw": [],
+        "calls": 0
+    },
+    "new_read": {
+        "name": "loaded",
+        "lazy": false,
+        "calls": 1,
+        "raw": {
+            "id": 9,
+            "name": "loaded",
+            "count": 5,
+            "ref": null,
+            "many": [],
+            "unmapped": "default"
+        }
+    },
+    "reset": {
+        "lazy": true,
+        "raw": [],
+        "calls": 0
+    },
+    "reset_again": {
+        "class": "ReflectionException",
+        "message": "Object is already lazy"
+    },
+    "reset_write": {
+        "count": 7,
+        "lazy": false,
+        "calls": 1,
+        "raw": {
+            "id": 9,
+            "name": "loaded",
+            "count": 7,
+            "ref": null,
+            "many": [],
+            "unmapped": "default"
+        }
+    },
+    "isset": {
+        "isset": false,
+        "lazy": false,
+        "calls": 1
+    },
+    "is_initialized": {
+        "initialized": true,
+        "lazy": false,
+        "calls": 1
+    },
+    "get_raw_value": {
+        "value": 5,
+        "lazy": false,
+        "calls": 1
+    },
+    "set_value": {
+        "name": "set",
+        "lazy": false,
+        "calls": 1
+    },
+    "unset": {
+        "lazy": false,
+        "calls": 1,
+        "raw": {
+            "id": 9,
+            "name": "loaded",
+            "ref": null,
+            "many": [],
+            "unmapped": "default"
+        }
+    },
+    "skipped": {
+        "id": 3,
+        "unmapped": "default",
+        "lazy": true,
+        "calls": 0,
+        "raw": {
+            "id": 3,
+            "unmapped": "default"
+        }
+    },
+    "skipped_write": {
+        "lazy": true,
+        "calls": 0,
+        "id": 4
+    },
+    "skipped_loaded": {
+        "lazy": false,
+        "calls": 1,
+        "raw": {
+            "id": 9,
+            "name": "loaded",
+            "count": 5,
+            "ref": null,
+            "many": [],
+            "unmapped": "default"
+        }
+    },
+    "all_skipped": {
+        "lazy": false,
+        "calls": 0,
+        "raw": {
+            "id": null,
+            "name": null,
+            "count": 5,
+            "ref": null,
+            "many": [],
+            "unmapped": "default"
+        }
+    },
+    "marked": {
+        "lazy": false,
+        "calls": 0,
+        "raw": {
+            "id": null,
+            "name": null,
+            "count": 5,
+            "ref": null,
+            "many": [],
+            "unmapped": "default"
+        }
+    },
+    "initialized": {
+        "same": true,
+        "lazy": false,
+        "calls": 1,
+        "raw": {
+            "id": 9,
+            "name": "loaded",
+            "count": 5,
+            "ref": null,
+            "many": [],
+            "unmapped": "default"
+        }
+    },
+    "cloned": {
+        "lazy": false,
+        "clone_lazy": false,
+        "calls": 1,
+        "raw": {
+            "id": 9,
+            "name": "loaded",
+            "count": 5,
+            "ref": null,
+            "many": [],
+            "unmapped": "default"
+        }
+    },
+    "failed": {
+        "error": {
+            "class": "RuntimeException",
+            "message": "failed"
+        },
+        "lazy": true,
+        "calls": 1,
+        "raw": [],
+        "again": {
+            "class": "RuntimeException",
+            "message": "failed"
+        },
+        "calls_again": 2
+    },
+    "failed_skipped": {
+        "lazy": true,
+        "raw": {
+            "id": 3
+        },
+        "id": 3,
+        "calls": 1
+    },
+    "inside": {
+        "lazy": false,
+        "name": null,
+        "count": 5,
+        "raw": {
+            "id": null,
+            "name": null,
+            "count": 5,
+            "ref": null,
+            "many": [],
+            "unmapped": "default"
+        },
+        "reset": {
+            "class": "Error",
+            "message": "Can not reset an object while it is being initialized"
+        }
+    },
+    "readonly": {
+        "ReadonlyDoc": {
+            "reset": "done",
+            "lazy": true,
+            "raw": [],
+            "prop": 2,
+            "calls": 1,
+            "id": null,
+            "calls_after_id": 1,
+            "lazy_after": false,
+            "raw_after": {
+                "id": null,
+                "prop": 2
+            }
+        },
+        "FinalReadonlyDoc": {
+            "reset": "done",
+            "lazy": true,
+            "raw": {
+                "prop": 1
+            },
+            "prop": 1,
+            "calls": 0,
+            "id": {
+                "class": "Error",
+                "message": "Cannot modify readonly property Lazy\\FinalReadonlyDoc::$prop"
+            },
+            "calls_after_id": 1,
+            "lazy_after": true,
+            "raw_after": {
+                "prop": 1
+            }
+        }
+    },
+    "manager_without_native_lazy_objects": {
+        "class": "TypeError",
+        "message": "ProxyManager\\Configuration::setProxiesTargetDir(): Argument #1 ($proxiesTargetDir) must be of type string, null given, called in /oracle/vendor/doctrine/mongodb-odm/src/Configuration.php on line 705"
+    },
+    "managed": {
+        "lazy": true,
+        "uninitialized": true,
+        "contains": true,
+        "in_identity_map": true,
+        "state": 1,
+        "identifier": 1,
+        "identifier_value": null,
+        "lazy_after": true,
+        "scheduled_for_insert": false
+    },
+    "managed_flush": {
+        "lazy": true,
+        "log": [],
+        "stored": [
+            {
+                "_id": 1,
+                "name": "one",
+                "count": 5
+            },
+            {
+                "_id": 2,
+                "name": "two",
+                "count": 5
+            }
+        ]
+    },
+    "managed_read": {
+        "name": "foo",
+        "lazy": false,
+        "contains": true,
+        "raw": {
+            "id": 1,
+            "name": "foo",
+            "count": 5,
+            "ref": null,
+            "many": "Doctrine\\ODM\\MongoDB\\PersistentCollection",
+            "unmapped": "default"
+        },
+        "log": [
+            "preLoad initialized",
+            "postLoad initialized"
+        ]
+    },
+    "managed_write": {
+        "log": [
+            "preUpdate initialized",
+            "postUpdate initialized"
+        ],
+        "stored": [
+            {
+                "_id": 1,
+                "name": "bar",
+                "count": 5
+            },
+            {
+                "_id": 2,
+                "name": "two",
+                "count": 5
+            }
+        ]
+    },
+    "written": {
+        "raw": {
+            "id": 1,
+            "name": "written",
+            "count": 8,
+            "ref": null,
+            "many": "Doctrine\\ODM\\MongoDB\\PersistentCollection",
+            "unmapped": "default"
+        },
+        "log": [
+            "preLoad initialized",
+            "postLoad initialized",
+            "preUpdate initialized",
+            "postUpdate initialized"
+        ],
+        "stored": [
+            {
+                "_id": 1,
+                "name": "written",
+                "count": 8
+            },
+            {
+                "_id": 2,
+                "name": "two",
+                "count": 5
+            }
+        ]
+    },
+    "find": {
+        "same": true,
+        "lazy": true,
+        "log": []
+    },
+    "find_one_by": {
+        "same": true,
+        "lazy": false,
+        "raw": {
+            "id": 1,
+            "name": "foo",
+            "count": 5,
+            "ref": null,
+            "many": "Doctrine\\ODM\\MongoDB\\PersistentCollection",
+            "unmapped": "default"
+        },
+        "log": [
+            "preLoad initialized",
+            "postLoad initialized"
+        ]
+    },
+    "refresh": {
+        "lazy": false,
+        "raw": {
+            "id": 1,
+            "name": "foo",
+            "count": 5,
+            "ref": null,
+            "many": "Doctrine\\ODM\\MongoDB\\PersistentCollection",
+            "unmapped": "default"
+        },
+        "log": [
+            "preLoad lazy",
+            "postLoad initialized"
+        ]
+    },
+    "detached": {
+        "lazy": true,
+        "name": "foo",
+        "raw": {
+            "id": 1,
+            "name": "foo",
+            "count": 5,
+            "ref": null,
+            "many": "Doctrine\\ODM\\MongoDB\\PersistentCollection",
+            "unmapped": "default"
+        },
+        "contains": false,
+        "found": {
+            "id": 1,
+            "name": "foo",
+            "count": 5,
+            "ref": null,
+            "many": "Doctrine\\ODM\\MongoDB\\PersistentCollection",
+            "unmapped": "default"
+        },
+        "log": [
+            "preLoad initialized",
+            "postLoad initialized"
+        ]
+    },
+    "deleted": {
+        "managed": {
+            "name": "one",
+            "raw": {
+                "id": 1,
+                "name": "one",
+                "count": 5,
+                "ref": null,
+                "many": "Doctrine\\ODM\\MongoDB\\PersistentCollection",
+                "unmapped": "changed"
+            },
+            "lazy": false,
+            "contains": false
+        },
+        "cleared": {
+            "name": "one",
+            "raw": {
+                "id": 1,
+                "name": "one",
+                "count": 5,
+                "ref": null,
+                "many": "Doctrine\\ODM\\MongoDB\\PersistentCollection",
+                "unmapped": "changed"
+            },
+            "lazy": false,
+            "contains": false
+        }
+    },
+    "removed": {
+        "lazy": true,
+        "contains": false
+    },
+    "removed_flush": {
+        "lazy": true,
+        "log": [
+            "preRemove lazy",
+            "postRemove lazy"
+        ],
+        "stored": [
+            {
+                "_id": 2,
+                "name": "two",
+                "count": 5
+            }
+        ]
+    },
+    "recompute": {
+        "lazy": true,
+        "change_set": []
+    },
+    "detach": {
+        "lazy": true,
+        "contains": false
+    },
+    "compute": {
+        "lazy": false,
+        "change_set": [
+            "id",
+            "name"
+        ]
+    },
+    "field_value_id": {
+        "value": null,
+        "lazy": true
+    },
+    "identifier_values": {
+        "value": {
+            "id": null
+        },
+        "lazy": true
+    },
+    "field_value": {
+        "value": "one",
+        "lazy": false
+    },
+    "set_field_value": {
+        "lazy": false,
+        "raw": {
+            "id": 1,
+            "name": "one",
+            "count": 12,
+            "ref": null,
+            "many": "Doctrine\\ODM\\MongoDB\\PersistentCollection",
+            "unmapped": "default"
+        }
+    },
+    "initialize_object": {
+        "lazy": false,
+        "raw": {
+            "id": 1,
+            "name": "one",
+            "count": 5,
+            "ref": null,
+            "many": "Doctrine\\ODM\\MongoDB\\PersistentCollection",
+            "unmapped": "default"
+        },
+        "log": []
+    },
+    "referenced": {
+        "lazy": true,
+        "log": [
+            "preUpdate initialized",
+            "postUpdate initialized"
+        ],
+        "stored": [
+            {
+                "_id": 1,
+                "name": "changed",
+                "count": 5
+            },
+            {
+                "_id": 2,
+                "name": "two",
+                "count": 5
+            }
+        ]
+    },
+    "referenced_by_new": {
+        "lazy": true,
+        "log": [],
+        "stored": [
+            {
+                "_id": 1,
+                "name": "changed",
+                "count": 5
+            },
+            {
+                "_id": 2,
+                "name": "two",
+                "count": 5
+            },
+            {
+                "_id": 3,
+                "name": "three",
+                "count": 5
+            }
+        ]
+    },
+    "readonly_document": {
+        "ReadonlyDoc": {
+            "lazy": true,
+            "prop": 1,
+            "id": 1,
+            "lazy_after": false,
+            "find_all": {
+                "same": true,
+                "lazy": false,
+                "raw": {
+                    "id": 1,
+                    "prop": 1
+                }
+            }
+        },
+        "FinalReadonlyDoc": {
+            "lazy": true,
+            "prop": 1,
+            "id": 1,
+            "lazy_after": false,
+            "find_all": {
+                "same": true,
+                "lazy": false,
+                "raw": {
+                    "id": 1,
+                    "prop": 1
+                }
+            }
+        }
+    },
+    "reference": {
+        "class": "Lazy\\Doc",
+        "lazy": true,
+        "raw": {
+            "id": 1,
+            "unmapped": "default"
+        },
+        "id": 1,
+        "unmapped": "default",
+        "contains": true,
+        "same": true,
+        "lazy_after": true,
+        "log": []
+    },
+    "reference_read": {
+        "name": "one",
+        "lazy": false,
+        "log": [
+            "preLoad initialized",
+            "postLoad initialized"
+        ],
+        "ref": 2,
+        "ref_lazy": true
+    },
+    "reference_flush": {
+        "ref_lazy": true,
+        "log": [],
+        "stored": [
+            {
+                "_id": 1,
+                "name": "one",
+                "count": 5
+            },
+            {
+                "_id": 2,
+                "name": "two",
+                "count": 5
+            }
+        ]
+    },
+    "missing": {
+        "error": {
+            "class": "Doctrine\\ODM\\MongoDB\\DocumentNotFoundException",
+            "message": "The \"Lazy\\Doc\" document with identifier 42 could not be found."
+        },
+        "lazy": true,
+        "raw": {
+            "id": 42,
+            "unmapped": "default"
+        },
+        "contains": true,
+        "log": [
+            "documentNotFound initialized"
+        ],
+        "set": {
+            "class": "Doctrine\\ODM\\MongoDB\\DocumentNotFoundException",
+            "message": "The \"Lazy\\Doc\" document with identifier 42 could not be found."
+        },
+        "initialize": {
+            "class": "Doctrine\\ODM\\MongoDB\\DocumentNotFoundException",
+            "message": "The \"Lazy\\Doc\" document with identifier 42 could not be found."
+        },
+        "find": true
+    },
+    "missing_flush": [
+        {
+            "_id": 1,
+            "name": "one",
+            "count": 5
+        },
+        {
+            "_id": 2,
+            "name": "two",
+            "count": 5
+        }
+    ],
+    "missing_allowed": {
+        "name": null,
+        "lazy": false,
+        "id": 42,
+        "raw": {
+            "id": 42,
+            "name": null,
+            "count": 5,
+            "ref": null,
+            "many": [],
+            "unmapped": "default"
+        }
+    },
+    "reference_one": {
+        "lazy": true,
+        "log": [
+            "preLoad initialized",
+            "postLoad initialized"
+        ]
+    },
+    "reference_many": {
+        "elements": [
+            {
+                "id": 2,
+                "lazy": false
+            },
+            {
+                "id": 42,
+                "lazy": true
+            },
+            {
+                "id": 1,
+                "lazy": false
+            }
+        ],
+        "log": [
+            "preLoad lazy",
+            "postLoad initialized"
+        ]
+    }
+}
