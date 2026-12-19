@@ -190,10 +190,10 @@ fn an_embedded_document_added_by_an_update_is_stored() {
     set(&user, "address", Value::Object(address));
     flush_and_clear(&t);
 
-    let user2 = find_again(&t, &user);
+    let found = find_again(&t, &user);
     assert!(loose_equals(
         &get(&user, "address"),
-        &get(&user2, "address")
+        &get(&found, "address")
     ));
 }
 
@@ -208,7 +208,7 @@ fn embedded_documents_are_stored() {
     t.dm.persist(&user).unwrap();
     flush_and_clear(&t);
 
-    let user2 = find_again(&t, &user);
+    let found = find_again(&t, &user);
     let phonenumbers = |user: &Object| {
         Value::Array(
             PersistentCollection::of(&get(user, "phonenumbers"))
@@ -216,8 +216,8 @@ fn embedded_documents_are_stored() {
                 .to_array(),
         )
     };
-    assert_eq!(2, count(&phonenumbers(&user2)));
-    assert!(loose_equals(&phonenumbers(&user), &phonenumbers(&user2)));
+    assert_eq!(2, count(&phonenumbers(&found)));
+    assert!(loose_equals(&phonenumbers(&user), &phonenumbers(&found)));
 }
 
 /// `testOneReference`; and a circular reference leads to the same objects.
@@ -250,8 +250,8 @@ fn a_changed_collection_of_references_is_stored() {
     t.dm.persist(&user).unwrap();
     flush_and_clear(&t);
 
-    let user2 = find_again(&t, &user);
-    let groups = get(&user2, "groups");
+    let found = find_again(&t, &user);
+    let groups = get(&found, "groups");
     unset(&groups, 0);
     set(object(&index(&groups, 1)), "name", "test");
     flush_and_clear(&t);
@@ -268,9 +268,9 @@ fn add_to_set_stores_each_reference_once() {
     require_server!();
     let t = test_case("add_to_set", &[]);
     let user = new_user();
-    let group1 = new_group("Group 1");
-    append(&user, "uniqueGroups", group1.clone());
-    append(&user, "uniqueGroups", group1);
+    let repeated = new_group("Group 1");
+    append(&user, "uniqueGroups", repeated.clone());
+    append(&user, "uniqueGroups", repeated);
     append(&user, "uniqueGroups", new_group("Group 2"));
     t.dm.persist(&user).unwrap();
     t.dm.flush().unwrap();
@@ -278,8 +278,8 @@ fn add_to_set_stores_each_reference_once() {
     assert_eq!(2, count(&at(&raw(&t, &user), "uniqueGroups")));
     t.dm.clear().unwrap();
 
-    let user2 = find_again(&t, &user);
-    let groups = get(&user2, "uniqueGroups");
+    let found = find_again(&t, &user);
+    let groups = get(&found, "uniqueGroups");
     assert_eq!(2, count(&groups));
     unset(&groups, 0);
     set(object(&index(&groups, 1)), "name", "test");

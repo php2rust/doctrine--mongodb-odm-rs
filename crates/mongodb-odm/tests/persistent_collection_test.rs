@@ -28,14 +28,13 @@ fn check(cases: &[Case], changed: fn(&PersistentCollection) -> Vec<Object>) {
     for (case, expected, snapshot, callback) in cases {
         let items = [new_std_class(), new_std_class()];
         let collection = PersistentCollection::new(PhpArray::new(), PhpArray::new());
-        let collection = inner(&collection);
         for item in *snapshot {
             collection.add(items[*item].clone());
         }
         collection.take_snapshot();
-        callback(collection, &items[0], &items[1]);
+        callback(&collection, &items[0], &items[1]);
 
-        let actual = changed(collection);
+        let actual = changed(&collection);
         assert_eq!(expected.len(), actual.len(), "{case}");
         for (expected, actual) in expected.iter().zip(&actual) {
             assert_same(items[*expected].as_object().unwrap(), actual);

@@ -5,7 +5,9 @@ use std::sync::{Arc, Once};
 
 use php_value::compare::loose_equals;
 use php_value::{Key, Object, PhpArray, Thrown, Value, php_array};
-use php2rust_doctrine_event_manager::{EventArgs, EventListener, EventSubscriber, ListenerError};
+use php2rust_doctrine_event_manager::{
+    EventArgs, EventListener, EventSubscriber, EventSubscriberRegistry, ListenerError,
+};
 use php2rust_doctrine_mongodb_odm::event::{self, ManagerEventArgs};
 use php2rust_doctrine_mongodb_odm::mapping::attributes::{
     ClassAttributes, Document, EmbedOne, EmbeddedDocument, Field, Id, MappedSuperclass,
@@ -366,7 +368,7 @@ fn testThrowsOnPersistOfMappedSuperclass() {
 fn testParentAssociations() {
     let t = setup("UnitOfWorkTest::testParentAssociations");
     let uow = t.dm.get_unit_of_work();
-    let [a, b, c, d] = ["a", "b", "c", "c"].map(|name| {
+    let [a, b, parent, document] = ["a", "b", "c", "c"].map(|name| {
         let object = new_object(PARENT_ASSOCIATION_TEST);
         set(&object, "name", name);
         object
@@ -374,15 +376,15 @@ fn testParentAssociations() {
     let mapping = |name: &str| get_field_mapping(php_array! { "name" => name });
 
     uow.set_parent_association(&b, mapping("b"), Some(a), "b");
-    uow.set_parent_association(&c, mapping("c"), Some(b), "b.c");
-    uow.set_parent_association(&d, mapping("c"), Some(c.clone()), "b.c.d");
+    uow.set_parent_association(&parent, mapping("c"), Some(b), "b.c");
+    uow.set_parent_association(&document, mapping("c"), Some(parent.clone()), "b.c.d");
 
-    let (found_mapping, parent, path) = uow.get_parent_association(&d).expect("an association");
+    let (found_mapping, found_parent, path) = uow.get_parent_association(&document).expect("an association");
     assert!(loose_equals(
         &Value::Array(mapping("c")),
         &Value::Array(found_mapping)
     ));
-    assert_same(&c, &parent.expect("a parent"));
+    assert_same(&parent, &found_parent.expect("a parent"));
     assert_eq!("b.c.d", path);
 }
 

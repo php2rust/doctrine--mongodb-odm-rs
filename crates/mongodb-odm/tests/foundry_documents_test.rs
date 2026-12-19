@@ -8,7 +8,7 @@ use std::sync::Once;
 use php_value::compare::loose_equals;
 use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php_value::object::EnumCase;
-use php_value::{Object, PhpArray, Value, php_array};
+use php_value::{Object, PhpArray, PhpString, Value, php_array};
 use php2rust_doctrine_mongodb_odm::mapping::attributes::{
     ClassAttributes, Document, EmbedMany, EmbedOne, EmbeddedDocument, Field, Id, MappedSuperclass,
     ReferenceOne, register_attributes,
@@ -401,7 +401,7 @@ fn binary_uuids_are_identifiers() {
     let t = setup("foundry_uid");
     let bytes: Vec<u8> = (0x80..0x90).collect();
     let document = new_object(WITH_UID);
-    set(&document, "id", bytes.as_slice());
+    set(&document, "id", PhpString::from(bytes.clone()));
 
     let found = reload(&t, &document);
     let id = get(&found, "id").to_php_string().unwrap();
