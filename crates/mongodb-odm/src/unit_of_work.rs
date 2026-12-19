@@ -13,8 +13,7 @@
 //! - a changed `EmbedMany`/`ReferenceMany` collection is written whole
 //!   with `$set` (upstream's `CollectionPersister` uses `$push`/`$pullAll`
 //!   per strategy); the stored array is the same;
-//! - collections and references are loaded when their owner is hydrated:
-//!   there are no proxies (`isUninitializedObject()` is always false);
+//! - collections are loaded when their owner is hydrated;
 //! - versioning, locking, `merge()`, `NOTIFY` change tracking and
 //!   transactional flushes are not ported.
 //!
@@ -31,7 +30,7 @@ use std::mem;
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 use php_value::{Key, Object, PhpArray, Thrown, Value, compare};
-use php2rust_doctrine_event_manager::{EventArgs, EventDispatcher};
+use php2rust_doctrine_event_manager::EventArgs;
 use php2rust_doctrine_persistence::php_reflection::{self, ReflectionClass};
 
 use crate::document_manager::DocumentManager;
@@ -41,6 +40,7 @@ use crate::event::{
 use crate::mapping::class_metadata::{
     self, ClassMetadata, GENERATOR_TYPE_AUTO, GENERATOR_TYPE_NONE, MANY, ONE,
 };
+use crate::object::DocumentObject;
 use crate::persistent_collection::{self, PersistentCollection};
 use crate::persisters::document_persister::DocumentPersister;
 use crate::poison::IgnorePoison;
@@ -514,7 +514,7 @@ impl UnitOfWork {
                 if util::string(&mapping, "type").as_deref() != Some(MANY) {
                     continue;
                 }
-                let value = class.get_field_value(document, &field)?;
+                let value = class.accessor_value(document, &field)?;
                 if let Some(collection) = PersistentCollection::of(&value) {
                     collection.clear_snapshot();
                 }
@@ -550,7 +550,7 @@ impl UnitOfWork {
             if util::is_true(&mapping, "notSaved") {
                 continue;
             }
-            let value = class.get_field_value(document, &name)?;
+            let value = class.accessor_value(document, &name)?;
             let many = util::isset(&mapping, "association")
                 && util::string(&mapping, "type").as_deref() == Some(MANY);
             if many && !value.is_null() && PersistentCollection::of(&value).is_none() {
@@ -559,7 +559,7 @@ impl UnitOfWork {
                 collection.clear_snapshot();
                 collection.set_owner(document, mapping);
                 let collection: Object = collection;
-                class.set_field_value(document, &name, Value::Object(collection.clone()))?;
+                class.set_accessor_value(document, &name, Value::Object(collection.clone()))?;
                 actual.insert(name.as_str(), Value::Object(collection));
             } else {
                 actual.insert(name.as_str(), value);
@@ -718,7 +718,7 @@ impl UnitOfWork {
             if util::not_empty(&mapping, "notSaved") {
                 continue;
             }
-            let value = class.get_field_value(document, &field)?;
+            let value = class.accessor_value(document, &field)?;
             if value.is_null() {
                 continue;
             }
@@ -729,7 +729,7 @@ impl UnitOfWork {
             let values: Vec<Object> = if util::string(&mapping, "type").as_deref() == Some(ONE) {
                 value.as_object().cloned().into_iter().collect()
             } else {
-                persistent_collection::elements_of(&class.get_field_value(document, &field)?)?
+                persistent_collection::elements_of(&class.accessor_value(document, &field)?)?
                     .values()
                     .filter_map(Value::as_object)
                     .cloned()
@@ -807,6 +807,9 @@ impl UnitOfWork {
                     .map_or_default(|(_, s)| s.objects())
             };
             for document in to_process {
+                if object_is_lazy(&document) {
+                    continue;
+                }
                 let id = oid(&document);
                 let skip = {
                     let state = self.lock();
@@ -918,7 +921,7 @@ impl UnitOfWork {
                             entry = clone_object(&entry)?;
                             if many {
                                 let collection_value =
-                                    class.get_field_value(parent_document, &field_name)?;
+                                    class.accessor_value(parent_document, &field_name)?;
                                 if let Some(collection) =
                                     PersistentCollection::of(&collection_value)
                                 {
@@ -958,7 +961,7 @@ impl UnitOfWork {
                 STATE_REMOVED => {
                     if many
                         && let Some(collection) = PersistentCollection::of(
-                            &class.get_field_value(parent_document, &field_name)?,
+                            &class.accessor_value(parent_document, &field_name)?,
                         )
                     {
                         collection.remove(&key);
@@ -981,6 +984,9 @@ impl UnitOfWork {
         class: &ClassMetadata,
         document: &Object,
     ) -> Result<(), Thrown> {
+        if object_is_lazy(document) {
+            return Ok(());
+        }
         let managed = self.lock().document_states.get(&oid(document)) == Some(&STATE_MANAGED);
         if !managed {
             return Err(mongodb_exception::invalid_argument(
@@ -1431,7 +1437,7 @@ impl UnitOfWork {
             if !util::is_true(&mapping, "isCascadePersist") {
                 continue;
             }
-            let related = class.get_field_value(document, &field)?;
+            let related = class.accessor_value(document, &field)?;
             let embedded = util::not_empty(&mapping, "embedded");
             match &related {
                 Value::Null => {}
@@ -1578,7 +1584,7 @@ impl UnitOfWork {
             if !util::is_true(&mapping, "isCascadeDetach") {
                 continue;
             }
-            let related = class.get_field_value(document, &field)?;
+            let related = class.accessor_value(document, &field)?;
             for object in related_objects(&related)? {
                 self.do_detach(&object, visited)?;
             }
@@ -1611,7 +1617,7 @@ impl UnitOfWork {
             if !util::is_true(&mapping, "isCascadeRefresh") {
                 continue;
             }
-            let related = class.get_field_value(document, &field)?;
+            let related = class.accessor_value(document, &field)?;
             for object in related_objects(&related)? {
                 self.do_refresh(&object, visited)?;
             }
@@ -1741,7 +1747,7 @@ impl UnitOfWork {
             (id, serialized_id, managed)
         };
         if let Some(document) = managed {
-            if hints.refresh {
+            if hints.refresh || object_is_lazy(&document) {
                 let hydrated = hydrator::hydrate(&dm, &document, &data, hints)?;
                 self.lock()
                     .original_document_data
@@ -1886,15 +1892,22 @@ impl UnitOfWork {
         false
     }
 
-    /// `initializeObject($obj)`: documents are never lazy here.
+    /// `initializeObject($obj)`: runs the initializer of a lazy document.
     #[expect(clippy::unused_self, reason = "an instance method upstream")]
-    pub const fn initialize_object(&self, _object: &Object) {}
-
-    /// `isUninitializedObject($obj)`: documents are never lazy here.
-    #[expect(clippy::unused_self, reason = "an instance method upstream")]
-    pub const fn is_uninitialized_object(&self, _object: &Value) -> bool {
-        false
+    pub fn initialize_object(&self, object: &Object) -> Result<(), Thrown> {
+        DocumentObject::of(&**object).map_or(Ok(()), DocumentObject::initialize)
     }
+
+    /// `isUninitializedObject($obj)`: whether it is a document that is still
+    /// lazy (a persistent collection never is).
+    #[expect(clippy::unused_self, reason = "an instance method upstream")]
+    pub fn is_uninitialized_object(&self, object: &Value) -> bool {
+        object.as_object().is_some_and(object_is_lazy)
+    }
+}
+
+fn object_is_lazy(object: &Object) -> bool {
+    DocumentObject::of(&**object).is_some_and(DocumentObject::is_uninitialized_lazy_object)
 }
 
 /// The embedded documents a document holds, one or many per field.
@@ -1904,7 +1917,7 @@ fn embedded_values(class: &ClassMetadata, document: &Object) -> Result<Vec<Objec
         if !util::isset(&mapping, "embedded") {
             continue;
         }
-        let value = class.get_field_value(document, &field)?;
+        let value = class.accessor_value(document, &field)?;
         if value.is_null() {
             continue;
         }
