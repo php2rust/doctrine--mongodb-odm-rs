@@ -22,6 +22,20 @@ use crate::document_manager::DocumentManager;
 use crate::mapping::class_metadata::{ClassMetadata, INHERITANCE_TYPE_SINGLE_COLLECTION};
 use crate::{hydrator, mongodb_exception, util};
 
+/// `SchemaManager::ALLOWED_MISSING_INDEX_OPTIONS`.
+const ALLOWED_MISSING_INDEX_OPTIONS: [&str; 10] = [
+    "background",
+    "partialFilterExpression",
+    "sparse",
+    "unique",
+    "weights",
+    "default_language",
+    "language_override",
+    "textIndexVersion",
+    "name",
+    "2dsphereIndexVersion",
+];
+
 /// `SchemaManager`.
 #[derive(Debug, Clone)]
 pub struct SchemaManager {
@@ -43,6 +57,128 @@ fn write_options(
         options.insert("writeConcern", write_concern.clone());
     }
     options
+}
+
+fn is_text(index_type: &Value) -> bool {
+    index_type.identical(&Value::from("text"))
+}
+
+/// `isEquivalentIndexKeys($mongoIndex, $documentIndex)`.
+///
+/// The text fields of a document index are left out when the MongoDB index
+/// is a text index, as are its internal `_fts`/`_ftsx` keys:
+/// [`is_equivalent_text_index_weights`] compares them. The numeric types may
+/// differ; the order of the keys may not.
+fn is_equivalent_index_keys(mongo_index: &IndexInfo, document_index: &PhpArray) -> bool {
+    let mut mongo_keys = mongo_index.key();
+    let mut document_keys = util::array(document_index, "keys");
+    if !has_text_indexes_at_same_position(&mongo_keys, &document_keys) {
+        return false;
+    }
+    if mongo_keys.get(&Key::from("_fts")).is_some_and(is_text) {
+        mongo_keys.remove(&Key::from("_fts"));
+        mongo_keys.remove(&Key::from("_ftsx"));
+        let text_fields: Vec<Key> = document_keys
+            .iter()
+            .filter(|(_, index_type)| is_text(index_type))
+            .map(|(key, _)| key.clone())
+            .collect();
+        for key in text_fields {
+            document_keys.remove(&key);
+        }
+    }
+    mongo_keys.keys().eq(document_keys.keys())
+        && compare::loose_equals(&Value::Array(mongo_keys), &Value::Array(document_keys))
+}
+
+/// `hasTextIndexesAtSamePosition($mongoIndex, $documentIndex)`.
+fn has_text_indexes_at_same_position(mongo_keys: &PhpArray, document_keys: &PhpArray) -> bool {
+    let fts = Key::from("_fts");
+    let ftsx = Key::from("_ftsx");
+    let mongo_position = mongo_keys
+        .keys()
+        .filter(|key| **key != ftsx)
+        .position(|key| *key == fts);
+    let document_position = document_keys.values().position(is_text);
+    mongo_position == document_position
+}
+
+/// `isEquivalentIndexOptions($mongoIndex, $documentIndex)`.
+///
+/// Indexes differ when their `sparse` or `unique` options, their geospatial
+/// options (`bits`, `max`, `min`), their `partialFilterExpression` or their
+/// text options differ, or when only one of them has another option.
+fn is_equivalent_index_options(mongo_index: &IndexInfo, document_index: &PhpArray) -> bool {
+    let mut mongo_options = mongo_index.debug_info();
+    for key in ["v", "ns", "key"] {
+        mongo_options.remove(&Key::from(key));
+    }
+    let document_options = util::array(document_index, "options");
+    if index_options_are_missing(&mongo_options, &document_options) {
+        return false;
+    }
+    if ["sparse", "unique", "partialFilterExpression"]
+        .iter()
+        .any(|option| {
+            util::not_empty(&mongo_options, option) != util::not_empty(&document_options, option)
+        })
+    {
+        return false;
+    }
+    if util::isset(&mongo_options, "weights")
+        && !is_equivalent_text_index_weights(&mongo_options, document_index, &document_options)
+    {
+        return false;
+    }
+    // Text indexes always report defaults for the last three: they are
+    // compared only when the document index has explicit values.
+    [
+        "bits",
+        "max",
+        "min",
+        "partialFilterExpression",
+        "default_language",
+        "language_override",
+        "textIndexVersion",
+    ]
+    .iter()
+    .all(|option| {
+        !util::isset(&mongo_options, option)
+            || !util::isset(&document_options, option)
+            || util::get(&mongo_options, option).identical(&util::get(&document_options, option))
+    })
+}
+
+/// `indexOptionsAreMissing($mongoIndexOptions, $documentIndexOptions)`: one
+/// index has an option the other lacks, other than the
+/// `ALLOWED_MISSING_INDEX_OPTIONS`.
+fn index_options_are_missing(mongo_options: &PhpArray, document_options: &PhpArray) -> bool {
+    let missing = |from: &PhpArray, other: &PhpArray| {
+        from.keys().any(|key| {
+            !ALLOWED_MISSING_INDEX_OPTIONS.contains(&util::key_string(key).as_str())
+                && !other.contains_key(key)
+        })
+    };
+    missing(mongo_options, document_options) || missing(document_options, mongo_options)
+}
+
+/// `isEquivalentTextIndexWeights($mongoIndex, $documentIndex)`: text fields
+/// without a weight weigh 1. The order and the numeric types may differ.
+fn is_equivalent_text_index_weights(
+    mongo_options: &PhpArray,
+    document_index: &PhpArray,
+    document_options: &PhpArray,
+) -> bool {
+    let mut document_weights = util::array(document_options, "weights");
+    for (key, index_type) in util::array(document_index, "keys").iter() {
+        if is_text(index_type) && !util::isset_key(&document_weights, key) {
+            document_weights.insert(key.clone(), Value::Int(1));
+        }
+    }
+    compare::loose_equals(
+        &Value::Array(util::array(mongo_options, "weights")),
+        &Value::Array(document_weights),
+    )
 }
 
 fn skipped(class: &ClassMetadata, with_view: bool) -> bool {
@@ -135,26 +271,13 @@ impl SchemaManager {
     }
 
     /// `isMongoIndexEquivalentToDocumentIndex($mongoIndex, $documentIndex)`:
-    /// the same keys and the same `unique`/`sparse` options.
+    /// the same keys in the same order, and equivalent options.
     pub fn is_mongo_index_equivalent_to_document_index(
         mongo_index: &IndexInfo,
         document_index: &PhpArray,
     ) -> bool {
-        let keys = util::array(document_index, "keys");
-        let mongo_keys = mongo_index.key();
-        if keys.len() != mongo_keys.len() {
-            return false;
-        }
-        let same_keys = keys
-            .iter()
-            .zip(mongo_keys.iter())
-            .all(|((k1, v1), (k2, v2))| k1 == k2 && compare::loose_equals(v1, v2));
-        if !same_keys {
-            return false;
-        }
-        let options = util::array(document_index, "options");
-        mongo_index.is_unique() == util::is_true(&options, "unique")
-            && mongo_index.is_sparse() == util::is_true(&options, "sparse")
+        is_equivalent_index_keys(mongo_index, document_index)
+            && is_equivalent_index_options(mongo_index, document_index)
     }
 
     /// `getDocumentIndexes($documentName)`.
