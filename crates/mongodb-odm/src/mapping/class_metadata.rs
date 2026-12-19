@@ -31,7 +31,7 @@ use php2rust_doctrine_persistence::php_reflection::{self, ReflectionClass};
 use crate::id::IdGenerator;
 use crate::mapping::mapping_exception;
 use crate::mapping::property_accessors::{self, Accessor};
-use crate::object::{self, Call};
+use crate::object::{self, Call, DocumentObject};
 use crate::poison::IgnorePoison;
 use crate::{mongodb_exception, types, util};
 
@@ -1208,14 +1208,40 @@ impl ClassMetadata {
         accessor.set_value(&**document, id)
     }
 
-    /// `getFieldValue($document, $field)`.
+    /// `getFieldValue($document, $field)`: initializes a lazy document,
+    /// unless the field is the identifier.
     pub fn get_field_value(&self, document: &Object, field: &str) -> Result<Value, Thrown> {
+        if self.read().identifier.as_deref() != Some(field)
+            && let Some(object) = DocumentObject::of(&**document)
+        {
+            object.initialize()?;
+        }
+        self.accessor_value(document, field)
+    }
+
+    /// `$class->propertyAccessors[$field]->getValue($document)`: a lazy
+    /// document stays as it is.
+    pub(crate) fn accessor_value(&self, document: &Object, field: &str) -> Result<Value, Thrown> {
         let accessor = self.read().accessor(field)?;
         accessor.get_value(&**document)
     }
 
-    /// `setFieldValue($document, $field, $value)`.
+    /// `setFieldValue($document, $field, $value)`: initializes a lazy
+    /// document first.
     pub fn set_field_value(
+        &self,
+        document: &Object,
+        field: &str,
+        value: Value,
+    ) -> Result<(), Thrown> {
+        if let Some(object) = DocumentObject::of(&**document) {
+            object.initialize()?;
+        }
+        self.set_accessor_value(document, field, value)
+    }
+
+    /// `$class->propertyAccessors[$field]->setValue($document, $value)`.
+    pub(crate) fn set_accessor_value(
         &self,
         document: &Object,
         field: &str,
