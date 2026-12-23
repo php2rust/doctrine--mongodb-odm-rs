@@ -10,12 +10,12 @@ description = "Port of doctrine/mongodb-odm: DocumentManager, UnitOfWork, class 
 [dependencies]
 php-value = { workspace = true }
 # mongodb/mongodb (which re-exports ext-mongodb), from php2rust/mongodb--mongo-php-library-rs.
-php2rust-mongodb = { git = "https://github.com/php2rust/mongodb--mongo-php-library-rs", rev = "9fe3f7c604b7995936971a82cecf3656ebdd531c" }
-php2rust-doctrine-persistence = { git = "https://github.com/php2rust/doctrine--persistence-rs", rev = "edad394f28fac9a430f09593546eccc6056b221c" }
-php2rust-doctrine-collections = { git = "https://github.com/php2rust/doctrine--collections-rs", rev = "c801f9a3a2b7376a025fd31d67c61fd8170a19d3" }
-php2rust-doctrine-event-manager = { git = "https://github.com/php2rust/doctrine--event-manager-rs", rev = "24bcc34775482581fe9477f42e8a8ee6363b51a4" }
+php2rust-mongodb = { git = "https://github.com/php2rust/mongodb--mongo-php-library-rs", branch = "main" }
+php2rust-doctrine-persistence = { git = "https://github.com/php2rust/doctrine--persistence-rs", branch = "main" }
+php2rust-doctrine-collections = { git = "https://github.com/php2rust/doctrine--collections-rs", branch = "main" }
+php2rust-doctrine-event-manager = { git = "https://github.com/php2rust/doctrine--event-manager-rs", branch = "main" }
 # The schema commands.
-symfony-console = { package = "php2rust-symfony-console", git = "https://github.com/php2rust/symfony--symfony-rs", rev = "bd0a61ee916a03b898295dce6de6b9bd8977fa2c" }
+symfony-console = { package = "php2rust-symfony-console", git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
 
 [[test]]
 name = "main"
