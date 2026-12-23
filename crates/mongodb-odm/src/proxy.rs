@@ -16,7 +16,7 @@
 use std::sync::{Arc, Mutex, Weak};
 
 use php_value::{Object, PhpArray, PhpObject, Thrown, Value};
-use php2rust_doctrine_persistence::php_reflection::{PropertyAccessor as _, ReflectionProperty};
+use php2rust_doctrine_persistence::php_reflection::ReflectionProperty;
 
 use crate::document_manager::DocumentManager;
 use crate::event::{self, DocumentNotFoundEventArgs};
