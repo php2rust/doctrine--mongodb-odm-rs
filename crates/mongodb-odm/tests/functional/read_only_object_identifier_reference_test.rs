@@ -4,11 +4,11 @@
 
 use std::sync::Once;
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_mongodb_odm::mapping::attributes::{
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_mongodb_odm::mapping::attributes::{
     ClassAttributes, Document, Field, Id, ReferenceOne, register_attributes,
 };
-use php2rust_doctrine_persistence::php_reflection::{ClassInfo, PropertyInfo};
+use php2rs_doctrine_persistence::php_reflection::{ClassInfo, PropertyInfo};
 
 use crate::require_server;
 use crate::support::{

@@ -11,16 +11,16 @@ use std::env;
 use std::fmt::Debug;
 use std::sync::Arc;
 
-use php_value::{Key, Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_mongodb_odm::mapping::attribute_driver::AttributeDriver;
-use php2rust_doctrine_mongodb_odm::mapping::attributes::{self, ClassAttributes};
-use php2rust_doctrine_mongodb_odm::{Configuration, DocumentManager, ProxyFactory, object};
-use php2rust_doctrine_persistence::mapping::driver::ClassNames;
-use php2rust_doctrine_persistence::php_reflection::{
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_mongodb_odm::mapping::attribute_driver::AttributeDriver;
+use php2rs_doctrine_mongodb_odm::mapping::attributes::{self, ClassAttributes};
+use php2rs_doctrine_mongodb_odm::{Configuration, DocumentManager, ProxyFactory, object};
+use php2rs_doctrine_persistence::mapping::driver::ClassNames;
+use php2rs_doctrine_persistence::php_reflection::{
     self, ClassInfo, PropertyInfo, ReflectionClass,
 };
-use php2rust_mongodb::Client;
-use php2rust_mongodb::ext_mongodb::bson::ObjectId;
+use php2rs_mongodb_mongodb::Client;
+use php2rs_mongodb_mongodb::php2rs_ext_mongodb::bson::ObjectId;
 
 /// `DOCTRINE_MONGODB_SERVER`, when set.
 pub fn server() -> Option<String> {
@@ -56,8 +56,13 @@ impl TestCase {
         let database = format!("odm_{}", test.replace("::", "_"))
             .chars()
             .filter(|c| c.is_ascii_alphanumeric() || *c == '_')
-            .take(60)
+            .take(40)
             .collect::<String>();
+        // Names cut to the same start still differ.
+        let hash = test.bytes().fold(5381_u32, |hash, byte| {
+            hash.wrapping_mul(33) ^ u32::from(byte)
+        });
+        let database = format!("{database}_{hash:08x}");
         let dm = create_test_document_manager(&database, classes);
         Self { dm, database }
     }

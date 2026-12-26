@@ -10,8 +10,8 @@
 
 use std::sync::Arc;
 
-use php_value::{Value, numeric, ops};
-use php2rust_mongodb::ext_mongodb::driver::WriteConcern;
+use php2rs_compatibility_tools::value::{Value, numeric, ops};
+use php2rs_mongodb_mongodb::php2rs_ext_mongodb::driver::WriteConcern;
 use symfony_console::command::command::Command;
 use symfony_console::exception::{ConsoleError, Result};
 use symfony_console::input::SuggestedValues;

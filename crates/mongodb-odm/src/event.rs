@@ -15,8 +15,8 @@
 use std::fmt;
 use std::sync::{Arc, Mutex};
 
-use php_value::{Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_event_manager::EventArgs;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_event_manager::EventArgs;
 
 use crate::document_manager::DocumentManager;
 use crate::mapping::class_metadata::ClassMetadata;
@@ -436,7 +436,7 @@ impl EventArgs for OnClassMetadataNotFoundEventArgs {}
 
 /// A listener's error as a `Thrown`: the `Thrown` it raised, or an
 /// `Exception` with its message.
-pub fn listener_error(error: php2rust_doctrine_event_manager::ListenerError) -> Thrown {
+pub fn listener_error(error: php2rs_doctrine_event_manager::ListenerError) -> Thrown {
     match error.downcast::<Thrown>() {
         Ok(thrown) => *thrown,
         Err(other) => Thrown::new("Exception", other.to_string(), 0),

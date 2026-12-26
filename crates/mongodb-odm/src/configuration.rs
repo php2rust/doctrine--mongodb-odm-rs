@@ -15,9 +15,9 @@
 use std::fmt;
 use std::sync::Arc;
 
-use php_value::{PhpArray, Thrown, Value};
-use php2rust_doctrine_persistence::mapping::driver::MappingDriver;
-use php2rust_mongodb::ext_mongodb::driver::WriteConcern;
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_doctrine_persistence::mapping::driver::MappingDriver;
+use php2rs_mongodb_mongodb::php2rs_ext_mongodb::driver::WriteConcern;
 
 use crate::repository::{DefaultRepositoryFactory, DocumentRepository, RepositoryFactory};
 

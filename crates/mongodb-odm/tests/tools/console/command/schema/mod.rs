@@ -9,8 +9,8 @@ mod search_index_wait_trait_test;
 
 use std::sync::Arc;
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_mongodb_odm::tools::console::helper::DocumentManagerHelper;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_mongodb_odm::tools::console::helper::DocumentManagerHelper;
 use symfony_console::application::Application;
 use symfony_console::command::command::Command;
 use symfony_console::helper::helper_set::HelperSet;

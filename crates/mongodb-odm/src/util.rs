@@ -5,7 +5,7 @@
 
 use std::ptr;
 
-use php_value::{Key, Object, PhpArray, PhpObject, PhpString, Thrown, Value, ops, value};
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, PhpObject, PhpString, Thrown, Value, ops, value};
 
 /// `$array[$key] ?? null`.
 pub fn get(array: &PhpArray, key: &str) -> Value {

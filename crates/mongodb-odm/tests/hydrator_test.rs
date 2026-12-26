@@ -5,15 +5,15 @@
 
 use std::sync::Once;
 
-use php_value::compare::loose_equals;
-use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
-use php_value::{Object, PhpArray, Value, php_array};
-use php2rust_doctrine_mongodb_odm::PersistentCollection;
-use php2rust_doctrine_mongodb_odm::hydrator::hydrate;
-use php2rust_doctrine_mongodb_odm::mapping::attributes::{
+use php2rs_compatibility_tools::value::compare::loose_equals;
+use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable, TimeZone};
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value, php_array};
+use php2rs_doctrine_mongodb_odm::PersistentCollection;
+use php2rs_doctrine_mongodb_odm::hydrator::hydrate;
+use php2rs_doctrine_mongodb_odm::mapping::attributes::{
     EmbedMany, EmbedOne, Field, Id, ReferenceMany, ReferenceOne,
 };
-use php2rust_doctrine_mongodb_odm::unit_of_work::Hints;
+use php2rs_doctrine_mongodb_odm::unit_of_work::Hints;
 
 use crate::documents::{document, embedded_document, property, string, with_default};
 use crate::require_server;

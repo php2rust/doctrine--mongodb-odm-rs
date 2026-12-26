@@ -3,24 +3,24 @@
 use std::ptr;
 use std::sync::{Arc, Once};
 
-use php_value::compare::loose_equals;
-use php_value::object::StdClass;
-use php_value::{Key, PhpArray, Value, php_array};
-use php2rust_doctrine_event_manager::{
+use php2rs_compatibility_tools::value::compare::loose_equals;
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value, php_array};
+use php2rs_doctrine_event_manager::{
     EventArgs, EventListener, EventManager, EventManagerInterface, ListenerError,
 };
-use php2rust_doctrine_mongodb_odm::document_manager::document_manager_of;
-use php2rust_doctrine_mongodb_odm::mapping::attributes::{
+use php2rs_doctrine_mongodb_odm::document_manager::document_manager_of;
+use php2rs_doctrine_mongodb_odm::mapping::attributes::{
     ClassAttributes, Document, Id, ReferenceOne,
 };
-use php2rust_doctrine_mongodb_odm::mapping::class_metadata;
-use php2rust_doctrine_mongodb_odm::mapping::class_metadata_factory::ClassMetadataFactory;
-use php2rust_doctrine_mongodb_odm::schema_manager::SchemaManager;
-use php2rust_doctrine_mongodb_odm::{
+use php2rs_doctrine_mongodb_odm::mapping::class_metadata;
+use php2rs_doctrine_mongodb_odm::mapping::class_metadata_factory::ClassMetadataFactory;
+use php2rs_doctrine_mongodb_odm::schema_manager::SchemaManager;
+use php2rs_doctrine_mongodb_odm::{
     Configuration, DocumentManager, ProxyFactory, UnitOfWork, event,
 };
-use php2rust_mongodb::Client;
-use php2rust_mongodb::ext_mongodb::bson::ObjectId;
+use php2rs_mongodb_mongodb::Client;
+use php2rs_mongodb_mongodb::php2rs_ext_mongodb::bson::ObjectId;
 
 use crate::class_metadata_test_util::get_field_mapping;
 use crate::documents::{self, CMS_PHONENUMBER, CMS_USER, FORUM_USER, USER};

@@ -29,9 +29,9 @@ use std::fmt::{self, Write as _};
 use std::mem;
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
-use php_value::{Key, Object, PhpArray, Thrown, Value, compare};
-use php2rust_doctrine_event_manager::EventArgs;
-use php2rust_doctrine_persistence::php_reflection::{self, ReflectionClass};
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value, compare};
+use php2rs_doctrine_event_manager::EventArgs;
+use php2rs_doctrine_persistence::php_reflection::{self, ReflectionClass};
 
 use crate::document_manager::DocumentManager;
 use crate::event::{

@@ -22,11 +22,11 @@
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
-use php_value::object::EnumCase;
-use php_value::{Key, Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_event_manager::EventArgs;
-use php2rust_doctrine_persistence::mapping::ClassMetadata as PersistenceClassMetadata;
-use php2rust_doctrine_persistence::php_reflection::{self, ReflectionClass};
+use php2rs_compatibility_tools::value::object::EnumCase;
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_event_manager::EventArgs;
+use php2rs_doctrine_persistence::mapping::ClassMetadata as PersistenceClassMetadata;
+use php2rs_doctrine_persistence::php_reflection::{self, ReflectionClass};
 
 use crate::id::IdGenerator;
 use crate::mapping::mapping_exception;

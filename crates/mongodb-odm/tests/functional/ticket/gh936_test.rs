@@ -3,10 +3,10 @@
 use std::any::Any;
 use std::sync::{Arc, Mutex, Once};
 
-use php_value::{Object, Value};
-use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
-use php2rust_doctrine_mongodb_odm::event::{self, LifecycleEventArgs};
-use php2rust_doctrine_mongodb_odm::mapping::attributes::Id;
+use php2rs_compatibility_tools::value::{Object, Value};
+use php2rs_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
+use php2rs_doctrine_mongodb_odm::event::{self, LifecycleEventArgs};
+use php2rs_doctrine_mongodb_odm::mapping::attributes::Id;
 
 use crate::documents::{document, property, reference};
 use crate::require_server;

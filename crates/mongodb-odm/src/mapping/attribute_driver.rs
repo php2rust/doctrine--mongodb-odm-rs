@@ -16,12 +16,12 @@
 use std::fmt;
 use std::sync::Arc;
 
-use php_value::{Key, PhpArray, Thrown, Value};
-use php2rust_doctrine_persistence::mapping::ClassMetadata as PersistenceClassMetadata;
-use php2rust_doctrine_persistence::mapping::driver::{
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
+use php2rs_doctrine_persistence::mapping::ClassMetadata as PersistenceClassMetadata;
+use php2rs_doctrine_persistence::mapping::driver::{
     ClassLocator, ColocatedMappingDriver, MappingDriver,
 };
-use php2rust_doctrine_persistence::php_reflection::{self, ClassInfo, ReflectionProperty};
+use php2rs_doctrine_persistence::php_reflection::{self, ClassInfo, ReflectionProperty};
 
 use crate::mapping::attributes::{self, Index, MappingAttribute};
 use crate::mapping::class_metadata::{

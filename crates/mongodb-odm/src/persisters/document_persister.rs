@@ -16,12 +16,12 @@
 
 use std::sync::Arc;
 
-use php_value::object::EnumCase;
-use php_value::{Key, Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
-use php2rust_mongodb::Collection;
-use php2rust_mongodb::ext_mongodb::bson::ObjectId;
-use php2rust_mongodb::ext_mongodb::driver::WriteConcern;
+use php2rs_compatibility_tools::value::object::EnumCase;
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_persistence::mapping::AbstractClassMetadataFactory;
+use php2rs_mongodb_mongodb::Collection;
+use php2rs_mongodb_mongodb::php2rs_ext_mongodb::bson::ObjectId;
+use php2rs_mongodb_mongodb::php2rs_ext_mongodb::driver::WriteConcern;
 
 use crate::document_manager::DocumentManager;
 use crate::mapping::class_metadata::{self, ClassMetadata, MANY};

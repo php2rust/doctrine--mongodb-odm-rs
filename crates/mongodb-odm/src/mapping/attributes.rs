@@ -7,7 +7,7 @@
 //! php2rust/doctrine--orm-rs does for the ORM's attributes:
 //!
 //! ```
-//! use php2rust_doctrine_mongodb_odm::mapping::attributes::{
+//! use php2rs_doctrine_mongodb_odm::mapping::attributes::{
 //!     self, ClassAttributes, Document, Field, Id,
 //! };
 //!
@@ -35,7 +35,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, RwLock};
 
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 
 use crate::poison::IgnorePoison;
 

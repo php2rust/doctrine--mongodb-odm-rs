@@ -17,8 +17,8 @@
 use std::fmt;
 use std::sync::{Arc, Mutex, Weak};
 
-use php_value::{Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_persistence::{ObjectRepository, php_reflection};
+use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_persistence::{ObjectRepository, php_reflection};
 
 use crate::document_manager::DocumentManager;
 use crate::mapping::class_metadata::ClassMetadata;

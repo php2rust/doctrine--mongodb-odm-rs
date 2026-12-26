@@ -3,11 +3,11 @@
 //!
 //! Upstream: none
 
-use php_value::compare::loose_equals;
-use php_value::datetime::{DateTimeImmutable, TimeZone, date_default_timezone_get};
-use php_value::{Value, date_create};
-use php2rust_doctrine_mongodb_odm::types;
-use php2rust_mongodb::ext_mongodb::bson::UtcDateTime;
+use php2rs_compatibility_tools::value::compare::loose_equals;
+use php2rs_compatibility_tools::value::datetime::{DateTimeImmutable, TimeZone, date_default_timezone_get};
+use php2rs_compatibility_tools::value::{Value, date_create};
+use php2rs_doctrine_mongodb_odm::types;
+use php2rs_mongodb_mongodb::php2rs_ext_mongodb::bson::UtcDateTime;
 
 /// `strtotime($text)`; `yesterday` is midnight of the day before, in the
 /// default time zone (php-value's parser does not read relative dates).

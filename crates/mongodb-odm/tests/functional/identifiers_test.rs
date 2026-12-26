@@ -1,6 +1,6 @@
 //! Upstream: doctrine/mongodb-odm tests/Tests/Functional/IdentifiersTest.php
 
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 
 use crate::documents::{EVENT, USER, new_user, test_case};
 use crate::require_server;

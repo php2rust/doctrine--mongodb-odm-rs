@@ -9,8 +9,8 @@
 
 use std::sync::Once;
 
-use php_value::{Thrown, Value, json};
-use php2rust_doctrine_persistence::php_reflection::{self, ClassInfo};
+use php2rs_compatibility_tools::value::{Thrown, Value, json};
+use php2rs_doctrine_persistence::php_reflection::{self, ClassInfo};
 
 /// `Doctrine\ODM\MongoDB\MongoDBException`.
 pub const MONGODB_EXCEPTION: &str = "Doctrine\\ODM\\MongoDB\\MongoDBException";

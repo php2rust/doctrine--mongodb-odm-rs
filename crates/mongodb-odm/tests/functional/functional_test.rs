@@ -1,6 +1,6 @@
 //! Upstream: doctrine/mongodb-odm tests/Tests/Functional/FunctionalTest.php
 
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 
 use crate::documents::{AGENT, GUEST_SERVER, SERVER, test_case};
 use crate::require_server;

@@ -1,6 +1,6 @@
 //! Upstream: doctrine/mongodb-odm tests/Tests/Functional/InheritanceTest.php
 
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 
 use crate::documents::{
     DEVELOPER, OTHER_SUB_PROJECT, PROJECT, SUB_PROJECT, new_developer, new_project, test_case,

@@ -2,8 +2,8 @@
 
 use std::sync::{Arc, Once};
 
-use php2rust_doctrine_mongodb_odm::DocumentManager;
-use php2rust_doctrine_mongodb_odm::mapping::attributes::{ClassAttributes, Document, Id};
+use php2rs_doctrine_mongodb_odm::DocumentManager;
+use php2rs_doctrine_mongodb_odm::mapping::attributes::{ClassAttributes, Document, Id};
 
 use crate::support::{create_test_document_manager, declare};
 

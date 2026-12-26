@@ -9,19 +9,19 @@ use std::any::Any;
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, Once};
 
-use php_value::{Key, Object, PhpArray, Thrown, Value, json, php_array};
-use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
-use php2rust_doctrine_mongodb_odm::event::{
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value, json, php_array};
+use php2rs_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
+use php2rs_doctrine_mongodb_odm::event::{
     DocumentNotFoundEventArgs, LifecycleEventArgs, PreLoadEventArgs, PreUpdateEventArgs,
 };
-use php2rust_doctrine_mongodb_odm::mapping::attributes::{
+use php2rs_doctrine_mongodb_odm::mapping::attributes::{
     ClassAttributes, Document, Field, Id, ReferenceMany, ReferenceOne, register_attributes,
 };
-use php2rust_doctrine_mongodb_odm::mapping::class_metadata::ClassMetadata;
-use php2rust_doctrine_mongodb_odm::object::DocumentObject;
-use php2rust_doctrine_mongodb_odm::{DocumentManager, UnitOfWork};
-use php2rust_doctrine_persistence::mapping::ClassMetadata as _;
-use php2rust_doctrine_persistence::php_reflection::{ClassInfo, PropertyInfo, ReflectionProperty};
+use php2rs_doctrine_mongodb_odm::mapping::class_metadata::ClassMetadata;
+use php2rs_doctrine_mongodb_odm::object::DocumentObject;
+use php2rs_doctrine_mongodb_odm::{DocumentManager, UnitOfWork};
+use php2rs_doctrine_persistence::mapping::ClassMetadata as _;
+use php2rs_doctrine_persistence::php_reflection::{ClassInfo, PropertyInfo, ReflectionProperty};
 
 use crate::require_server;
 use crate::support::{TestCase, at, declare_class_info, get, new_object, object};

@@ -2,12 +2,12 @@
 
 use std::sync::Once;
 
-use php_value::compare::loose_equals;
-use php_value::{Object, PhpArray, Value, php_array};
-use php2rust_doctrine_mongodb_odm::mapping::attributes::{
+use php2rs_compatibility_tools::value::compare::loose_equals;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value, php_array};
+use php2rs_doctrine_mongodb_odm::mapping::attributes::{
     ClassAttributes, Document, EmbedMany, EmbedOne, EmbeddedDocument, Field, Id, ReferenceOne,
 };
-use php2rust_mongodb::ext_mongodb::bson::ObjectId;
+use php2rs_mongodb_mongodb::php2rs_ext_mongodb::bson::ObjectId;
 
 use crate::require_server;
 use crate::support::{TestCase, declare, get, new_object, new_object_id, set};

@@ -1,8 +1,8 @@
 //! Upstream: doctrine/mongodb-odm tests/Tests/DocumentRepositoryTest.php
 
-use php_value::compare::loose_equals;
-use php_value::{Object, PhpArray, Value, php_array};
-use php2rust_mongodb::ext_mongodb::bson::ObjectId;
+use php2rs_compatibility_tools::value::compare::loose_equals;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value, php_array};
+use php2rs_mongodb_mongodb::php2rs_ext_mongodb::bson::ObjectId;
 
 use crate::documents::{
     ACCOUNT, ADDRESS, DEVELOPER, GROUP, PHONENUMBER, SUB_PROJECT, USER, new_developer, new_group,

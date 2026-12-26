@@ -3,18 +3,18 @@
 use std::any::Any;
 use std::sync::{Arc, Once};
 
-use php_value::compare::loose_equals;
-use php_value::{Key, Object, PhpArray, Thrown, Value, php_array};
-use php2rust_doctrine_event_manager::{EventArgs, EventListener, EventSubscriber, ListenerError};
-use php2rust_doctrine_mongodb_odm::event::{self, ManagerEventArgs};
-use php2rust_doctrine_mongodb_odm::mapping::attributes::{
+use php2rs_compatibility_tools::value::compare::loose_equals;
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value, php_array};
+use php2rs_doctrine_event_manager::{EventArgs, EventListener, EventSubscriber, ListenerError};
+use php2rs_doctrine_mongodb_odm::event::{self, ManagerEventArgs};
+use php2rs_doctrine_mongodb_odm::mapping::attributes::{
     ClassAttributes, Document, EmbedOne, EmbeddedDocument, Field, Id, MappedSuperclass,
     MappingAttribute, register_attributes,
 };
-use php2rust_doctrine_mongodb_odm::object::{register_method, void_method};
-use php2rust_doctrine_mongodb_odm::unit_of_work::{STATE_MANAGED, STATE_NEW, STATE_REMOVED};
-use php2rust_doctrine_persistence::php_reflection::{ClassInfo, PropertyInfo};
-use php2rust_mongodb::ext_mongodb::bson::ObjectId;
+use php2rs_doctrine_mongodb_odm::object::{register_method, void_method};
+use php2rs_doctrine_mongodb_odm::unit_of_work::{STATE_MANAGED, STATE_NEW, STATE_REMOVED};
+use php2rs_doctrine_persistence::php_reflection::{ClassInfo, PropertyInfo};
+use php2rs_mongodb_mongodb::php2rs_ext_mongodb::bson::ObjectId;
 
 use crate::array_collection::array_collection;
 use crate::class_metadata_test_util::get_field_mapping;

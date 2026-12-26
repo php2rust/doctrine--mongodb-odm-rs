@@ -1,7 +1,7 @@
 //! Upstream: doctrine/mongodb-odm tests/Tests/Functional/RemoveTest.php
 
-use php_value::{Object, PhpArray, Value, php_array};
-use php2rust_doctrine_mongodb_odm::mapping::attributes::{
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value, php_array};
+use php2rs_doctrine_mongodb_odm::mapping::attributes::{
     ClassAttributes, Document, Field, Id, ReferenceMany,
 };
 

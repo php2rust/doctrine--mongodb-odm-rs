@@ -1,6 +1,6 @@
 //! Upstream: doctrine/mongodb-odm tests/Tests/Tools/Console/Command/Schema/CreateCommandTest.php tests/Tests/Tools/Console/Command/AbstractCommandTestCase.php
 
-use php2rust_doctrine_mongodb_odm::tools::console::command::schema::CreateCommand;
+use php2rs_doctrine_mongodb_odm::tools::console::command::schema::CreateCommand;
 use symfony_console::tester::command_tester::CommandTester;
 
 use super::{execute, lines};

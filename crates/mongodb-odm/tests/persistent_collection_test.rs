@@ -4,9 +4,9 @@
 //! pending; the tests without the `test` prefix check the same methods on
 //! real elements.
 
-use php_value::object::StdClass;
-use php_value::{Key, Object, PhpArray, Value};
-use php2rust_doctrine_mongodb_odm::PersistentCollection;
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Value};
+use php2rs_doctrine_mongodb_odm::PersistentCollection;
 
 use crate::support::assert_same;
 

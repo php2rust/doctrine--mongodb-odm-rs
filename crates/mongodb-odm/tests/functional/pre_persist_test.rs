@@ -2,12 +2,12 @@
 
 use std::sync::Once;
 
-use php_value::Value;
-use php2rust_doctrine_mongodb_odm::event;
-use php2rust_doctrine_mongodb_odm::mapping::attributes::{
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_mongodb_odm::event;
+use php2rs_doctrine_mongodb_odm::mapping::attributes::{
     ClassAttributes, Document, Field, Id, MappingAttribute,
 };
-use php2rust_doctrine_mongodb_odm::object::{register_method, void_method};
+use php2rs_doctrine_mongodb_odm::object::{register_method, void_method};
 
 use crate::require_server;
 use crate::support::{TestCase, declare, get, new_object, set};
@@ -16,7 +16,7 @@ const PRE_PERSIST_TEST_DOCUMENT: &str =
     "Doctrine\\ODM\\MongoDB\\Tests\\Functional\\PrePersistTestDocument";
 
 /// `$this->$property++`.
-fn increment(this: &php_value::Object, property: &str) {
+fn increment(this: &php2rs_compatibility_tools::value::Object, property: &str) {
     let next = match get(this, property) {
         Value::Int(n) => n + 1,
         _ => 1,

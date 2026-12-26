@@ -6,8 +6,8 @@
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use php_value::{Key, PhpArray, PhpObject, Thrown, Value};
-use php2rust_doctrine_collections::ArrayCollection;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, Thrown, Value};
+use php2rs_doctrine_collections::ArrayCollection;
 
 const CLASS: &str = "Doctrine\\Common\\Collections\\ArrayCollection";
 

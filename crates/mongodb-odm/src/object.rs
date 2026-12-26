@@ -30,11 +30,11 @@
 use std::fmt;
 use std::sync::{Arc, Mutex, RwLock, Weak};
 
-use php_value::lazy_properties::LazyProperties;
-use php_value::{Object, PhpArray, PhpObject, Thrown, Value};
-use php2rust_doctrine_collections::reflection::RawProperties;
-use php2rust_doctrine_event_manager::EventArgs;
-use php2rust_doctrine_persistence::php_reflection::{
+use php2rs_compatibility_tools::value::lazy_properties::LazyProperties;
+use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject, Thrown, Value};
+use php2rs_doctrine_collections::reflection::RawProperties;
+use php2rs_doctrine_event_manager::EventArgs;
+use php2rs_doctrine_persistence::php_reflection::{
     self, ClassInfo, ReflectionObject, ReflectionProperty, register_reflection_object,
 };
 
@@ -153,7 +153,7 @@ impl DocumentObject {
         object.downcast_ref()
     }
 
-    /// As a `php_value::Object`.
+    /// As a `php2rs_compatibility_tools::value::Object`.
     pub fn object(class: &str) -> Option<Object> {
         Self::instantiate(class).map(|object| object as Object)
     }

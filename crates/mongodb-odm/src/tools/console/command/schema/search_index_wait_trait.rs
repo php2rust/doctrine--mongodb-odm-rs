@@ -5,7 +5,7 @@
 //!
 //! Upstream: doctrine/mongodb-odm src/Tools/Console/Command/Schema/SearchIndexWaitTrait.php
 
-use php_value::{Value, dateparse, numeric, ops};
+use php2rs_compatibility_tools::value::{Value, dateparse, numeric, ops};
 use symfony_console::exception::{ConsoleError, Result};
 use symfony_console::input::input::Input;
 

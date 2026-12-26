@@ -8,15 +8,15 @@
 
 use std::sync::Once;
 
-use php_value::datetime::{DateTime, DateTimeImmutable, date_default_timezone_get};
-use php_value::{Object, PhpArray, Value, php_array};
-use php2rust_doctrine_mongodb_odm::mapping::attributes::{
+use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable, date_default_timezone_get};
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value, php_array};
+use php2rs_doctrine_mongodb_odm::mapping::attributes::{
     ClassAttributes, Document, EmbedMany, EmbedOne, EmbeddedDocument, Field, Id, Index,
     MappedSuperclass, MappingAttribute, ReferenceMany, ReferenceOne, register_attributes,
 };
-use php2rust_doctrine_mongodb_odm::object::{register_method, void_method};
-use php2rust_doctrine_mongodb_odm::{DocumentRepository, event};
-use php2rust_doctrine_persistence::php_reflection::{ClassInfo, PropertyInfo};
+use php2rs_doctrine_mongodb_odm::object::{register_method, void_method};
+use php2rs_doctrine_mongodb_odm::{DocumentRepository, event};
+use php2rs_doctrine_persistence::php_reflection::{ClassInfo, PropertyInfo};
 
 use crate::array_collection::array_collection;
 use crate::support::{TestCase, append, declare_class_info, new_object, set};

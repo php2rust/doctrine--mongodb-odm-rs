@@ -15,9 +15,9 @@
 use std::fmt;
 use std::sync::{Arc, RwLock, Weak};
 
-use php_value::{Thrown, Value, numeric};
-use php2rust_doctrine_persistence::mapping::driver::MappingDriver;
-use php2rust_doctrine_persistence::mapping::{
+use php2rs_compatibility_tools::value::{Thrown, Value, numeric};
+use php2rs_doctrine_persistence::mapping::driver::MappingDriver;
+use php2rs_doctrine_persistence::mapping::{
     AbstractClassMetadataFactory, ClassMetadataFactoryState, ReflectionService,
 };
 

@@ -7,12 +7,12 @@
 use std::collections::BTreeSet;
 use std::sync::Once;
 
-use php_value::{Key, PhpArray, Value, php_array};
-use php2rust_doctrine_mongodb_odm::mapping::attributes::{
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value, php_array};
+use php2rs_doctrine_mongodb_odm::mapping::attributes::{
     ClassAttributes, Document, Field, Id, Index,
 };
-use php2rust_doctrine_mongodb_odm::schema_manager::SchemaManager;
-use php2rust_mongodb::model::IndexInfo;
+use php2rs_doctrine_mongodb_odm::schema_manager::SchemaManager;
+use php2rs_mongodb_mongodb::model::IndexInfo;
 
 use crate::documents::{
     self, CMS_ARTICLE, CMS_COMMENT, COMMENT, GROUP, PROJECT, SIMPLE_REFERENCE_USER, SUB_PROJECT,

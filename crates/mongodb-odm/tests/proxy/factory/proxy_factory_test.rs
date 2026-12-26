@@ -6,12 +6,12 @@
 
 use std::sync::Once;
 
-use php_value::Value;
-use php2rust_doctrine_mongodb_odm::mapping::attributes::{
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_mongodb_odm::mapping::attributes::{
     ClassAttributes, Document, Field, Id, register_attributes,
 };
-use php2rust_doctrine_mongodb_odm::object::DocumentObject;
-use php2rust_doctrine_persistence::php_reflection::{ClassInfo, PropertyInfo};
+use php2rs_doctrine_mongodb_odm::object::DocumentObject;
+use php2rs_doctrine_persistence::php_reflection::{ClassInfo, PropertyInfo};
 
 use crate::documents::{DOCUMENT_WITH_UNMAPPED_PROPERTIES, test_case};
 use crate::support::{TestCase, declare_class_info, get, is_lazy_object, is_uninitialized};

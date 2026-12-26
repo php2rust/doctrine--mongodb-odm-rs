@@ -5,13 +5,13 @@
 //! `decimal128` and `uuid` cases, types that are not ported. The tests
 //! without the `test` prefix here run the other cases.
 
-use php_value::compare::loose_equals;
-use php_value::datetime::{DateTime, DateTimeImmutable, date_default_timezone_get};
-use php_value::object::StdClass;
-use php_value::{PhpArray, Value, php_array};
-use php2rust_doctrine_mongodb_odm::types;
-use php2rust_doctrine_persistence::php_reflection::ClassInfo;
-use php2rust_mongodb::ext_mongodb::bson::{
+use php2rs_compatibility_tools::value::compare::loose_equals;
+use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable, date_default_timezone_get};
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_doctrine_mongodb_odm::types;
+use php2rs_doctrine_persistence::php_reflection::ClassInfo;
+use php2rs_mongodb_mongodb::php2rs_ext_mongodb::bson::{
     Binary, Int64, MaxKey, MinKey, ObjectId, Timestamp, UtcDateTime,
 };
 

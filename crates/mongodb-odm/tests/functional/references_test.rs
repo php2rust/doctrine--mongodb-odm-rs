@@ -8,16 +8,16 @@ use std::any::Any;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Once};
 
-use php_value::compare::loose_equals;
-use php_value::{Object, PhpArray, Value, php_array};
-use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
-use php2rust_doctrine_mongodb_odm::PersistentCollection;
-use php2rust_doctrine_mongodb_odm::event::{self, DocumentNotFoundEventArgs};
-use php2rust_doctrine_mongodb_odm::mapping::attributes::{
+use php2rs_compatibility_tools::value::compare::loose_equals;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value, php_array};
+use php2rs_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
+use php2rs_doctrine_mongodb_odm::PersistentCollection;
+use php2rs_doctrine_mongodb_odm::event::{self, DocumentNotFoundEventArgs};
+use php2rs_doctrine_mongodb_odm::mapping::attributes::{
     ClassAttributes, Document, Field, Id, ReferenceOne, register_attributes,
 };
-use php2rust_doctrine_persistence::php_reflection::{ClassInfo, PropertyInfo};
-use php2rust_mongodb::ext_mongodb::bson::{Binary, ObjectId};
+use php2rs_doctrine_persistence::php_reflection::{ClassInfo, PropertyInfo};
+use php2rs_mongodb_mongodb::php2rs_ext_mongodb::bson::{Binary, ObjectId};
 
 use crate::documents::{
     self, ACCOUNT, ADDRESS, DOCUMENT_WITH_UNMAPPED_PROPERTIES, GROUP, PROFILE, USER, new_group,

@@ -2,8 +2,8 @@
 
 use std::sync::Once;
 
-use php_value::{PhpArray, Value, php_array};
-use php2rust_doctrine_mongodb_odm::mapping::attributes::{ClassAttributes, Document, Field, Id};
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_doctrine_mongodb_odm::mapping::attributes::{ClassAttributes, Document, Field, Id};
 
 use crate::require_server;
 use crate::support::{TestCase, at, declare, get, new_object, set};
@@ -28,7 +28,7 @@ fn setup(test: &str) -> TestCase {
     TestCase::new(test, &[CUSTOM_FIELD_NAME])
 }
 
-fn persist_test(t: &TestCase) -> php_value::Object {
+fn persist_test(t: &TestCase) -> php2rs_compatibility_tools::value::Object {
     let test = new_object(CUSTOM_FIELD_NAME);
     set(&test, "username", "test");
     t.dm.persist(&test).unwrap();

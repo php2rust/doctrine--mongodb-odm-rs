@@ -1,21 +1,28 @@
 [package]
-name = "php2rust-doctrine-mongodb-odm"
-version = "0.1.0"
+name = "php2rs-doctrine-mongodb-odm"
+# This crate's own version, then the version of doctrine/mongodb-odm it ports.
+version = "0.1.0+2.17.5"
 edition = "2024"
 license = "MIT"
+# Not published before the owner's decision.
 publish = false
 autotests = false
-description = "Port of doctrine/mongodb-odm: DocumentManager, UnitOfWork, class metadata and attribute mapping, repositories and SchemaManager"
+description = "Port of doctrine/mongodb-odm to Rust, with the behaviour of the PHP package"
+repository = "https://github.com/php2rust/doctrine--mongodb-odm-rs"
+homepage = "https://www.php2rust.io/"
+readme = "README.md"
+keywords = ["php", "php2rust", "doctrine", "mongodb", "odm"]
+include = ["/src", "/README.md", "/LICENSE*", "/NOTICE*"]
 
 [dependencies]
-php-value = { workspace = true }
+php2rs-compatibility-tools = { workspace = true, features = ["value"] }
 # mongodb/mongodb (which re-exports ext-mongodb), from php2rust/mongodb--mongo-php-library-rs.
-php2rust-mongodb = { git = "https://github.com/php2rust/mongodb--mongo-php-library-rs", branch = "main" }
-php2rust-doctrine-persistence = { git = "https://github.com/php2rust/doctrine--persistence-rs", branch = "main" }
-php2rust-doctrine-collections = { git = "https://github.com/php2rust/doctrine--collections-rs", branch = "main" }
-php2rust-doctrine-event-manager = { git = "https://github.com/php2rust/doctrine--event-manager-rs", branch = "main" }
+php2rs-mongodb-mongodb = { version = "0.1.0", git = "https://github.com/php2rust/mongodb--mongo-php-library-rs", branch = "main" }
+php2rs-doctrine-persistence = { version = "0.1.0", git = "https://github.com/php2rust/doctrine--persistence-rs", branch = "main" }
+php2rs-doctrine-collections = { version = "0.1.0", git = "https://github.com/php2rust/doctrine--collections-rs", branch = "main" }
+php2rs-doctrine-event-manager = { version = "0.1.0", git = "https://github.com/php2rust/doctrine--event-manager-rs", branch = "main" }
 # The schema commands.
-symfony-console = { package = "php2rust-symfony-console", git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
+symfony-console = { package = "php2rs-rustfony-console", version = "0.1.0", git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
 
 [[test]]
 name = "main"

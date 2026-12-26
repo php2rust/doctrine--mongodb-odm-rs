@@ -2,8 +2,8 @@
 
 use std::sync::Once;
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_mongodb_odm::mapping::attributes::{
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_mongodb_odm::mapping::attributes::{
     ClassAttributes, Document, EmbedMany, EmbedOne, EmbeddedDocument, Id,
 };
 
@@ -68,7 +68,7 @@ fn setup(test: &str) -> TestCase {
 }
 
 /// `new $class()`, with `$embedMany = []`.
-fn new_user(class: &str) -> php_value::Object {
+fn new_user(class: &str) -> php2rs_compatibility_tools::value::Object {
     let user = new_object(class);
     set(&user, "embedMany", PhpArray::new());
     user

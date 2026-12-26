@@ -5,16 +5,16 @@
 
 use std::sync::Once;
 
-use php_value::compare::loose_equals;
-use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
-use php_value::object::EnumCase;
-use php_value::{Object, PhpArray, PhpString, Value, php_array};
-use php2rust_doctrine_mongodb_odm::mapping::attributes::{
+use php2rs_compatibility_tools::value::compare::loose_equals;
+use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable, TimeZone};
+use php2rs_compatibility_tools::value::object::EnumCase;
+use php2rs_compatibility_tools::value::{Object, PhpArray, PhpString, Value, php_array};
+use php2rs_doctrine_mongodb_odm::mapping::attributes::{
     ClassAttributes, Document, EmbedMany, EmbedOne, EmbeddedDocument, Field, Id, MappedSuperclass,
     ReferenceOne, register_attributes,
 };
-use php2rust_doctrine_mongodb_odm::types;
-use php2rust_doctrine_persistence::php_reflection::{ClassInfo, PropertyInfo, class_info};
+use php2rs_doctrine_mongodb_odm::types;
+use php2rs_doctrine_persistence::php_reflection::{ClassInfo, PropertyInfo, class_info};
 
 use crate::array_collection::array_collection;
 use crate::require_server;

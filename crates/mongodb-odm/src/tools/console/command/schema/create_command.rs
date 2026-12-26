@@ -6,7 +6,7 @@
 //!
 //! Upstream: doctrine/mongodb-odm src/Tools/Console/Command/Schema/CreateCommand.php
 
-use php_value::{Thrown, Value};
+use php2rs_compatibility_tools::value::{Thrown, Value};
 use symfony_console::command::command::{Command, CommandHandler};
 use symfony_console::exception::{ConsoleError, Result};
 use symfony_console::input::SuggestedValues;

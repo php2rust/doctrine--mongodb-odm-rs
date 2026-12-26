@@ -12,8 +12,8 @@
 
 use std::sync::Arc;
 
-use php_value::object::StdClass;
-use php_value::{Key, Object, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
 
 use crate::document_manager::DocumentManager;
 use crate::mapping::class_metadata::{

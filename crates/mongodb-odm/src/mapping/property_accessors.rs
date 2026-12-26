@@ -16,9 +16,9 @@
 
 use std::sync::Arc;
 
-use php_value::{PhpObject, Thrown, Value, compare};
-use php2rust_doctrine_persistence::php_reflection::{self, PropertyAccessor, ReflectionProperty};
-use php2rust_doctrine_persistence::reflection::EnumReflectionProperty;
+use php2rs_compatibility_tools::value::{PhpObject, Thrown, Value, compare};
+use php2rs_doctrine_persistence::php_reflection::{self, PropertyAccessor, ReflectionProperty};
+use php2rs_doctrine_persistence::reflection::EnumReflectionProperty;
 
 use crate::mongodb_exception;
 use crate::object::DocumentObject;

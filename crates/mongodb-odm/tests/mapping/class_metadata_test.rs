@@ -1,8 +1,8 @@
 //! Upstream: doctrine/mongodb-odm tests/Tests/Mapping/ClassMetadataTest.php
 
-use php_value::object::StdClass;
-use php_value::{Object, PhpArray, Value};
-use php2rust_doctrine_mongodb_odm::event;
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value};
+use php2rs_doctrine_mongodb_odm::event;
 
 use crate::documents::{ALBUM, SONG, SPECIAL_USER, USER, new_album, new_user, test_case};
 use crate::require_server;

@@ -1,8 +1,8 @@
 //! Upstream: doctrine/mongodb-odm tests/Tests/ClassMetadataTestUtil.php
 
-use php_value::{PhpArray, php_array};
-use php2rust_doctrine_mongodb_odm::mapping::class_metadata;
-use php2rust_doctrine_mongodb_odm::types;
+use php2rs_compatibility_tools::value::{PhpArray, php_array};
+use php2rs_doctrine_mongodb_odm::mapping::class_metadata;
+use php2rs_doctrine_mongodb_odm::types;
 
 /// `ClassMetadataTestUtil::getFieldMapping($mapping)`.
 pub fn get_field_mapping(mapping: PhpArray) -> PhpArray {

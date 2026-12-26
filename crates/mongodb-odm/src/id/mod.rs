@@ -7,8 +7,8 @@
 
 use std::fmt;
 
-use php_value::{Object, PhpArray, Thrown, Value, object, php_array};
-use php2rust_mongodb::ext_mongodb::bson::ObjectId;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value, object, php_array};
+use php2rs_mongodb_mongodb::php2rs_ext_mongodb::bson::ObjectId;
 
 use crate::document_manager::DocumentManager;
 use crate::util;

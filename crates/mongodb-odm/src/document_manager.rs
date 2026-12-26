@@ -20,14 +20,14 @@ use std::fmt;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 
-use php_value::{Key, Object, PhpArray, Thrown, Value, php_array};
-use php2rust_doctrine_event_manager::{EventManager, EventManagerInterface};
-use php2rust_doctrine_persistence::mapping::{
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value, php_array};
+use php2rs_doctrine_event_manager::{EventManager, EventManagerInterface};
+use php2rs_doctrine_persistence::mapping::{
     AbstractClassMetadataFactory, ClassMetadata as PersistenceClassMetadata,
     ClassMetadataFactory as PersistenceClassMetadataFactory,
 };
-use php2rust_doctrine_persistence::{ObjectManager, ObjectRepository};
-use php2rust_mongodb::{Client, Collection, Database};
+use php2rs_doctrine_persistence::{ObjectManager, ObjectRepository};
+use php2rs_mongodb_mongodb::{Client, Collection, Database};
 
 use crate::configuration::Configuration;
 use crate::mapping::class_metadata::{

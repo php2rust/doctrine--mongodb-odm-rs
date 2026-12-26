@@ -2,13 +2,13 @@
 
 use std::sync::Once;
 
-use php_value::{Object, PhpArray, Value};
-use php2rust_doctrine_mongodb_odm::event;
-use php2rust_doctrine_mongodb_odm::mapping::attributes::{
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value};
+use php2rs_doctrine_mongodb_odm::event;
+use php2rs_doctrine_mongodb_odm::mapping::attributes::{
     ClassAttributes, Document, Id, MappedSuperclass, MappingAttribute, register_attributes,
 };
-use php2rust_doctrine_mongodb_odm::object::{register_method, void_method};
-use php2rust_doctrine_persistence::php_reflection::{ClassInfo, PropertyInfo};
+use php2rs_doctrine_mongodb_odm::object::{register_method, void_method};
+use php2rs_doctrine_persistence::php_reflection::{ClassInfo, PropertyInfo};
 
 use crate::require_server;
 use crate::support::{TestCase, declare, declare_class_info, get, new_object, set};

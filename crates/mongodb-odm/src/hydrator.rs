@@ -17,8 +17,8 @@
 
 use std::sync::Arc;
 
-use php_value::datetime::DateTime;
-use php_value::{Key, Object, PhpArray, Thrown, Value, php_array};
+use php2rs_compatibility_tools::value::datetime::DateTime;
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value, php_array};
 
 use crate::document_manager::DocumentManager;
 use crate::event::{self, LifecycleEventArgs, PreLoadEventArgs};

@@ -2,12 +2,12 @@
 
 use std::sync::Once;
 
-use php_value::compare::loose_equals;
-use php_value::{Object, Value};
-use php2rust_doctrine_mongodb_odm::mapping::property_accessors::{
+use php2rs_compatibility_tools::value::compare::loose_equals;
+use php2rs_compatibility_tools::value::{Object, Value};
+use php2rs_doctrine_mongodb_odm::mapping::property_accessors::{
     ReadonlyAccessor, create_property_accessor,
 };
-use php2rust_doctrine_persistence::php_reflection::{ClassInfo, PropertyInfo};
+use php2rs_doctrine_persistence::php_reflection::{ClassInfo, PropertyInfo};
 
 use crate::support::{assert_instance_of, declare_class_info, get, new_object, set};
 

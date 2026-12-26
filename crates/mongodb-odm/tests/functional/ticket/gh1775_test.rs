@@ -2,9 +2,9 @@
 
 use std::sync::{Arc, Once};
 
-use php_value::{Object, PhpArray, Value};
-use php2rust_doctrine_mongodb_odm::mapping::attributes::{Document, Field, Id, MappedSuperclass};
-use php2rust_doctrine_persistence::php_reflection::ClassInfo;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value};
+use php2rs_doctrine_mongodb_odm::mapping::attributes::{Document, Field, Id, MappedSuperclass};
+use php2rs_doctrine_persistence::php_reflection::ClassInfo;
 
 use crate::array_collection::array_collection;
 use crate::documents::{declare, document, property, references, with_default};

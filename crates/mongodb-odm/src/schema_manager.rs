@@ -15,10 +15,10 @@
 use std::collections::HashSet;
 use std::sync::{Arc, Weak};
 
-use php_value::object::StdClass;
-use php_value::{Key, PhpArray, Thrown, Value, compare, php_array};
-use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
-use php2rust_mongodb::model::IndexInfo;
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value, compare, php_array};
+use php2rs_doctrine_persistence::mapping::AbstractClassMetadataFactory;
+use php2rs_mongodb_mongodb::model::IndexInfo;
 
 use crate::document_manager::{DocumentManager, client_type_map};
 use crate::mapping::class_metadata::{ClassMetadata, INHERITANCE_TYPE_SINGLE_COLLECTION};

@@ -2,12 +2,12 @@
 
 use std::sync::Arc;
 
-use php_value::compare::loose_equals;
-use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
-use php_value::object::StdClass;
-use php_value::{PhpArray, Value, date_create};
-use php2rust_doctrine_mongodb_odm::types::{self, DateImmutableType};
-use php2rust_mongodb::ext_mongodb::bson::UtcDateTime;
+use php2rs_compatibility_tools::value::compare::loose_equals;
+use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable, TimeZone};
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{PhpArray, Value, date_create};
+use php2rs_doctrine_mongodb_odm::types::{self, DateImmutableType};
+use php2rs_mongodb_mongodb::php2rs_ext_mongodb::bson::UtcDateTime;
 
 use crate::types::dates::{
     assert_utc, create_from_format, format_u, provide_database_to_php_values, strtotime,
