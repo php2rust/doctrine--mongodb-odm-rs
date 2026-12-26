@@ -132,6 +132,24 @@ pub fn uses_set(strategy: &str) -> bool {
     )
 }
 
+/// `Mapping\Attribute\TimeSeries`: the options of a time series
+/// collection.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TimeSeries {
+    /// `$timeField`.
+    pub time_field: String,
+    /// `$metaField`.
+    pub meta_field: Option<String>,
+    /// `$granularity`: the value of `TimeSeries\Granularity`.
+    pub granularity: Option<String>,
+    /// `$expireAfterSeconds`.
+    pub expire_after_seconds: Option<i64>,
+    /// `$bucketMaxSpanSeconds`.
+    pub bucket_max_span_seconds: Option<i64>,
+    /// `$bucketRoundingSeconds`.
+    pub bucket_rounding_seconds: Option<i64>,
+}
+
 /// The state of a class's metadata: upstream's public properties.
 #[derive(Debug, Clone)]
 #[expect(
@@ -217,6 +235,12 @@ pub struct ClassMetadataInfo {
     pub is_lockable: bool,
     /// `$lockField`.
     pub lock_field: Option<String>,
+    /// `$bucketName`: of a `GridFS` file.
+    pub bucket_name: Option<String>,
+    /// `$chunkSizeBytes`: of a `GridFS` file.
+    pub chunk_size_bytes: Option<i64>,
+    /// `$timeSeriesOptions`.
+    pub time_series_options: Option<TimeSeries>,
     /// `$propertyAccessors`.
     pub property_accessors: HashMap<String, Accessor>,
 }
@@ -296,6 +320,9 @@ impl ClassMetadataInfo {
             version_field: None,
             is_lockable: false,
             lock_field: None,
+            bucket_name: None,
+            chunk_size_bytes: None,
+            time_series_options: None,
             property_accessors: HashMap::new(),
         })
     }
@@ -533,6 +560,26 @@ impl ClassMetadataInfo {
     /// `isChangeTrackingDeferredExplicit()`.
     pub const fn is_change_tracking_deferred_explicit(&self) -> bool {
         self.change_tracking_policy == CHANGETRACKING_DEFERRED_EXPLICIT
+    }
+
+    /// `isChangeTrackingNotify()`.
+    pub const fn is_change_tracking_notify(&self) -> bool {
+        self.change_tracking_policy == CHANGETRACKING_NOTIFY
+    }
+
+    /// `isSharded()`.
+    pub fn is_sharded(&self) -> bool {
+        !self.shard_key.is_empty()
+    }
+
+    /// `getBucketName()`.
+    pub fn get_bucket_name(&self) -> Option<&str> {
+        self.bucket_name.as_deref()
+    }
+
+    /// `getChunkSizeBytes()`.
+    pub const fn get_chunk_size_bytes(&self) -> Option<i64> {
+        self.chunk_size_bytes
     }
 
     /// `isChangeTrackingDeferredImplicit()`.

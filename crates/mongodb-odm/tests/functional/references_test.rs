@@ -173,7 +173,7 @@ fn testFlushInitializesEmptyPersistentCollection() {
         "A flushed collection should be initialized"
     );
     assert_eq!(2, count(&groups));
-    assert_eq!(2, collection.to_array().len());
+    assert_eq!(2, collection.to_array().unwrap().len());
 }
 
 #[test]
@@ -202,7 +202,7 @@ fn testFlushInitializesNotEmptyPersistentCollection() {
         "A flushed collection should be initialized"
     );
     assert_eq!(3, count(&groups));
-    assert_eq!(3, collection.to_array().len());
+    assert_eq!(3, collection.to_array().unwrap().len());
 }
 
 #[test]
@@ -311,7 +311,8 @@ fn embedded_documents_are_stored() {
         Value::Array(
             PersistentCollection::of(&get(user, "phonenumbers"))
                 .expect("a PersistentCollection")
-                .to_array(),
+                .to_array()
+                .unwrap(),
         )
     };
     assert_eq!(2, count(&phonenumbers(&found)));

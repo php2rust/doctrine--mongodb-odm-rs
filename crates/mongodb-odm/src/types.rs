@@ -18,9 +18,13 @@
 use std::fmt;
 use std::sync::{Arc, LazyLock, RwLock};
 
-use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable, date_default_timezone_get};
+use php2rs_compatibility_tools::value::datetime::{
+    DateTime, DateTimeImmutable, date_default_timezone_get,
+};
 use php2rs_compatibility_tools::value::object::{self, StdClass};
-use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject, Thrown, Value, date_create, numeric, ops};
+use php2rs_compatibility_tools::value::{
+    Object, PhpArray, PhpObject, Thrown, Value, date_create, numeric, ops,
+};
 use php2rs_mongodb_mongodb::php2rs_ext_mongodb::bson::{
     Binary, Int64, MaxKey, MinKey, ObjectId, Regex, Timestamp, UtcDateTime,
 };

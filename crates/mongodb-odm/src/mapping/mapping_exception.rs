@@ -271,3 +271,17 @@ pub fn invalid_repository_class(
         "Invalid repository class \"{repository_class}\" for mapped class \"{class_name}\". It must be an instance of \"{expected_repository_class}\"."
     ))
 }
+
+/// `mappingNotFoundInClassNorDescendants()`.
+pub fn mapping_not_found_in_class_nor_descendants(class_name: &str, field_name: &str) -> Thrown {
+    new(format!(
+        "No mapping found for field '{field_name}' in class '{class_name}' nor its descendants."
+    ))
+}
+
+/// `referenceFieldConflict()`.
+pub fn reference_field_conflict(field_name: &str, class_name: &str, class_name_2: &str) -> Thrown {
+    new(format!(
+        "Reference mapping for field '{field_name}' in class '{class_name}' conflicts with one mapped in class '{class_name_2}'."
+    ))
+}

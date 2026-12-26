@@ -697,16 +697,17 @@ fn drop_databases_removes_every_mapped_database() {
     require_server!();
     let t = setup("schema_drop_databases", &[OTHER_DATABASE]);
     let schema = t.dm.get_schema_manager();
+    let default = t.dm.get_configuration().get_default_db().unwrap();
     let databases = || -> BTreeSet<String> {
         t.dm.get_client()
             .list_database_names(&PhpArray::new())
             .unwrap()
             .iter()
             .map(|name| name.to_php_string().unwrap().to_string_lossy().into_owned())
-            .filter(|name| name == OTHER_DATABASE_NAME || name == "odm_schema_drop_databases")
+            .filter(|name| name == OTHER_DATABASE_NAME || *name == default)
             .collect()
     };
-    let both = names([OTHER_DATABASE_NAME, "odm_schema_drop_databases"]);
+    let both = names([OTHER_DATABASE_NAME, &default]);
 
     schema.create_collections(None, None).unwrap();
     assert_eq!(both, databases());
@@ -714,7 +715,7 @@ fn drop_databases_removes_every_mapped_database() {
     schema
         .drop_document_database(OTHER_DATABASE, None, None)
         .unwrap();
-    assert_eq!(names(["odm_schema_drop_databases"]), databases());
+    assert_eq!(names([&default]), databases());
 
     schema.drop_collections(None, None).unwrap();
     schema.create_collections(None, None).unwrap();

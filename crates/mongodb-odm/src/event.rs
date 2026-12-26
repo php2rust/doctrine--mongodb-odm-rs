@@ -17,9 +17,11 @@ use std::sync::{Arc, Mutex};
 
 use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value};
 use php2rs_doctrine_event_manager::EventArgs;
+use php2rs_mongodb_mongodb::php2rs_ext_mongodb::driver::Session;
 
 use crate::document_manager::DocumentManager;
 use crate::mapping::class_metadata::ClassMetadata;
+use crate::persistent_collection::PersistentCollection;
 use crate::poison::IgnorePoison;
 use crate::{mongodb_exception, util};
 
@@ -61,6 +63,7 @@ pub const POST_COLLECTION_LOAD: &str = "postCollectionLoad";
 pub struct LifecycleEventArgs {
     document: Object,
     dm: Arc<DocumentManager>,
+    session: Option<Object>,
 }
 
 impl fmt::Debug for LifecycleEventArgs {
@@ -74,7 +77,30 @@ impl fmt::Debug for LifecycleEventArgs {
 impl LifecycleEventArgs {
     /// `new LifecycleEventArgs($document, $dm)`.
     pub const fn new(document: Object, dm: Arc<DocumentManager>) -> Self {
-        Self { document, dm }
+        Self {
+            document,
+            dm,
+            session: None,
+        }
+    }
+
+    /// The arguments of an event of a transactional flush (`$session`).
+    #[must_use]
+    pub fn with_session(mut self, session: Option<Object>) -> Self {
+        self.session = session;
+        self
+    }
+
+    /// `$session`: of the transaction in progress.
+    pub fn session(&self) -> Option<&Session> {
+        self.session
+            .as_ref()
+            .and_then(|session| session.downcast_ref::<Session>())
+    }
+
+    /// `isInTransaction()`.
+    pub fn is_in_transaction(&self) -> bool {
+        self.session().is_some_and(Session::is_in_transaction)
     }
 
     /// `getDocument()`.
@@ -117,6 +143,13 @@ impl PreUpdateEventArgs {
             base: LifecycleEventArgs::new(document, dm),
             change_set: Mutex::new(change_set),
         }
+    }
+
+    /// The arguments of an event of a transactional flush (`$session`).
+    #[must_use]
+    pub fn with_session(mut self, session: Option<Object>) -> Self {
+        self.base = self.base.with_session(session);
+        self
     }
 
     /// The `LifecycleEventArgs` part.
@@ -261,6 +294,43 @@ impl ManagerEventArgs {
 }
 
 impl EventArgs for ManagerEventArgs {}
+
+/// `PostCollectionLoadEventArgs`: the collection that was loaded.
+#[derive(Clone)]
+pub struct PostCollectionLoadEventArgs {
+    collection: Object,
+    base: ManagerEventArgs,
+}
+
+impl fmt::Debug for PostCollectionLoadEventArgs {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("PostCollectionLoadEventArgs")
+            .field("collection", &self.collection.class())
+            .finish_non_exhaustive()
+    }
+}
+
+impl PostCollectionLoadEventArgs {
+    /// `new PostCollectionLoadEventArgs($collection, $dm)`.
+    pub const fn new(collection: Object, dm: Arc<DocumentManager>) -> Self {
+        Self {
+            collection,
+            base: ManagerEventArgs::new(dm),
+        }
+    }
+
+    /// `getCollection()`.
+    pub fn get_collection(&self) -> Option<&PersistentCollection> {
+        PersistentCollection::from_object(&self.collection)
+    }
+
+    /// `getDocumentManager()`.
+    pub const fn get_document_manager(&self) -> &Arc<DocumentManager> {
+        self.base.get_document_manager()
+    }
+}
+
+impl EventArgs for PostCollectionLoadEventArgs {}
 
 /// `OnClearEventArgs`: the document manager and the class cleared (always
 /// `null` since 2.0: `clear()` clears everything).

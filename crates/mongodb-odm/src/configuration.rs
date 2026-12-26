@@ -1,9 +1,7 @@
 //! `Doctrine\ODM\MongoDB\Configuration`: the document manager's settings.
 //!
-//! The proxy, hydrator and persistent collection settings are kept (the
-//! bundle sets them) but unused: the port has no generated classes (see
-//! the crate's README). Not ported: encryption (KMS providers), filters
-//! and the metadata cache.
+//! The proxy and hydrator settings are kept (the bundle sets them) but
+//! unused: the port has no generated classes (see the crate's README).
 //!
 //! Upstream: doctrine/mongodb-odm src/Configuration.php
 
@@ -13,13 +11,22 @@
 )]
 
 use std::fmt;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
-use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value, php_array};
 use php2rs_doctrine_persistence::mapping::driver::MappingDriver;
 use php2rs_mongodb_mongodb::php2rs_ext_mongodb::driver::WriteConcern;
 
+use crate::persistent_collection::factory::{
+    DefaultPersistentCollectionFactory, PersistentCollectionFactory,
+};
+use crate::persistent_collection::generator::{
+    DefaultPersistentCollectionGenerator, PersistentCollectionGenerator,
+};
+use crate::query::FilterClass;
 use crate::repository::{DefaultRepositoryFactory, DocumentRepository, RepositoryFactory};
+use crate::{mongodb_exception, util};
 
 /// `Configuration::AUTOGENERATE_NEVER`.
 pub const AUTOGENERATE_NEVER: i64 = 0;
@@ -55,7 +62,16 @@ pub struct Configuration {
     lazy_ghost_object: bool,
     native_lazy_object: bool,
     default_document_repository_class_name: Option<String>,
+    default_grid_fs_repository_class_name: Option<String>,
     repository_factory: Option<Arc<dyn RepositoryFactory>>,
+    document_namespaces: Vec<(String, String)>,
+    filters: Vec<(String, FilterClass)>,
+    persistent_collection_factory: Option<Arc<dyn PersistentCollectionFactory>>,
+    persistent_collection_generator: OnceLock<Arc<dyn PersistentCollectionGenerator>>,
+    kms_provider: Option<PhpArray>,
+    default_master_key: Option<PhpArray>,
+    auto_encryption: PhpArray,
+    no_search_index_check: bool,
 }
 
 impl fmt::Debug for Configuration {
@@ -74,18 +90,20 @@ impl Configuration {
         Self::default()
     }
 
-    /// `getDriverOptions()`: the driver name the client reports
-    /// (automatic encryption is not ported).
-    #[expect(
-        clippy::unused_self,
-        reason = "upstream reads the encryption settings here"
-    )]
+    /// `getDriverOptions()`: the driver name that the client reports, and
+    /// the automatic encryption.
     pub fn get_driver_options(&self) -> PhpArray {
         let mut driver = PhpArray::new();
         driver.insert("name", Value::from("doctrine-odm"));
         driver.insert("version", Value::from(env!("CARGO_PKG_VERSION")));
         let mut options = PhpArray::new();
         options.insert("driver", Value::Array(driver));
+        if let Some(provider) = &self.kms_provider {
+            options.insert(
+                "autoEncryption",
+                Value::Array(self.get_auto_encryption_options(provider)),
+            );
+        }
         options
     }
 
@@ -284,5 +302,245 @@ impl Configuration {
         self.repository_factory
             .clone()
             .unwrap_or_else(|| Arc::new(DefaultRepositoryFactory::new()))
+    }
+
+    /// `addDocumentNamespace($alias, $namespace)`.
+    pub fn add_document_namespace(&mut self, alias: &str, namespace: &str) {
+        self.document_namespaces.retain(|(known, _)| known != alias);
+        self.document_namespaces
+            .push((alias.to_owned(), namespace.to_owned()));
+    }
+
+    /// `getDocumentNamespace($documentNamespaceAlias)`.
+    ///
+    /// # Errors
+    ///
+    /// `MongoDBException` for an alias that is not known.
+    pub fn get_document_namespace(&self, alias: &str) -> Result<&str, Thrown> {
+        self.document_namespaces
+            .iter()
+            .find(|(known, _)| known == alias)
+            .map(|(_, namespace)| namespace.trim_matches('\\'))
+            .ok_or_else(|| mongodb_exception::unknown_document_namespace(alias))
+    }
+
+    /// `getDocumentNamespaces()`: `(alias, namespace)`.
+    pub fn get_document_namespaces(&self) -> &[(String, String)] {
+        &self.document_namespaces
+    }
+
+    /// `setDocumentNamespaces($documentNamespaces)`.
+    pub fn set_document_namespaces(&mut self, document_namespaces: Vec<(String, String)>) {
+        self.document_namespaces = document_namespaces;
+    }
+
+    /// `addFilter($name, $className, $parameters)`.
+    pub fn add_filter(&mut self, name: &str, filter: FilterClass) {
+        self.filters.retain(|(known, _)| known != name);
+        self.filters.push((name.to_owned(), filter));
+    }
+
+    /// The filter with this name.
+    pub fn get_filter(&self, name: &str) -> Option<&FilterClass> {
+        self.filters
+            .iter()
+            .find(|(known, _)| known == name)
+            .map(|(_, filter)| filter)
+    }
+
+    /// `getFilterClassName($name)`.
+    pub fn get_filter_class_name(&self, name: &str) -> Option<&str> {
+        self.get_filter(name)
+            .map(|filter| filter.class_name.as_str())
+    }
+
+    /// `getFilterParameters($name)`.
+    pub fn get_filter_parameters(&self, name: &str) -> PhpArray {
+        self.get_filter(name)
+            .map_or_default(|filter| filter.parameters.clone())
+    }
+
+    /// `setDefaultGridFSRepositoryClassName($className)`.
+    ///
+    /// # Errors
+    ///
+    /// `MongoDBException` for a class that is not a `GridFSRepository`.
+    pub fn set_default_grid_fs_repository_class_name(
+        &mut self,
+        class_name: &str,
+    ) -> Result<(), Thrown> {
+        DocumentRepository::check_grid_fs_class(class_name)?;
+        self.default_grid_fs_repository_class_name = Some(class_name.to_owned());
+        Ok(())
+    }
+
+    /// `getDefaultGridFSRepositoryClassName()`.
+    pub fn get_default_grid_fs_repository_class_name(&self) -> &str {
+        self.default_grid_fs_repository_class_name
+            .as_deref()
+            .unwrap_or(DocumentRepository::DEFAULT_GRID_FS_CLASS)
+    }
+
+    /// `setPersistentCollectionFactory($persistentCollectionFactory)`.
+    pub fn set_persistent_collection_factory(
+        &mut self,
+        factory: Arc<dyn PersistentCollectionFactory>,
+    ) {
+        self.persistent_collection_factory = Some(factory);
+    }
+
+    /// `getPersistentCollectionFactory()`: a
+    /// `DefaultPersistentCollectionFactory` unless set.
+    pub fn get_persistent_collection_factory(&self) -> Arc<dyn PersistentCollectionFactory> {
+        self.persistent_collection_factory
+            .clone()
+            .unwrap_or_else(|| Arc::new(DefaultPersistentCollectionFactory))
+    }
+
+    /// `setPersistentCollectionGenerator($persistentCollectionGenerator)`.
+    pub fn set_persistent_collection_generator(
+        &mut self,
+        generator: Arc<dyn PersistentCollectionGenerator>,
+    ) {
+        self.persistent_collection_generator = OnceLock::from(generator);
+    }
+
+    /// `getPersistentCollectionGenerator()`: a
+    /// `DefaultPersistentCollectionGenerator` unless set.
+    ///
+    /// # Errors
+    ///
+    /// `ConfigurationException` without a directory or a namespace.
+    pub fn get_persistent_collection_generator(
+        &self,
+    ) -> Result<Arc<dyn PersistentCollectionGenerator>, Thrown> {
+        if let Some(generator) = self.persistent_collection_generator.get() {
+            return Ok(generator.clone());
+        }
+        let dir = self
+            .get_persistent_collection_dir()
+            .ok_or_else(mongodb_exception::persistent_collection_dir_missing)?;
+        let namespace = self
+            .get_persistent_collection_namespace()
+            .ok_or_else(mongodb_exception::persistent_collection_namespace_missing)?;
+        Ok(self
+            .persistent_collection_generator
+            .get_or_init(|| Arc::new(DefaultPersistentCollectionGenerator::new(dir, namespace)))
+            .clone())
+    }
+
+    /// `setKmsProvider($kmsProvider)`: `['type' => 'aws', ...$options]`.
+    ///
+    /// # Errors
+    ///
+    /// `ConfigurationException` without a type that is a string.
+    pub fn set_kms_provider(&mut self, kms_provider: PhpArray) -> Result<(), Thrown> {
+        match util::get(&kms_provider, "type") {
+            Value::Null => Err(mongodb_exception::kms_provider_type_required()),
+            Value::String(_) => {
+                self.kms_provider = Some(kms_provider);
+                Ok(())
+            }
+            _ => Err(mongodb_exception::kms_provider_type_must_be_string()),
+        }
+    }
+
+    /// `setDefaultMasterKey($masterKey)`.
+    pub fn set_default_master_key(&mut self, master_key: Option<PhpArray>) {
+        self.default_master_key = master_key;
+    }
+
+    /// `setAutoEncryption($options)`.
+    ///
+    /// # Errors
+    ///
+    /// `ConfigurationException` for the option `kmsProviders`.
+    pub fn set_auto_encryption(&mut self, options: PhpArray) -> Result<(), Thrown> {
+        if util::isset(&options, "kmsProviders") {
+            return Err(mongodb_exception::kms_providers_option_must_use_setter());
+        }
+        self.auto_encryption = options;
+        Ok(())
+    }
+
+    /// `getDefaultKmsProvider()`: the type of the provider.
+    pub fn get_default_kms_provider(&self) -> Option<String> {
+        self.kms_provider
+            .as_ref()
+            .and_then(|provider| util::string(provider, "type"))
+    }
+
+    /// `getDefaultMasterKey()`.
+    ///
+    /// # Errors
+    ///
+    /// `ConfigurationException` for a provider that needs a master key when
+    /// there is none.
+    pub fn get_default_master_key(&self) -> Result<Option<PhpArray>, Thrown> {
+        match self.get_default_kms_provider() {
+            None => Ok(None),
+            Some(provider) if provider == "local" => Ok(None),
+            Some(provider) => self
+                .default_master_key
+                .clone()
+                .map(Some)
+                .ok_or_else(|| mongodb_exception::master_key_required(&provider)),
+        }
+    }
+
+    /// `getClientEncryptionOptions()`.
+    ///
+    /// # Errors
+    ///
+    /// `ConfigurationException` without a KMS provider.
+    pub fn get_client_encryption_options(&self) -> Result<PhpArray, Thrown> {
+        let provider = self
+            .kms_provider
+            .as_ref()
+            .ok_or_else(mongodb_exception::client_encryption_options_not_set)?;
+        let mut options = PhpArray::new();
+        for (key, value) in self.get_auto_encryption_options(provider).iter() {
+            if [
+                "keyVaultClient",
+                "keyVaultNamespace",
+                "kmsProviders",
+                "tlsOptions",
+            ]
+            .contains(&util::key_string(key).as_str())
+            {
+                options.insert(key.clone(), value.clone());
+            }
+        }
+        Ok(options)
+    }
+
+    fn get_auto_encryption_options(&self, provider: &PhpArray) -> PhpArray {
+        let name = util::string(provider, "type").unwrap_or_default();
+        let mut provider = provider.clone();
+        provider.remove(&Key::from("type"));
+        // To use "Automatic Credentials", the provider options must be an
+        // empty document.
+        let provider = if provider.is_empty() {
+            StdClass::object(PhpArray::new())
+        } else {
+            Value::Array(provider)
+        };
+        let mut providers = PhpArray::new();
+        providers.insert(name.as_str(), provider);
+        let options = php_array! {
+            "kmsProviders" => providers,
+            "keyVaultNamespace" => format!("{}.datakeys", self.get_default_db().unwrap_or_default()),
+        };
+        PhpArray::merge(&[&options, &self.auto_encryption])
+    }
+
+    /// `setAssertSearchIndexExistsForEmptyResult($enabled)`.
+    pub const fn set_assert_search_index_exists_for_empty_result(&mut self, enabled: bool) {
+        self.no_search_index_check = !enabled;
+    }
+
+    /// `assertSearchIndexExistsForEmptyResult()`: `true` unless set.
+    pub const fn assert_search_index_exists_for_empty_result(&self) -> bool {
+        !self.no_search_index_check
     }
 }

@@ -96,7 +96,7 @@ fn testHydrator() {
         "embedOne" => embedded(),
         "embedMany" => PhpArray::list([embedded()]),
     };
-    hydrate(&t.dm, &user, &data, Hints::default()).unwrap();
+    hydrate(&t.dm, &user, &data, &Hints::default()).unwrap();
 
     assert!(loose_equals(&Value::Int(1), &get(&user, "id")));
     assert!(get(&user, "title").is_null());
@@ -128,7 +128,7 @@ fn testHydrateProxyWithMissingAssociations() {
     assert!(is_lazy_object(&user));
 
     let data = php_array! { "_id" => 1_i64, "title" => Value::Null, "name" => "jon" };
-    hydrate(&t.dm, &user, &data, Hints::default()).unwrap();
+    hydrate(&t.dm, &user, &data, &Hints::default()).unwrap();
 
     assert!(loose_equals(&Value::Int(1), &get(&user, "id")));
     assert!(get(&user, "title").is_null());
@@ -156,7 +156,7 @@ fn testReadOnly() {
         read_only: true,
         ..Hints::default()
     };
-    hydrate(&t.dm, &user, &data, hints).unwrap();
+    hydrate(&t.dm, &user, &data, &hints).unwrap();
 
     let in_identity_map = |document: &Object| {
         t.dm.get_unit_of_work()
@@ -177,7 +177,7 @@ fn assert_wrong_type(test: &str, field: &str) {
     let user = new_object(USER);
     let mut data = php_array! { "_id" => 1_i64 };
     data.insert(field, Value::from("jon"));
-    let (class, message) = thrown(hydrate(&t.dm, &user, &data, Hints::default()));
+    let (class, message) = thrown(hydrate(&t.dm, &user, &data, &Hints::default()));
     assert_eq!("Doctrine\\ODM\\MongoDB\\Hydrator\\HydratorException", class);
     assert_eq!(
         format!(

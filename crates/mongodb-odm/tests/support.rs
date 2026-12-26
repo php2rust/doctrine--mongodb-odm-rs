@@ -16,9 +16,7 @@ use php2rs_doctrine_mongodb_odm::mapping::attribute_driver::AttributeDriver;
 use php2rs_doctrine_mongodb_odm::mapping::attributes::{self, ClassAttributes};
 use php2rs_doctrine_mongodb_odm::{Configuration, DocumentManager, ProxyFactory, object};
 use php2rs_doctrine_persistence::mapping::driver::ClassNames;
-use php2rs_doctrine_persistence::php_reflection::{
-    self, ClassInfo, PropertyInfo, ReflectionClass,
-};
+use php2rs_doctrine_persistence::php_reflection::{self, ClassInfo, PropertyInfo, ReflectionClass};
 use php2rs_mongodb_mongodb::Client;
 use php2rs_mongodb_mongodb::php2rs_ext_mongodb::bson::ObjectId;
 

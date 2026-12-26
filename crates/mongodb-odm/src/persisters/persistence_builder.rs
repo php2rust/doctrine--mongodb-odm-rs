@@ -1,16 +1,14 @@
 //! `Doctrine\ODM\MongoDB\Persisters\PersistenceBuilder`: turns a
 //! document's change set into the data MongoDB stores (insert documents,
-//! `$set`/`$unset`/`$inc` updates, embedded documents and references).
-//!
-//! A changed collection is `$set` whole (`$unset` when it became empty
-//! and empty arrays are not stored), as upstream does for the atomic
-//! strategies; see the README for this difference.
+//! `$set`/`$unset`/`$inc` updates, embedded documents and references). The
+//! collections with a strategy that is not atomic are left to the
+//! collection persister.
 //!
 //! Upstream: doctrine/mongodb-odm src/Persisters/PersistenceBuilder.php
 
 #![expect(clippy::disallowed_types, reason = "the document manager is shared")]
 
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 
 use php2rs_compatibility_tools::value::object::StdClass;
 use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
@@ -21,12 +19,13 @@ use crate::mapping::class_metadata::{
 };
 use crate::mapping::mapping_exception;
 use crate::persistent_collection::{self, PersistentCollection};
+use crate::unit_of_work::persistent_collection_for;
 use crate::{mongodb_exception, types, util};
 
 /// `PersistenceBuilder`.
 #[derive(Debug, Clone)]
 pub struct PersistenceBuilder {
-    dm: Arc<DocumentManager>,
+    dm: Weak<DocumentManager>,
 }
 
 /// `$updateData[$operator][$name] = $value`.
@@ -37,6 +36,23 @@ fn add(update: &mut PhpArray, operator: &str, name: &str, value: Value) {
     }
     if let Some(Value::Array(values)) = update.get_mut(&key) {
         values.insert(name, value);
+    }
+}
+
+/// The update of an embedded document, below its path.
+fn add_below(update: &mut PhpArray, prefix: &str, embedded: &PhpArray) {
+    for (operator, values) in embedded.iter() {
+        let Value::Array(values) = values else {
+            continue;
+        };
+        for (key, value) in values.iter() {
+            add(
+                update,
+                &util::key_string(operator),
+                &format!("{prefix}.{}", util::key_string(key)),
+                value.clone(),
+            );
+        }
     }
 }
 
@@ -51,25 +67,6 @@ fn change(pair: &Value) -> (Value, Value) {
             )
         }
         _ => (Value::Null, Value::Null),
-    }
-}
-
-/// Whether MongoDB holds two prepared values to be the same: equal scalars,
-/// documents with the same fields in the same order, and BSON objects of the
-/// same class with the same contents.
-fn same_stored_value(a: &Value, b: &Value) -> bool {
-    let same_fields = |a: &PhpArray, b: &PhpArray| {
-        a.len() == b.len()
-            && a.iter()
-                .zip(b.iter())
-                .all(|((k1, v1), (k2, v2))| k1 == k2 && same_stored_value(v1, v2))
-    };
-    match (a, b) {
-        (Value::Array(a), Value::Array(b)) => same_fields(a, b),
-        (Value::Object(a), Value::Object(b)) => {
-            a.class() == b.class() && same_fields(&a.properties(), &b.properties())
-        }
-        _ => a.identical(b),
     }
 }
 
@@ -95,14 +92,25 @@ fn discriminator(class: &ClassMetadata) -> Result<Option<(String, Value)>, Throw
 
 impl PersistenceBuilder {
     /// `new PersistenceBuilder($dm, $uow)`.
-    pub const fn new(dm: Arc<DocumentManager>) -> Self {
-        Self { dm }
+    pub fn new(dm: &Arc<DocumentManager>) -> Self {
+        Self {
+            dm: Arc::downgrade(dm),
+        }
+    }
+
+    fn dm(&self) -> Result<Arc<DocumentManager>, Thrown> {
+        self.dm
+            .upgrade()
+            .ok_or_else(mongodb_exception::document_manager_closed)
     }
 
     /// `prepareInsertData($document)`.
     pub fn prepare_insert_data(&self, document: &Object) -> Result<PhpArray, Thrown> {
-        let class = self.dm.get_class_metadata(document.class())?;
-        let change_set = self.dm.get_unit_of_work().get_document_change_set(document);
+        let class = self.dm()?.get_class_metadata(document.class())?;
+        let change_set = self
+            .dm()?
+            .get_unit_of_work()
+            .get_document_change_set(document);
         let mut insert = PhpArray::new();
         for (field_name, mapping) in class.field_mappings() {
             let (_, new) = change(
@@ -139,16 +147,21 @@ impl PersistenceBuilder {
                     );
                 }
                 Some(_) => {
+                    // We're excluding collections using addToSet since there is a risk
+                    // of duplicated entries stored in the collection
                     let store_empty = util::is_true(&mapping, "storeEmptyArray");
-                    let empty = persistent_collection::elements_of(&new)?.is_empty();
+                    let strategy = util::string(&mapping, "strategy").unwrap_or_default();
                     if util::string(&mapping, "type").as_deref() == Some(MANY)
                         && !util::is_true(&mapping, "isInverseSide")
-                        && (!empty || store_empty)
+                        && let Value::Object(collection) = &new
+                        && (store_empty
+                            || (strategy != class_metadata::STORAGE_STRATEGY_ADD_TO_SET
+                                && !persistent_collection::elements_of(&new)?.is_empty()))
                     {
                         insert.insert(
                             name.as_str(),
                             Value::Array(
-                                self.prepare_associated_collection_value(&mapping, &new, true)?,
+                                self.prepare_associated_collection_value(collection, true)?,
                             ),
                         );
                     }
@@ -163,8 +176,9 @@ impl PersistenceBuilder {
 
     /// `prepareUpdateData($document)`.
     pub fn prepare_update_data(&self, document: &Object) -> Result<PhpArray, Thrown> {
-        let class = self.dm.get_class_metadata(document.class())?;
-        let uow = self.dm.get_unit_of_work();
+        let class = self.dm()?.get_class_metadata(document.class())?;
+        let dm = self.dm()?;
+        let uow = dm.get_unit_of_work();
         let change_set = uow.get_document_change_set(document);
         let mut update = PhpArray::new();
         for (field_name, pair) in change_set.iter() {
@@ -218,19 +232,7 @@ impl PersistenceBuilder {
                             self.prepare_embedded_document_value(&mapping, &new, false)?,
                         );
                     } else {
-                        for (cmd, values) in self.prepare_update_data(embedded)?.iter() {
-                            let Value::Array(values) = values else {
-                                continue;
-                            };
-                            for (key, value) in values.iter() {
-                                add(
-                                    &mut update,
-                                    &util::key_string(cmd),
-                                    &format!("{name}.{}", util::key_string(key)),
-                                    value.clone(),
-                                );
-                            }
-                        }
+                        add_below(&mut update, &name, &self.prepare_update_data(embedded)?);
                     }
                 }
                 Some(REFERENCE_ONE) => {
@@ -242,33 +244,93 @@ impl PersistenceBuilder {
                     );
                 }
                 Some(EMBED_MANY | REFERENCE_MANY) => {
-                    if util::is_true(&mapping, "isInverseSide") {
-                        continue;
-                    }
-                    let elements = persistent_collection::elements_of(&new)?;
-                    if elements.is_empty() && !util::is_true(&mapping, "storeEmptyArray") {
-                        add(&mut update, "$unset", &name, Value::Bool(true));
-                    } else {
-                        add(
-                            &mut update,
-                            "$set",
-                            &name,
-                            Value::Array(
-                                self.prepare_associated_collection_value(&mapping, &new, true)?,
-                            ),
-                        );
+                    if !self.prepare_atomic_collection(&mapping, &old, &new, &mut update)?
+                        && association == Some(EMBED_MANY)
+                    {
+                        self.prepare_embedded_elements(&name, &new, &mut update)?;
                     }
                 }
                 Some(_) => {}
             }
         }
+        // collections that aren't dirty but could be subject to update are
+        // excluded from change set, let's go through them now
+        for collection in uow.get_scheduled_collections(document) {
+            let mapping = PersistentCollection::from_object(&collection)
+                .map_or_default(PersistentCollection::get_mapping);
+            self.prepare_atomic_collection(
+                &mapping,
+                &Value::Null,
+                &Value::Object(collection),
+                &mut update,
+            )?;
+            // @ReferenceMany is handled by CollectionPersister
+        }
         Ok(update)
+    }
+
+    /// `$set` or `$unset` for a collection with an atomic strategy that is
+    /// scheduled: whether there is one.
+    fn prepare_atomic_collection(
+        &self,
+        mapping: &PhpArray,
+        old: &Value,
+        new: &Value,
+        update: &mut PhpArray,
+    ) -> Result<bool, Thrown> {
+        let strategy = util::string(mapping, "strategy").unwrap_or_default();
+        if !class_metadata::is_atomic(&strategy) {
+            return Ok(false);
+        }
+        let dm = self.dm()?;
+        let uow = dm.get_unit_of_work();
+        let name = util::string(mapping, "name").unwrap_or_default();
+        if uow.is_collection_scheduled_for_update(new)
+            && let Value::Object(collection) = new
+        {
+            let value = self.prepare_associated_collection_value(collection, true)?;
+            add(update, "$set", &name, Value::Array(value));
+            return Ok(true);
+        }
+        for collection in [new, old] {
+            if uow.is_collection_scheduled_for_deletion(collection)
+                && let Value::Object(collection) = collection
+            {
+                add(update, "$unset", &name, Value::Bool(true));
+                uow.unschedule_collection_deletion(collection)?;
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    /// The changes of the embedded documents of a collection that are not
+    /// new.
+    fn prepare_embedded_elements(
+        &self,
+        name: &str,
+        collection: &Value,
+        update: &mut PhpArray,
+    ) -> Result<(), Thrown> {
+        let dm = self.dm()?;
+        for (key, embedded) in persistent_collection::elements_of(collection)?.iter() {
+            let Value::Object(embedded) = embedded else {
+                continue;
+            };
+            if dm.get_unit_of_work().is_scheduled_for_insert(embedded) {
+                continue;
+            }
+            let prefix = format!("{name}.{}", util::key_string(key));
+            add_below(update, &prefix, &self.prepare_update_data(embedded)?);
+        }
+        Ok(())
     }
 
     /// `prepareUpsertData($document)`.
     pub fn prepare_upsert_data(&self, document: &Object) -> Result<PhpArray, Thrown> {
-        let class = self.dm.get_class_metadata(document.class())?;
-        let uow = self.dm.get_unit_of_work();
+        let class = self.dm()?.get_class_metadata(document.class())?;
+        let dm = self.dm()?;
+        let uow = dm.get_unit_of_work();
         let change_set = uow.get_document_change_set(document);
         let mut update = PhpArray::new();
         for (field_name, pair) in change_set.iter() {
@@ -318,19 +380,7 @@ impl PersistenceBuilder {
                             self.prepare_embedded_document_value(&mapping, &new, false)?,
                         );
                     } else {
-                        for (cmd, values) in self.prepare_upsert_data(embedded)?.iter() {
-                            let Value::Array(values) = values else {
-                                continue;
-                            };
-                            for (key, value) in values.iter() {
-                                add(
-                                    &mut update,
-                                    &util::key_string(cmd),
-                                    &format!("{name}.{}", util::key_string(key)),
-                                    value.clone(),
-                                );
-                            }
-                        }
+                        add_below(&mut update, &name, &self.prepare_upsert_data(embedded)?);
                     }
                 }
                 Some(REFERENCE_ONE) => {
@@ -344,18 +394,15 @@ impl PersistenceBuilder {
                 Some(_) => {
                     if util::string(&mapping, "type").as_deref() == Some(MANY)
                         && !util::is_true(&mapping, "isInverseSide")
-                        && PersistentCollection::of(&new)
-                            .is_some_and(PersistentCollection::is_dirty)
+                        && class_metadata::is_atomic(&strategy)
+                        && let Value::Object(object) = &new
+                        && let Some(collection) = PersistentCollection::from_object(object)
+                        && collection.is_dirty()?
                     {
-                        add(
-                            &mut update,
-                            "$set",
-                            &name,
-                            Value::Array(
-                                self.prepare_associated_collection_value(&mapping, &new, true)?,
-                            ),
-                        );
+                        let value = self.prepare_associated_collection_value(object, true)?;
+                        add(&mut update, "$set", &name, Value::Array(value));
                     }
+                    // @EmbedMany and @ReferenceMany are handled by CollectionPersister
                 }
             }
         }
@@ -376,7 +423,7 @@ impl PersistenceBuilder {
                 "Expected an object reference",
             ));
         };
-        self.dm.create_reference(document, mapping)
+        self.dm()?.create_reference(document, mapping)
     }
 
     /// `prepareEmbeddedDocumentValue($embeddedMapping, $embeddedDocument,
@@ -392,7 +439,8 @@ impl PersistenceBuilder {
                 "Expected an embedded document object",
             ));
         };
-        let class = self.dm.get_class_metadata(document.class())?;
+        let dm = self.dm()?;
+        let class = dm.get_class_metadata(document.class())?;
         let mut data = PhpArray::new();
         for (field_name, mapping) in class.field_mappings() {
             if util::not_empty(&mapping, "notSaved") {
@@ -412,11 +460,30 @@ impl PersistenceBuilder {
                         &raw,
                         include_nested_collections && util::isset(&mapping, "embedded"),
                     )?,
-                    Some(_) => Value::Array(self.prepare_associated_collection_value(
-                        &mapping,
-                        &raw,
-                        include_nested_collections,
-                    )?),
+                    Some(_) => {
+                        // Prepare persistent collection if it's not already one
+                        let collection: Object = match &raw {
+                            Value::Object(object)
+                                if PersistentCollection::from_object(object).is_some() =>
+                            {
+                                object.clone()
+                            }
+                            _ => persistent_collection_for(&dm, &mapping, document, &raw)?,
+                        };
+                        // Skip PersistentCollections already scheduled for deletion
+                        if !include_nested_collections
+                            && dm
+                                .get_unit_of_work()
+                                .is_collection_scheduled_for_deletion(&raw)
+                        {
+                            Value::Null
+                        } else {
+                            Value::Array(self.prepare_associated_collection_value(
+                                &collection,
+                                include_nested_collections,
+                            )?)
+                        }
+                    }
                 }
             };
             if value.is_null() && !util::is_true(&mapping, "nullable") {
@@ -479,37 +546,41 @@ impl PersistenceBuilder {
         ))
     }
 
-    /// `prepareAssociatedCollectionValue($coll, $includeNestedCollections)`.
+    /// `prepareAssociatedCollectionValue($coll, $includeNestedCollections)`:
+    /// the collection is not scheduled any more.
+    ///
+    /// # Errors
+    ///
+    /// What loading the elements, or preparing them, throws.
     pub fn prepare_associated_collection_value(
         &self,
-        mapping: &PhpArray,
-        collection: &Value,
+        collection: &Object,
         include_nested_collections: bool,
     ) -> Result<PhpArray, Thrown> {
-        let embedded = util::isset(mapping, "embedded");
+        let Some(persistent) = PersistentCollection::from_object(collection) else {
+            return Err(mongodb_exception::invalid_argument(
+                "Expected a persistent collection",
+            ));
+        };
+        let mapping = persistent.get_mapping();
+        let embedded = util::isset(&mapping, "embedded");
         let mut data = PhpArray::new();
-        for (key, value) in persistent_collection::elements_of(collection)?.iter() {
+        for (key, value) in persistent.to_array()?.iter() {
             let prepared = if embedded {
-                self.prepare_embedded_document_value(mapping, value, include_nested_collections)?
+                self.prepare_embedded_document_value(&mapping, value, include_nested_collections)?
             } else {
-                self.prepare_referenced_document_value(mapping, value)?
+                self.prepare_referenced_document_value(&mapping, value)?
             };
             data.insert(key.clone(), prepared);
         }
-        let strategy = util::string(mapping, "strategy").unwrap_or_default();
+        let strategy = util::string(&mapping, "strategy").unwrap_or_default();
         if class_metadata::is_list(&strategy) {
             data = PhpArray::list(data.values().cloned());
         }
-        if strategy == class_metadata::STORAGE_STRATEGY_ADD_TO_SET {
-            // `$addToSet` skips a value the array already has.
-            let mut unique: Vec<Value> = Vec::new();
-            for value in data.values() {
-                if !unique.iter().any(|known| same_stored_value(known, value)) {
-                    unique.push(value.clone());
-                }
-            }
-            data = PhpArray::list(unique);
-        }
+        let dm = self.dm()?;
+        let uow = dm.get_unit_of_work();
+        uow.unschedule_collection_deletion(collection)?;
+        uow.unschedule_collection_update(collection)?;
         Ok(data)
     }
 }

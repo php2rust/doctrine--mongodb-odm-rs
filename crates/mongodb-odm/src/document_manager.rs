@@ -4,9 +4,6 @@
 //! unit of work, the event manager and the schema manager, and gives the
 //! databases, collections and repositories of the mapped documents.
 //!
-//! Query and aggregation builders, `GridFS` buckets, client-side encryption
-//! and locking are not ported.
-//!
 //! Upstream: doctrine/mongodb-odm src/DocumentManager.php
 
 #![expect(
@@ -27,6 +24,8 @@ use php2rs_doctrine_persistence::mapping::{
     ClassMetadataFactory as PersistenceClassMetadataFactory,
 };
 use php2rs_doctrine_persistence::{ObjectManager, ObjectRepository};
+use php2rs_mongodb_mongodb::gridfs::Bucket;
+use php2rs_mongodb_mongodb::php2rs_ext_mongodb::driver::{ClientEncryption, ReadPreference};
 use php2rs_mongodb_mongodb::{Client, Collection, Database};
 
 use crate::configuration::Configuration;
@@ -38,6 +37,7 @@ use crate::mapping::class_metadata_factory::ClassMetadataFactory;
 use crate::mapping::mapping_exception;
 use crate::poison::IgnorePoison;
 use crate::proxy::ProxyFactory;
+use crate::query::{Builder, FilterCollection};
 use crate::repository::{DocumentRepository, RepositoryFactory};
 use crate::schema_manager::SchemaManager;
 use crate::unit_of_work::UnitOfWork;
@@ -46,6 +46,19 @@ use crate::{mongodb_exception, util};
 /// `DocumentManager::CLIENT_TYPEMAP`.
 pub fn client_type_map() -> PhpArray {
     php_array! { "root" => "array", "document" => "array" }
+}
+
+/// `new ReadPreference($metadata->readPreference,
+/// $metadata->readPreferenceTags)`.
+fn read_preference_of(metadata: &ClassMetadata) -> Result<Option<Value>, Thrown> {
+    let info = metadata.read();
+    info.read_preference
+        .as_deref()
+        .map(|mode| {
+            ReadPreference::with_options(mode, Some(&info.read_preference_tags), &PhpArray::new())
+                .map(|preference| Value::Object(Arc::new(preference)))
+        })
+        .transpose()
 }
 
 /// `DocumentManager`.
@@ -60,6 +73,8 @@ pub struct DocumentManager {
     repository_factory: Arc<dyn RepositoryFactory>,
     document_databases: Mutex<HashMap<String, Database>>,
     document_collections: Mutex<HashMap<String, Collection>>,
+    document_buckets: Mutex<HashMap<String, Bucket>>,
+    filter_collection: FilterCollection,
     closed: AtomicBool,
     this: Weak<Self>,
 }
@@ -103,6 +118,8 @@ impl DocumentManager {
             repository_factory,
             document_databases: Mutex::new(HashMap::new()),
             document_collections: Mutex::new(HashMap::new()),
+            document_buckets: Mutex::new(HashMap::new()),
+            filter_collection: FilterCollection::new(weak.clone()),
             closed: AtomicBool::new(false),
             this: weak.clone(),
         });
@@ -198,6 +215,12 @@ impl DocumentManager {
     /// `getDocumentCollection($className)`.
     pub fn get_document_collection(&self, class_name: &str) -> Result<Collection, Thrown> {
         let metadata = self.get_class_metadata(class_name)?;
+        if metadata.read().is_file {
+            return Ok(self
+                .get_document_bucket(class_name)?
+                .files_collection()
+                .clone());
+        }
         let collection_name = metadata.get_collection();
         if collection_name.is_empty() {
             return Err(mongodb_exception::document_not_mapped_to_collection(
@@ -215,12 +238,129 @@ impl DocumentManager {
         let db = self.get_document_database(class_name)?;
         let mut options = PhpArray::new();
         options.insert("typeMap", Value::Array(client_type_map()));
+        if let Some(read_preference) = read_preference_of(&metadata)? {
+            options.insert("readPreference", read_preference);
+        }
         let collection = db.get_collection(&collection_name, &options)?;
         self.document_collections
             .lock()
             .ignore_poison()
             .insert(class_name.to_owned(), collection.clone());
         Ok(collection)
+    }
+
+    /// `getDocumentBucket($className)`: the `GridFS` bucket of a file class.
+    ///
+    /// # Errors
+    ///
+    /// `MongoDBException` for a class that is not a file.
+    pub fn get_document_bucket(&self, class_name: &str) -> Result<Bucket, Thrown> {
+        let metadata = self.get_class_metadata(class_name)?;
+        let (is_file, bucket_name) = {
+            let info = metadata.read();
+            (info.is_file, info.bucket_name.clone().unwrap_or_default())
+        };
+        if !is_file {
+            return Err(
+                mongodb_exception::document_bucket_only_available_for_grid_fs_files(class_name),
+            );
+        }
+        if bucket_name.is_empty() {
+            return Err(mongodb_exception::document_not_mapped_to_collection(
+                class_name,
+            ));
+        }
+        if let Some(bucket) = self.document_buckets.lock().ignore_poison().get(class_name) {
+            return Ok(bucket.clone());
+        }
+        let mut options =
+            php_array! { "bucketName" => bucket_name, "typeMap" => client_type_map() };
+        if let Some(read_preference) = read_preference_of(&metadata)? {
+            options.insert("readPreference", read_preference);
+        }
+        let bucket = self
+            .get_document_database(class_name)?
+            .select_grid_fs_bucket(&options)?;
+        self.document_buckets
+            .lock()
+            .ignore_poison()
+            .insert(class_name.to_owned(), bucket.clone());
+        Ok(bucket)
+    }
+
+    /// `createQueryBuilder($documentName)`.
+    ///
+    /// # Errors
+    ///
+    /// `MongoDBException` when the document manager is gone.
+    pub fn create_query_builder(&self, document_name: &str) -> Result<Builder, Thrown> {
+        Ok(Builder::new(&self.arc()?, document_name))
+    }
+
+    /// `getFilterCollection()`.
+    pub const fn get_filter_collection(&self) -> &FilterCollection {
+        &self.filter_collection
+    }
+
+    /// `merge($object)`: the managed document with the state of this one.
+    ///
+    /// # Errors
+    ///
+    /// As [`UnitOfWork::merge`].
+    pub fn merge(&self, document: &Object) -> Result<Object, Thrown> {
+        self.error_if_closed()?;
+        self.unit_of_work.merge(document)
+    }
+
+    /// `lock($document, $lockMode, $lockVersion)`.
+    ///
+    /// # Errors
+    ///
+    /// As [`UnitOfWork::lock_document`].
+    pub fn lock(
+        &self,
+        document: &Object,
+        lock_mode: i64,
+        lock_version: Option<&Value>,
+    ) -> Result<(), Thrown> {
+        self.unit_of_work
+            .lock_document(document, lock_mode, lock_version)
+    }
+
+    /// `unlock($document)`.
+    ///
+    /// # Errors
+    ///
+    /// As [`UnitOfWork::unlock_document`].
+    pub fn unlock(&self, document: &Object) -> Result<(), Thrown> {
+        self.unit_of_work.unlock_document(document)
+    }
+
+    /// `find($className, $id, $lockMode, $lockVersion)`.
+    ///
+    /// # Errors
+    ///
+    /// As [`DocumentRepository::find_with_lock`].
+    pub fn find_with_lock(
+        &self,
+        class_name: &str,
+        id: &Value,
+        lock_mode: i64,
+        lock_version: Option<&Value>,
+    ) -> Result<Option<Object>, Thrown> {
+        self.get_repository(class_name)?
+            .find_with_lock(id, lock_mode, lock_version)
+    }
+
+    /// `getClientEncryption()`: the driver has no automatic encryption, so
+    /// this is always an error.
+    ///
+    /// # Errors
+    ///
+    /// `ConfigurationException` when the encryption is not configured.
+    pub fn get_client_encryption(&self) -> Result<Box<dyn ClientEncryption>, Thrown> {
+        self.client
+            .create_client_encryption(&self.config.get_client_encryption_options()?)
     }
 
     /// `getDocumentCollections()`.

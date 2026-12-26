@@ -4,8 +4,8 @@
 //! A repository class other than `DocumentRepository` must be a class
 //! registered with `php_reflection` that extends it; its repository is a
 //! [`DocumentRepository`] reporting that class name (`getClassName()` of
-//! the repository object). Query builders, aggregation builders and
-//! `matching()` are not ported.
+//! the repository object). The methods that such a class adds are those that
+//! `object::register_method()` got; their `$this` is a [`RepositoryObject`].
 //!
 //! Upstream: doctrine/mongodb-odm src/Repository/DocumentRepository.php src/Repository/RepositoryFactory.php src/Repository/AbstractRepositoryFactory.php src/Repository/DefaultRepositoryFactory.php
 
@@ -17,16 +17,21 @@
 use std::fmt;
 use std::sync::{Arc, Mutex, Weak};
 
-use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject, Thrown, Value};
+use php2rs_doctrine_collections::expr::ExpressionVisitor;
+use php2rs_doctrine_collections::{ArrayCollection, Criteria};
 use php2rs_doctrine_persistence::{ObjectRepository, php_reflection};
 
 use crate::document_manager::DocumentManager;
+use crate::iterator::ResultIterator;
 use crate::mapping::class_metadata::ClassMetadata;
 use crate::mapping::mapping_exception;
+use crate::object::{self, Call};
 use crate::persisters::document_persister::DocumentPersister;
 use crate::poison::IgnorePoison;
+use crate::query::{Builder, QueryExpressionVisitor};
 use crate::unit_of_work::Hints;
-use crate::{mongodb_exception, util};
+use crate::{lock_mode, mongodb_exception, util};
 
 /// `DocumentRepository`.
 pub struct DocumentRepository {
@@ -92,6 +97,39 @@ impl DocumentRepository {
         Err(mongodb_exception::invalid_document_repository(class_name))
     }
 
+    /// `DefaultGridFSRepository`.
+    pub const DEFAULT_GRID_FS_CLASS: &'static str =
+        "Doctrine\\ODM\\MongoDB\\Repository\\DefaultGridFSRepository";
+
+    /// `GridFSRepository`, which the repository class of a file must
+    /// implement.
+    pub const GRID_FS_REPOSITORY: &'static str =
+        "Doctrine\\ODM\\MongoDB\\Repository\\GridFSRepository";
+
+    /// `Configuration::setDefaultGridFSRepositoryClassName()`'s check: the
+    /// class must implement `GridFSRepository`.
+    ///
+    /// # Errors
+    ///
+    /// `ReflectionException` for a class that is not declared;
+    /// `MongoDBException` for another class.
+    pub fn check_grid_fs_class(class_name: &str) -> Result<(), Thrown> {
+        if class_name.eq_ignore_ascii_case(Self::DEFAULT_GRID_FS_CLASS) {
+            return Ok(());
+        }
+        if !php_reflection::class_exists(class_name)
+            && !class_name.eq_ignore_ascii_case(Self::CLASS)
+        {
+            return Err(php_reflection::class_does_not_exist(class_name));
+        }
+        if php_reflection::is_a(class_name, Self::DEFAULT_GRID_FS_CLASS)
+            || php_reflection::is_a(class_name, Self::GRID_FS_REPOSITORY)
+        {
+            return Ok(());
+        }
+        Err(mongodb_exception::invalid_grid_fs_repository(class_name))
+    }
+
     /// The repository's class (`$repository::class`).
     pub fn repository_class(&self) -> &str {
         &self.repository_class
@@ -104,7 +142,7 @@ impl DocumentRepository {
     }
 
     /// `getDocumentPersister()`.
-    fn get_document_persister(&self) -> Result<DocumentPersister, Thrown> {
+    fn get_document_persister(&self) -> Result<Arc<DocumentPersister>, Thrown> {
         self.dm()?
             .get_unit_of_work()
             .get_document_persister(self.class.name())
@@ -132,8 +170,36 @@ impl DocumentRepository {
         self.dm()?.clear_class(Some(&root))
     }
 
+    /// `createQueryBuilder()`.
+    ///
+    /// # Errors
+    ///
+    /// `MongoDBException` when the document manager is gone.
+    pub fn create_query_builder(&self) -> Result<Builder, Thrown> {
+        Ok(Builder::new(&self.dm()?, self.class.name()))
+    }
+
     /// `find($id)`.
+    ///
+    /// # Errors
+    ///
+    /// What the query throws.
     pub fn find(&self, id: &Value) -> Result<Option<Object>, Thrown> {
+        self.find_with_lock(id, lock_mode::NONE, None)
+    }
+
+    /// `find($id, $lockMode, $lockVersion)`.
+    ///
+    /// # Errors
+    ///
+    /// `LockException` when the document has another version or is locked;
+    /// what the query throws.
+    pub fn find_with_lock(
+        &self,
+        id: &Value,
+        lock_mode: i64,
+        lock_version: Option<&Value>,
+    ) -> Result<Option<Object>, Thrown> {
         let mut id = id.clone();
         if id.is_null() {
             return Ok(None);
@@ -145,13 +211,68 @@ impl DocumentRepository {
             id = util::get(array, &identifier);
         }
         let dm = self.dm()?;
-        if let Some(document) = dm.get_unit_of_work().try_get_by_id(&id, &self.class)? {
+        let uow = dm.get_unit_of_work();
+        if let Some(document) = uow.try_get_by_id(&id, &self.class)? {
+            if lock_mode != lock_mode::NONE {
+                dm.lock(&document, lock_mode, lock_version)?;
+            }
             return Ok(Some(document));
+        }
+        if lock_mode == lock_mode::OPTIMISTIC && !self.class.read().is_versioned {
+            return Err(mongodb_exception::not_versioned(self.class.name()));
         }
         let mut criteria = PhpArray::new();
         criteria.insert("_id", id);
-        self.get_document_persister()?
-            .load(&Value::Array(criteria), None, Hints::default(), None)
+        let document = self.get_document_persister()?.load(
+            &Value::Array(criteria),
+            None,
+            &Hints::default(),
+            None,
+        )?;
+        if lock_mode == lock_mode::OPTIMISTIC
+            && let Some(document) = &document
+        {
+            uow.lock_document(document, lock_mode, lock_version)?;
+        }
+        Ok(document)
+    }
+
+    /// `matching($criteria)`.
+    ///
+    /// # Errors
+    ///
+    /// For criteria that MongoDB has no operator for; what the query throws.
+    pub fn matching(&self, criteria: &Criteria) -> Result<ArrayCollection, Thrown> {
+        let mut builder = self.create_query_builder()?;
+        if let Some(expression) = criteria.get_where_expression() {
+            let source = self.create_query_builder()?;
+            if let Value::Array(query) =
+                QueryExpressionVisitor::new(&source).dispatch(expression)?
+            {
+                builder.set_query_array(query);
+            }
+        }
+        if let Some(limit) = criteria.get_max_results() {
+            builder.limit(limit);
+        }
+        if let Some(skip) = criteria.get_first_result() {
+            builder.skip(skip);
+        }
+        for (field, order) in criteria.get_orderings() {
+            builder.sort_direction(&field, order);
+        }
+        Ok(ArrayCollection::new(builder.get_query()?.to_array()?))
+    }
+
+    /// `$repository->$name(...$arguments)`: a method that the repository
+    /// class adds.
+    ///
+    /// # Errors
+    ///
+    /// What the method throws; `Error` for a method that does not exist.
+    pub fn call(self: &Arc<Self>, name: &str, arguments: &[Value]) -> Result<Value, Thrown> {
+        let this: Object = Arc::new(RepositoryObject(Arc::clone(self)));
+        object::invoke(&this, name, Call::with(arguments))
     }
 
     /// `findAll()`.
@@ -168,7 +289,8 @@ impl DocumentRepository {
         offset: Option<i64>,
     ) -> Result<Vec<Object>, Thrown> {
         self.get_document_persister()?
-            .load_all(criteria, order_by, limit, offset)
+            .load_all(criteria, order_by, limit, offset)?
+            .to_objects()
     }
 
     /// `findOneBy($criteria, $sort)`.
@@ -180,7 +302,7 @@ impl DocumentRepository {
         self.get_document_persister()?.load(
             &Value::Array(criteria.clone()),
             None,
-            Hints::default(),
+            &Hints::default(),
             sort,
         )
     }
@@ -188,6 +310,31 @@ impl DocumentRepository {
     /// `getClassName()`.
     pub fn get_class_name(&self) -> &str {
         self.class.name()
+    }
+}
+
+/// A repository as a PHP object.
+#[derive(Debug, Clone)]
+pub struct RepositoryObject(pub Arc<DocumentRepository>);
+
+impl PhpObject for RepositoryObject {
+    fn class(&self) -> &str {
+        self.0.repository_class()
+    }
+
+    fn properties(&self) -> PhpArray {
+        PhpArray::new()
+    }
+
+    fn instance_of(&self, class: &str) -> bool {
+        php_reflection::is_a(self.class(), class)
+            || [
+                self.class(),
+                DocumentRepository::CLASS,
+                DocumentRepository::OBJECT_REPOSITORY,
+            ]
+            .iter()
+            .any(|known| known.eq_ignore_ascii_case(class))
     }
 }
 

@@ -4,7 +4,9 @@
 //! Upstream: none
 
 use php2rs_compatibility_tools::value::compare::loose_equals;
-use php2rs_compatibility_tools::value::datetime::{DateTimeImmutable, TimeZone, date_default_timezone_get};
+use php2rs_compatibility_tools::value::datetime::{
+    DateTimeImmutable, TimeZone, date_default_timezone_get,
+};
 use php2rs_compatibility_tools::value::{Value, date_create};
 use php2rs_doctrine_mongodb_odm::types;
 use php2rs_mongodb_mongodb::php2rs_ext_mongodb::bson::UtcDateTime;

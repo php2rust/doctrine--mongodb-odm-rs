@@ -8,7 +8,9 @@
 
 use std::sync::Once;
 
-use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable, date_default_timezone_get};
+use php2rs_compatibility_tools::value::datetime::{
+    DateTime, DateTimeImmutable, date_default_timezone_get,
+};
 use php2rs_compatibility_tools::value::{Object, PhpArray, Value, php_array};
 use php2rs_doctrine_mongodb_odm::mapping::attributes::{
     ClassAttributes, Document, EmbedMany, EmbedOne, EmbeddedDocument, Field, Id, Index,

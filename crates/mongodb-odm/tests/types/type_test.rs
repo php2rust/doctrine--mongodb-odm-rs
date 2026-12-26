@@ -6,7 +6,9 @@
 //! without the `test` prefix here run the other cases.
 
 use php2rs_compatibility_tools::value::compare::loose_equals;
-use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable, date_default_timezone_get};
+use php2rs_compatibility_tools::value::datetime::{
+    DateTime, DateTimeImmutable, date_default_timezone_get,
+};
 use php2rs_compatibility_tools::value::object::StdClass;
 use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
 use php2rs_doctrine_mongodb_odm::types;
