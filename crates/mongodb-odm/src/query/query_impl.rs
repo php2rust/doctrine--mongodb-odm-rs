@@ -18,6 +18,7 @@ use super::reference_primer::{Primers, ReferencePrimer};
 use crate::document_manager::DocumentManager;
 use crate::iterator::{
     CachingIterator, HydratingIterator, IterableResult, PrimingIterator, ResultIterator,
+    ResultIteratorObject, SharedIterator,
     UnrewindableIterator,
 };
 use crate::mapping::class_metadata::ClassMetadata;
@@ -175,6 +176,8 @@ pub struct Query {
     settings: QueryOptions,
     hints: Hints,
     iterator: Option<Box<dyn ResultIterator>>,
+    /// The iterator as the PHP object that `getIterator()` gave.
+    iterator_object: Option<Value>,
 }
 
 impl fmt::Debug for Query {
@@ -199,6 +202,7 @@ impl Clone for Query {
             settings: self.settings.clone(),
             hints: self.hints.clone(),
             iterator: None,
+            iterator_object: None,
         }
     }
 }
@@ -242,6 +246,7 @@ impl Query {
             settings,
             hints,
             iterator: None,
+            iterator_object: None,
         })
     }
 
@@ -480,6 +485,29 @@ impl Query {
                 QueryResult::Count(collection.count(&filter, &options)?)
             }
         })
+    }
+}
+
+impl Query {
+    /// `getIterator()`, as the PHP object: each call gives the same one.
+    ///
+    /// # Errors
+    ///
+    /// What running the query throws.
+    pub fn get_iterator_object(&mut self) -> Result<Value, Thrown> {
+        if let Some(object) = &self.iterator_object {
+            return Ok(object.clone());
+        }
+        self.get_iterator()?;
+        let object = self
+            .iterator
+            .take()
+            .map_or(Value::Null, ResultIteratorObject::value);
+        if let Value::Object(iterator) = &object {
+            self.iterator = Some(Box::new(SharedIterator(iterator.clone())));
+        }
+        self.iterator_object = Some(object.clone());
+        Ok(object)
     }
 }
 

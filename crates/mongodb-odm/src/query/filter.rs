@@ -65,6 +65,10 @@ pub trait BsonFilter: fmt::Debug + Send + Sync {
     fn add_filter_criteria(&self, class: &ClassMetadata) -> Result<PhpArray, Thrown>;
 }
 
+/// `new $className($dm)` of a filter class.
+pub type FilterConstructor =
+    Arc<dyn Fn(&Arc<DocumentManager>) -> Arc<dyn BsonFilter> + Send + Sync>;
+
 /// A filter class of the configuration (`addFilter($name, $className,
 /// $parameters)`).
 #[derive(Clone)]
@@ -72,7 +76,7 @@ pub struct FilterClass {
     /// The PHP class name.
     pub class_name: String,
     /// `new $className($dm)`.
-    pub create: fn(&Arc<DocumentManager>) -> Arc<dyn BsonFilter>,
+    pub create: FilterConstructor,
     /// The parameters that the new filter gets.
     pub parameters: PhpArray,
 }

@@ -17,7 +17,9 @@ mod array_collection;
 mod class_metadata_test_util;
 mod documents;
 mod mock;
+mod php;
 mod support;
+mod upstream;
 
 mod document_manager_test;
 mod document_repository_test;

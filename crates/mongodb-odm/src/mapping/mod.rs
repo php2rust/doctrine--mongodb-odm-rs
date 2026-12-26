@@ -3,9 +3,12 @@
 //!
 //! Upstream: none
 
+mod attribute_arguments;
 pub mod attribute_driver;
 pub mod attributes;
 pub mod class_metadata;
 pub mod class_metadata_factory;
+mod class_metadata_accessors;
+mod class_metadata_properties;
 pub mod mapping_exception;
 pub mod property_accessors;

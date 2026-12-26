@@ -697,7 +697,8 @@ fn drop_databases_removes_every_mapped_database() {
     require_server!();
     let t = setup("schema_drop_databases", &[OTHER_DATABASE]);
     let schema = t.dm.get_schema_manager();
-    let default = t.dm.get_configuration().get_default_db().unwrap();
+    let configuration = t.dm.get_configuration();
+    let default = configuration.get_default_db().unwrap();
     let databases = || -> BTreeSet<String> {
         t.dm.get_client()
             .list_database_names(&PhpArray::new())

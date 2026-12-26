@@ -28,6 +28,10 @@ symfony-uid = { version = "0.1.0", git = "https://github.com/php2rust/symfony--s
 # UuidGenerator.
 sha1 = "0.11.0"
 
+[dev-dependencies]
+# The patterns of expectExceptionMessageMatches().
+regex = "1.13"
+
 [features]
 default = ["uid"]
 # symfony/uid: the `uuid` type, and automatic identifiers of a UUID class.

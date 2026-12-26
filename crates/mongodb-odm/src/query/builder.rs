@@ -20,6 +20,7 @@ use php2rs_mongodb_mongodb::Collection;
 use php2rs_mongodb_mongodb::php2rs_ext_mongodb::driver::ReadPreference;
 
 use super::Expr;
+use crate::arguments::Arguments;
 use super::query_impl::{Query, QueryOptions, QueryType};
 use super::reference_primer::{Primer, Primers};
 use crate::document_manager::DocumentManager;
@@ -123,6 +124,26 @@ impl Builder {
     fn option(&mut self, name: &str, value: impl Into<Value>) -> &mut Self {
         self.query.insert(name, value.into());
         self
+    }
+
+    /// The error that the first wrong call would have thrown in PHP; the
+    /// builder has none then.
+    pub fn take_error(&mut self) -> Option<Thrown> {
+        self.error.take().or_else(|| self.expr.take_error())
+    }
+
+    /// Calls a method of the expression by its PHP name: `None` for an
+    /// unknown name, `Ok(None)` for a method that gives the builder itself.
+    pub fn call(
+        &mut self,
+        method: &str,
+        arguments: &[Value],
+    ) -> Option<Result<Option<Value>, Thrown>> {
+        if method.eq_ignore_ascii_case("field") {
+            self.field(&Arguments(arguments).string(0));
+            return Some(self.take_error().map_or(Ok(None), Err));
+        }
+        self.expr.call(method, arguments)
     }
 
     fn fail(&mut self, error: Thrown) {

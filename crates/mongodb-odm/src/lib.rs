@@ -28,6 +28,7 @@ pub mod schema_manager;
 pub mod tools;
 pub mod types;
 pub mod unit_of_work;
+pub mod utility;
 mod util;
 mod uuid;
 

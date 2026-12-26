@@ -122,9 +122,10 @@ impl LifecycleEventArgs {
 impl EventArgs for LifecycleEventArgs {}
 
 /// `PreUpdateEventArgs`: a lifecycle event with the document's change set.
+#[derive(Clone)]
 pub struct PreUpdateEventArgs {
     base: LifecycleEventArgs,
-    change_set: Mutex<PhpArray>,
+    change_set: Arc<Mutex<PhpArray>>,
 }
 
 impl fmt::Debug for PreUpdateEventArgs {
@@ -138,10 +139,10 @@ impl fmt::Debug for PreUpdateEventArgs {
 
 impl PreUpdateEventArgs {
     /// `new PreUpdateEventArgs($document, $dm, $changeSet)`.
-    pub const fn new(document: Object, dm: Arc<DocumentManager>, change_set: PhpArray) -> Self {
+    pub fn new(document: Object, dm: Arc<DocumentManager>, change_set: PhpArray) -> Self {
         Self {
             base: LifecycleEventArgs::new(document, dm),
-            change_set: Mutex::new(change_set),
+            change_set: Arc::new(Mutex::new(change_set)),
         }
     }
 
@@ -228,9 +229,10 @@ impl EventArgs for PreUpdateEventArgs {}
 
 /// `PreLoadEventArgs`: a lifecycle event with the document's data, which
 /// listeners may change before hydration.
+#[derive(Clone)]
 pub struct PreLoadEventArgs {
     base: LifecycleEventArgs,
-    data: Mutex<PhpArray>,
+    data: Arc<Mutex<PhpArray>>,
 }
 
 impl fmt::Debug for PreLoadEventArgs {
@@ -243,10 +245,10 @@ impl fmt::Debug for PreLoadEventArgs {
 
 impl PreLoadEventArgs {
     /// `new PreLoadEventArgs($document, $dm, $data)`.
-    pub const fn new(document: Object, dm: Arc<DocumentManager>, data: PhpArray) -> Self {
+    pub fn new(document: Object, dm: Arc<DocumentManager>, data: PhpArray) -> Self {
         Self {
             base: LifecycleEventArgs::new(document, dm),
-            data: Mutex::new(data),
+            data: Arc::new(Mutex::new(data)),
         }
     }
 
@@ -283,7 +285,7 @@ impl fmt::Debug for ManagerEventArgs {
 
 impl ManagerEventArgs {
     /// `new ManagerEventArgs($dm)`.
-    pub const fn new(dm: Arc<DocumentManager>) -> Self {
+    pub fn new(dm: Arc<DocumentManager>) -> Self {
         Self { dm }
     }
 
@@ -311,8 +313,13 @@ impl fmt::Debug for PostCollectionLoadEventArgs {
 }
 
 impl PostCollectionLoadEventArgs {
+    /// `getCollection()`, as the PHP object.
+    pub const fn get_collection_object(&self) -> &Object {
+        &self.collection
+    }
+
     /// `new PostCollectionLoadEventArgs($collection, $dm)`.
-    pub const fn new(collection: Object, dm: Arc<DocumentManager>) -> Self {
+    pub fn new(collection: Object, dm: Arc<DocumentManager>) -> Self {
         Self {
             collection,
             base: ManagerEventArgs::new(dm),
@@ -408,10 +415,11 @@ impl EventArgs for LoadClassMetadataEventArgs {}
 
 /// `DocumentNotFoundEventArgs`: a reference whose document is missing;
 /// a listener may disable the exception.
+#[derive(Clone)]
 pub struct DocumentNotFoundEventArgs {
     base: LifecycleEventArgs,
     identifier: Value,
-    disable_exception: Mutex<bool>,
+    disable_exception: Arc<Mutex<bool>>,
 }
 
 impl fmt::Debug for DocumentNotFoundEventArgs {
@@ -424,11 +432,11 @@ impl fmt::Debug for DocumentNotFoundEventArgs {
 
 impl DocumentNotFoundEventArgs {
     /// `new DocumentNotFoundEventArgs($document, $dm, $identifier)`.
-    pub const fn new(document: Object, dm: Arc<DocumentManager>, identifier: Value) -> Self {
+    pub fn new(document: Object, dm: Arc<DocumentManager>, identifier: Value) -> Self {
         Self {
             base: LifecycleEventArgs::new(document, dm),
             identifier,
-            disable_exception: Mutex::new(false),
+            disable_exception: Arc::new(Mutex::new(false)),
         }
     }
 
@@ -457,10 +465,11 @@ impl EventArgs for DocumentNotFoundEventArgs {}
 
 /// `OnClassMetadataNotFoundEventArgs`: a class without metadata; a
 /// listener may provide it.
+#[derive(Clone)]
 pub struct OnClassMetadataNotFoundEventArgs {
     class_name: String,
     dm: Arc<DocumentManager>,
-    found_metadata: Mutex<Option<Arc<ClassMetadata>>>,
+    found_metadata: Arc<Mutex<Option<Arc<ClassMetadata>>>>,
 }
 
 impl fmt::Debug for OnClassMetadataNotFoundEventArgs {
@@ -477,7 +486,7 @@ impl OnClassMetadataNotFoundEventArgs {
         Self {
             class_name: class_name.to_owned(),
             dm,
-            found_metadata: Mutex::new(None),
+            found_metadata: Arc::new(Mutex::new(None)),
         }
     }
 

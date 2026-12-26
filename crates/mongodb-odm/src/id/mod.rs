@@ -11,10 +11,12 @@ mod uuid_generator;
 
 use std::collections::HashMap;
 use std::fmt;
-use std::sync::{LazyLock, RwLock};
+use std::sync::{Arc, LazyLock, RwLock};
 
 pub use alnum_generator::AlnumGenerator;
-use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value, object, ops, php_array};
+use php2rs_compatibility_tools::value::{
+    Object, PhpArray, PhpObject, Thrown, Value, object, ops, php_array,
+};
 use php2rs_mongodb_mongodb::php2rs_ext_mongodb::bson::ObjectId;
 pub use symfony_uuid_generator::SymfonyUuidGenerator;
 pub use uuid_generator::UuidGenerator;
@@ -42,6 +44,29 @@ pub trait IdGenerator: Send + Sync + fmt::Debug {
 
     /// `generate($dm, $document)`: the new identifier.
     fn generate(&self, dm: &DocumentManager, document: &Object) -> Result<Value, Thrown>;
+}
+
+/// A generator as a PHP object (`$metadata->idGenerator`).
+#[derive(Debug)]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the metadata shares its generator with PHP code"
+)]
+pub struct GeneratorObject(pub Arc<dyn IdGenerator>);
+
+impl PhpObject for GeneratorObject {
+    fn class(&self) -> &str {
+        self.0.class()
+    }
+
+    fn properties(&self) -> PhpArray {
+        self.0.properties()
+    }
+
+    fn instance_of(&self, class: &str) -> bool {
+        class.eq_ignore_ascii_case(self.class())
+            || class.eq_ignore_ascii_case("Doctrine\\ODM\\MongoDB\\Id\\IdGenerator")
+    }
 }
 
 /// `new $class()` of a registered generator.

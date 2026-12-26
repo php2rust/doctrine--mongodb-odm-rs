@@ -15,7 +15,7 @@ use std::any::Any;
 use std::collections::HashMap;
 use std::fmt;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, Weak};
+use std::sync::{Arc, Mutex, RwLock, Weak};
 
 use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value, php_array};
 use php2rs_doctrine_event_manager::{EventManager, EventManagerInterface};
@@ -64,7 +64,7 @@ fn read_preference_of(metadata: &ClassMetadata) -> Result<Option<Value>, Thrown>
 /// `DocumentManager`.
 pub struct DocumentManager {
     client: Client,
-    config: Configuration,
+    config: RwLock<Arc<Configuration>>,
     metadata_factory: Arc<ClassMetadataFactory>,
     unit_of_work: UnitOfWork,
     event_manager: Arc<dyn EventManagerInterface>,
@@ -109,7 +109,7 @@ impl DocumentManager {
         let repository_factory = config.get_repository_factory();
         let dm = Arc::new_cyclic(|weak: &Weak<Self>| Self {
             client,
-            config,
+            config: RwLock::new(Arc::new(config)),
             metadata_factory,
             unit_of_work: UnitOfWork::new(weak.clone()),
             event_manager: event_manager.unwrap_or_else(|| Arc::new(EventManager::new())),
@@ -160,8 +160,14 @@ impl DocumentManager {
     }
 
     /// `getConfiguration()`.
-    pub const fn get_configuration(&self) -> &Configuration {
-        &self.config
+    pub fn get_configuration(&self) -> Arc<Configuration> {
+        Arc::clone(&self.config.read().ignore_poison())
+    }
+
+    /// Changes the configuration, as PHP code does with the object that
+    /// `getConfiguration()` gives.
+    pub fn update_configuration<T>(&self, update: impl FnOnce(&mut Configuration) -> T) -> T {
+        update(Arc::make_mut(&mut self.config.write().ignore_poison()))
     }
 
     /// `getSchemaManager()`.
@@ -188,7 +194,7 @@ impl DocumentManager {
             .get_database()
             .filter(|db| !db.is_empty())
             .or_else(|| {
-                self.config
+                self.get_configuration()
                     .get_default_db()
                     .filter(|db| !db.is_empty())
                     .map(str::to_owned)
@@ -372,7 +378,7 @@ impl DocumentManager {
     /// `ConfigurationException` when the encryption is not configured.
     pub fn get_client_encryption(&self) -> Result<Box<dyn ClientEncryption>, Thrown> {
         self.client
-            .create_client_encryption(&self.config.get_client_encryption_options()?)
+            .create_client_encryption(&self.get_configuration().get_client_encryption_options()?)
     }
 
     /// `getDocumentCollections()`.

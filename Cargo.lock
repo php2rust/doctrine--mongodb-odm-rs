@@ -1814,6 +1814,7 @@ dependencies = [
  "php2rs-doctrine-persistence",
  "php2rs-mongodb-mongodb",
  "php2rs-rustfony-console",
+ "regex",
  "sha1",
  "symfony-uid",
 ]

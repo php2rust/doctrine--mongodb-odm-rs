@@ -80,7 +80,7 @@ pub struct Hints {
 
 impl Hints {
     /// The array of PHP, keyed by the `Query::HINT_*` constants.
-    pub(crate) fn to_array(&self) -> PhpArray {
+    pub fn to_array(&self) -> PhpArray {
         let mut array = PhpArray::new();
         if self.refresh {
             array.insert(1_i64, Value::Bool(true));
@@ -95,7 +95,7 @@ impl Hints {
     }
 
     /// The hints of such an array.
-    pub(crate) fn from_array(array: &PhpArray) -> Self {
+    pub fn from_array(array: &PhpArray) -> Self {
         let hint = |key: i64| array.get(&Key::Int(key));
         Self {
             refresh: hint(1).is_some_and(Value::is_truthy),

@@ -56,7 +56,8 @@ impl FilterCollection {
     /// not have.
     pub fn enable(&self, name: &str) -> Result<Arc<dyn BsonFilter>, Thrown> {
         let dm = self.dm()?;
-        let Some(class) = dm.get_configuration().get_filter(name) else {
+        let configuration = dm.get_configuration();
+        let Some(class) = configuration.get_filter(name) else {
             return Err(mongodb_exception::invalid_argument(format!(
                 "Filter '{name}' does not exist."
             )));

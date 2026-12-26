@@ -31,7 +31,11 @@ use crate::persisters::document_persister::DocumentPersister;
 use crate::poison::IgnorePoison;
 use crate::query::{Builder, QueryExpressionVisitor};
 use crate::unit_of_work::Hints;
-use crate::{lock_mode, mongodb_exception, util};
+use crate::{aggregation, lock_mode, mongodb_exception, util};
+
+mod grid_fs;
+
+pub use grid_fs::UploadOptions;
 
 /// `DocumentRepository`.
 pub struct DocumentRepository {
@@ -96,6 +100,11 @@ impl DocumentRepository {
         }
         Err(mongodb_exception::invalid_document_repository(class_name))
     }
+
+    /// `ViewRepository`, which the repository class of a view must
+    /// implement: its method `createViewAggregation($builder)` adds the
+    /// stages of the view to the builder.
+    pub const VIEW_REPOSITORY: &'static str = "Doctrine\\ODM\\MongoDB\\Repository\\ViewRepository";
 
     /// `DefaultGridFSRepository`.
     pub const DEFAULT_GRID_FS_CLASS: &'static str =
@@ -177,6 +186,15 @@ impl DocumentRepository {
     /// `MongoDBException` when the document manager is gone.
     pub fn create_query_builder(&self) -> Result<Builder, Thrown> {
         Ok(Builder::new(&self.dm()?, self.class.name()))
+    }
+
+    /// `createAggregationBuilder()`.
+    ///
+    /// # Errors
+    ///
+    /// `MongoDBException` when the document manager is gone.
+    pub fn create_aggregation_builder(&self) -> Result<aggregation::Builder, Thrown> {
+        self.dm()?.create_aggregation_builder(self.class.name())
     }
 
     /// `find($id)`.
@@ -463,7 +481,7 @@ fn repository_class_name(
     metadata: &ClassMetadata,
     document_name: &str,
 ) -> Result<String, Thrown> {
-    let (custom, embedded, view) = {
+    let (custom, embedded, view, file) = {
         let info = metadata.read();
         (
             info.custom_repository_class_name
@@ -471,30 +489,36 @@ fn repository_class_name(
                 .filter(|c| !c.is_empty()),
             info.is_embedded_document,
             info.is_view,
+            info.is_file,
         )
     };
     let repository_class = custom.unwrap_or_else(|| {
-        dm.get_configuration()
-            .get_default_document_repository_class_name()
-            .to_owned()
+        let configuration = dm.get_configuration();
+        if file {
+            configuration.get_default_grid_fs_repository_class_name()
+        } else {
+            configuration.get_default_document_repository_class_name()
+        }
+        .to_owned()
     });
-    if view {
-        return Err(mapping_exception::invalid_repository_class(
-            document_name,
-            &repository_class,
-            "Doctrine\\ODM\\MongoDB\\Repository\\ViewRepository",
-        ));
-    }
-    if embedded {
+    let is = |class: &str| {
+        repository_class.eq_ignore_ascii_case(class) || php_reflection::is_a(&repository_class, class)
+    };
+    let required = if file {
+        DocumentRepository::GRID_FS_REPOSITORY
+    } else if view {
+        DocumentRepository::VIEW_REPOSITORY
+    } else if embedded {
         return Err(mongodb_exception::cannot_create_repository(document_name));
-    }
-    if !repository_class.eq_ignore_ascii_case(DocumentRepository::CLASS)
-        && !php_reflection::is_a(&repository_class, DocumentRepository::CLASS)
-    {
+    } else {
+        DocumentRepository::CLASS
+    };
+    let default_file = file && is(DocumentRepository::DEFAULT_GRID_FS_CLASS);
+    if !default_file && !is(required) {
         return Err(mapping_exception::invalid_repository_class(
             document_name,
             &repository_class,
-            DocumentRepository::CLASS,
+            required,
         ));
     }
     Ok(repository_class)

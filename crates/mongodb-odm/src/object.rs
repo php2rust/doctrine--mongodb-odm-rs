@@ -27,8 +27,9 @@
     reason = "a PHP object is a handle shared by every variable that holds it"
 )]
 
+use std::collections::HashMap;
 use std::fmt;
-use std::sync::{Arc, Mutex, RwLock, Weak};
+use std::sync::{Arc, LazyLock, Mutex, RwLock, Weak};
 
 use php2rs_compatibility_tools::value::lazy_properties::LazyProperties;
 use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject, Thrown, Value};
@@ -557,27 +558,36 @@ pub fn void_method(
     Arc::new(move |this, call| body(this, call).map(|()| Value::Null))
 }
 
-static METHODS: RwLock<Vec<(String, String, MethodBody)>> = RwLock::new(Vec::new());
+/// The bodies by class, then by method (names in lowercase).
+type Methods = HashMap<String, HashMap<String, MethodBody>>;
+
+static METHODS: LazyLock<RwLock<Methods>> = LazyLock::new(RwLock::default);
 
 /// Declares the body of `$class::$method()`.
 pub fn register_method(class: &str, method: &str, body: MethodBody) {
-    let mut methods = METHODS.write().ignore_poison();
-    methods.retain(|(c, m, _)| !(c.eq_ignore_ascii_case(class) && m.eq_ignore_ascii_case(method)));
-    methods.push((class.to_owned(), method.to_owned(), body));
+    METHODS
+        .write()
+        .ignore_poison()
+        .entry(class.to_ascii_lowercase())
+        .or_default()
+        .insert(method.to_ascii_lowercase(), body);
 }
 
 /// The body of `$class::$method()`, looked up through the parent classes
 /// (class and method names are case-insensitive).
 pub fn find_method(class: &str, method: &str) -> Option<MethodBody> {
-    let methods = METHODS.read().ignore_poison();
+    let method = method.to_ascii_lowercase();
     let mut current = Some(class.to_owned());
     let mut depth = 0;
     while let Some(name) = current {
-        if let Some((_, _, body)) = methods
-            .iter()
-            .find(|(c, m, _)| c.eq_ignore_ascii_case(&name) && m.eq_ignore_ascii_case(method))
-        {
-            return Some(Arc::clone(body));
+        let body = METHODS
+            .read()
+            .ignore_poison()
+            .get(&name.to_ascii_lowercase())
+            .and_then(|methods| methods.get(&method))
+            .cloned();
+        if body.is_some() {
+            return body;
         }
         depth += 1;
         if depth >= 64 {
@@ -586,7 +596,6 @@ pub fn find_method(class: &str, method: &str) -> Option<MethodBody> {
         current =
             php_reflection::class_info(&name).and_then(|info| info.parent().map(str::to_owned));
     }
-    drop(methods);
     None
 }
 
