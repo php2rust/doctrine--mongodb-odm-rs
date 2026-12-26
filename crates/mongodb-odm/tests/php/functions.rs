@@ -310,14 +310,20 @@ pub fn trim(a: &[Value]) -> R {
     php::trim(&a[0], a.get(1)).map(Value::from)
 }
 
-/// `str_pad($string, $length, $pad)`, on the right.
+/// `str_pad($string, $length, $pad, $type)`: on the left with
+/// `STR_PAD_LEFT` (0), else on the right.
 pub fn str_pad(a: &[Value]) -> R {
     let mut string = ops::to_string(&a[0])?.as_bytes().to_vec();
     let length = usize::try_from(ops::to_int(&a[1])).unwrap();
     let pad = ops::to_string(&param(a, 2))?.as_bytes().to_vec();
     let pad = if pad.is_empty() { b" ".to_vec() } else { pad };
     let missing = length.saturating_sub(string.len());
-    string.extend(pad.iter().copied().cycle().take(missing));
+    let padding = pad.iter().copied().cycle().take(missing);
+    if a.get(3).is_some_and(|side| ops::to_int(side) == 0) {
+        string.splice(0..0, padding);
+    } else {
+        string.extend(padding);
+    }
     Ok(string.to_value())
 }
 
