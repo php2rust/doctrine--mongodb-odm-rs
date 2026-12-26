@@ -12,3 +12,5 @@ pub mod class_metadata_factory;
 mod class_metadata_properties;
 pub mod mapping_exception;
 pub mod property_accessors;
+pub mod xml_driver;
+pub mod xml_element;
