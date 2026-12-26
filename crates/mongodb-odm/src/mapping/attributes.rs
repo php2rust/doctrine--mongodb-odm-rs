@@ -25,7 +25,7 @@
 //! properties in declaration order (the parent's first), `null`s
 //! included, which the driver merges into the field mapping.
 //!
-//! Upstream: doctrine/mongodb-odm src/Mapping/Attribute/MappingAttribute.php src/Mapping/Attribute/AbstractDocument.php src/Mapping/Attribute/Document.php src/Mapping/Attribute/MappedSuperclass.php src/Mapping/Attribute/EmbeddedDocument.php src/Mapping/Attribute/QueryResultDocument.php src/Mapping/Attribute/AbstractField.php src/Mapping/Attribute/Field.php src/Mapping/Attribute/Id.php src/Mapping/Attribute/EmbedOne.php src/Mapping/Attribute/EmbedMany.php src/Mapping/Attribute/ReferenceOne.php src/Mapping/Attribute/ReferenceMany.php src/Mapping/Attribute/AbstractIndex.php src/Mapping/Attribute/Index.php src/Mapping/Attribute/UniqueIndex.php src/Mapping/Attribute/AlsoLoad.php src/Mapping/Attribute/Version.php src/Mapping/Attribute/Lock.php src/Mapping/Attribute/InheritanceType.php src/Mapping/Attribute/DiscriminatorField.php src/Mapping/Attribute/DiscriminatorMap.php src/Mapping/Attribute/DiscriminatorValue.php src/Mapping/Attribute/DefaultDiscriminatorValue.php src/Mapping/Attribute/ChangeTrackingPolicy.php src/Mapping/Attribute/ReadPreference.php src/Mapping/Attribute/HasLifecycleCallbacks.php src/Mapping/Attribute/PrePersist.php src/Mapping/Attribute/PostPersist.php src/Mapping/Attribute/PreUpdate.php src/Mapping/Attribute/PostUpdate.php src/Mapping/Attribute/PreRemove.php src/Mapping/Attribute/PostRemove.php src/Mapping/Attribute/PreLoad.php src/Mapping/Attribute/PostLoad.php src/Mapping/Attribute/PreFlush.php
+//! Upstream: doctrine/mongodb-odm src/Mapping/Attribute/MappingAttribute.php src/Mapping/Attribute/AbstractDocument.php src/Mapping/Attribute/Document.php src/Mapping/Attribute/MappedSuperclass.php src/Mapping/Attribute/EmbeddedDocument.php src/Mapping/Attribute/QueryResultDocument.php src/Mapping/Attribute/AbstractField.php src/Mapping/Attribute/Field.php src/Mapping/Attribute/Id.php src/Mapping/Attribute/EmbedOne.php src/Mapping/Attribute/EmbedMany.php src/Mapping/Attribute/ReferenceOne.php src/Mapping/Attribute/ReferenceMany.php src/Mapping/Attribute/AbstractIndex.php src/Mapping/Attribute/Index.php src/Mapping/Attribute/UniqueIndex.php src/Mapping/Attribute/AlsoLoad.php src/Mapping/Attribute/Version.php src/Mapping/Attribute/Lock.php src/Mapping/Attribute/InheritanceType.php src/Mapping/Attribute/DiscriminatorField.php src/Mapping/Attribute/DiscriminatorMap.php src/Mapping/Attribute/DiscriminatorValue.php src/Mapping/Attribute/DefaultDiscriminatorValue.php src/Mapping/Attribute/ChangeTrackingPolicy.php src/Mapping/Attribute/ReadPreference.php src/Mapping/Attribute/HasLifecycleCallbacks.php src/Mapping/Attribute/PrePersist.php src/Mapping/Attribute/PostPersist.php src/Mapping/Attribute/PreUpdate.php src/Mapping/Attribute/PostUpdate.php src/Mapping/Attribute/PreRemove.php src/Mapping/Attribute/PostRemove.php src/Mapping/Attribute/PreLoad.php src/Mapping/Attribute/PostLoad.php src/Mapping/Attribute/PreFlush.php src/Mapping/Attribute/File.php src/Mapping/Attribute/View.php src/Mapping/Attribute/Encrypt.php src/Mapping/EncryptQuery.php src/Mapping/Attribute/SearchIndex.php src/Mapping/Attribute/VectorSearchIndex.php src/Mapping/Attribute/ShardKey.php src/Mapping/Attribute/TimeSeries.php src/Mapping/TimeSeries/Granularity.php src/Mapping/Attribute/Validation.php src/Mapping/Attribute/File/ChunkSize.php src/Mapping/Attribute/File/Filename.php src/Mapping/Attribute/File/Length.php src/Mapping/Attribute/File/Metadata.php src/Mapping/Attribute/File/UploadDate.php
 
 #![expect(
     clippy::disallowed_types,
@@ -35,8 +35,11 @@
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, RwLock};
 
-use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::object::EnumCase;
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value, php_array};
+use php2rs_mongodb_mongodb::php2rs_ext_mongodb::bson::UtcDateTime;
 
+pub use crate::mapping::class_metadata::TimeSeries;
 use crate::poison::IgnorePoison;
 
 /// `ClassMetadata::ONE`.
@@ -352,6 +355,43 @@ impl ReferenceMany {
     }
 }
 
+/// `#[File\ChunkSize]`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ChunkSize;
+
+/// `#[File\Filename]`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Filename;
+
+/// `#[File\Length]`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Length;
+
+/// `#[File\UploadDate]`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct UploadDate;
+
+/// `#[File\Metadata]`: an embedded document in the field `metadata`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Metadata(pub Embedded);
+
+impl Metadata {
+    /// `#[File\Metadata(targetDocument: $target)]`.
+    pub fn target(target_document: &str) -> Self {
+        Self(EmbedOne::target(target_document).0)
+    }
+}
+
+/// A field of a `GridFS` file that the server writes.
+fn file_field(name: &str, type_name: &str) -> AbstractField {
+    AbstractField {
+        name: Some(name.to_owned()),
+        r#type: Some(type_name.to_owned()),
+        not_saved: true,
+        ..AbstractField::default()
+    }
+}
+
 /// A field attribute (`AbstractField` subclass).
 #[derive(Debug, Clone, PartialEq)]
 pub enum FieldAttribute {
@@ -367,6 +407,16 @@ pub enum FieldAttribute {
     ReferenceOne(ReferenceOne),
     /// `#[ReferenceMany]`.
     ReferenceMany(ReferenceMany),
+    /// `#[File\ChunkSize]`.
+    ChunkSize(ChunkSize),
+    /// `#[File\Filename]`.
+    Filename(Filename),
+    /// `#[File\Length]`.
+    Length(Length),
+    /// `#[File\UploadDate]`.
+    UploadDate(UploadDate),
+    /// `#[File\Metadata]`.
+    Metadata(Metadata),
 }
 
 impl FieldAttribute {
@@ -422,6 +472,17 @@ impl FieldAttribute {
                 array.insert("storeEmptyArray", Value::Bool(many.store_empty_array));
                 array.insert("cascade", many.reference.cascade.clone());
             }
+            Self::ChunkSize(_) => file_field("chunkSize", "int").write(&mut array),
+            Self::Filename(_) => file_field("filename", "string").write(&mut array),
+            Self::Length(_) => file_field("length", "int").write(&mut array),
+            Self::UploadDate(_) => file_field("uploadDate", "date").write(&mut array),
+            Self::Metadata(Metadata(embedded)) => {
+                let mut field = embedded.field.clone();
+                field.name = Some("metadata".to_owned());
+                field.r#type = Some(ONE.to_owned());
+                field.write(&mut array);
+                write_embedded(embedded, &mut array);
+            }
         }
         array
     }
@@ -456,8 +517,12 @@ pub struct Document {
     pub collection: Value,
     /// `$repositoryClass`.
     pub repository_class: Option<String>,
+    /// `$indexes` (deprecated upstream).
+    pub indexes: Vec<Index>,
     /// `$readOnly`.
     pub read_only: bool,
+    /// `$shardKey`.
+    pub shard_key: Option<String>,
     /// `$writeConcern`.
     pub write_concern: Value,
 }
@@ -470,6 +535,40 @@ impl Document {
             ..Self::default()
         }
     }
+}
+
+/// `#[File]`: a `GridFS` file.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct File {
+    /// `$db`.
+    pub db: Option<String>,
+    /// `$bucketName`.
+    pub bucket_name: Option<String>,
+    /// `$repositoryClass`.
+    pub repository_class: Option<String>,
+    /// `$indexes` (deprecated upstream).
+    pub indexes: Vec<Index>,
+    /// `$readOnly`.
+    pub read_only: bool,
+    /// `$shardKey`.
+    pub shard_key: Option<String>,
+    /// `$writeConcern`.
+    pub write_concern: Value,
+    /// `$chunkSizeBytes`.
+    pub chunk_size_bytes: Option<i64>,
+}
+
+/// `#[View]`.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct View {
+    /// `$db`.
+    pub db: Option<String>,
+    /// `$view`: the name of the view.
+    pub view: Option<String>,
+    /// `$rootClass`: the document that the view reads.
+    pub root_class: Option<String>,
+    /// `$repositoryClass`.
+    pub repository_class: Option<String>,
 }
 
 /// `#[MappedSuperclass]`.
@@ -523,6 +622,127 @@ impl Index {
     }
 }
 
+/// `#[SearchIndex]`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct SearchIndex {
+    /// `$name`.
+    pub name: Option<String>,
+    /// `$dynamic`.
+    pub dynamic: Option<bool>,
+    /// `$fields`.
+    pub fields: Option<PhpArray>,
+    /// `$analyzer`.
+    pub analyzer: Option<String>,
+    /// `$searchAnalyzer`.
+    pub search_analyzer: Option<String>,
+    /// `$analyzers`.
+    pub analyzers: Option<PhpArray>,
+    /// `$storedSource`: a boolean or an array.
+    pub stored_source: Value,
+    /// `$synonyms`.
+    pub synonyms: Option<PhpArray>,
+}
+
+/// `#[VectorSearchIndex]`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct VectorSearchIndex {
+    /// `$fields`.
+    pub fields: PhpArray,
+    /// `$name`.
+    pub name: Option<String>,
+}
+
+/// `#[ShardKey]`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ShardKey {
+    /// `$keys`.
+    pub keys: PhpArray,
+    /// `$unique`.
+    pub unique: Option<bool>,
+    /// `$numInitialChunks`.
+    pub num_initial_chunks: Option<i64>,
+}
+
+/// `#[Validation]`.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Validation {
+    /// `$validator`: the expression as extended JSON.
+    pub validator: Option<String>,
+    /// `$action`.
+    pub action: Option<String>,
+    /// `$level`.
+    pub level: Option<String>,
+}
+
+/// `Mapping\EncryptQuery`: the queries that an encrypted field supports.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EncryptQuery {
+    /// `EncryptQuery::Equality`.
+    Equality,
+    /// `EncryptQuery::Range`.
+    Range,
+}
+
+impl EncryptQuery {
+    /// The PHP class.
+    pub const CLASS: &'static str = "Doctrine\\ODM\\MongoDB\\Mapping\\EncryptQuery";
+
+    /// The case as a PHP value.
+    pub fn value(self) -> Value {
+        let (name, value) = match self {
+            Self::Equality => ("Equality", "equality"),
+            Self::Range => ("Range", "range"),
+        };
+        Value::Object(EnumCase::new(Self::CLASS, name, Some(Value::from(value))).object())
+    }
+}
+
+/// `#[Encrypt]`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Encrypt {
+    /// `$queryType`.
+    pub query_type: Option<EncryptQuery>,
+    /// `$min`: a number, a `UTCDateTime`, or a date, which becomes one.
+    pub min: Value,
+    /// `$max`: as `$min`.
+    pub max: Value,
+    /// `$sparsity`.
+    pub sparsity: Option<i64>,
+    /// `$precision`.
+    pub precision: Option<i64>,
+    /// `$trimFactor`.
+    pub trim_factor: Option<i64>,
+    /// `$contention`.
+    pub contention: Option<i64>,
+}
+
+/// `$date instanceof DateTimeInterface ? new UTCDateTime($date) : $date`.
+fn utc_date_time(value: &Value) -> Result<Value, Thrown> {
+    if value
+        .as_object()
+        .is_some_and(|object| object.instance_of("DateTimeInterface"))
+    {
+        return UtcDateTime::new(value).map(UtcDateTime::object);
+    }
+    Ok(value.clone())
+}
+
+impl Encrypt {
+    /// `(array) $attribute`: the public properties in PHP's declaration
+    /// order.
+    pub fn to_array(&self) -> Result<PhpArray, Thrown> {
+        Ok(php_array! {
+            "min" => utc_date_time(&self.min)?,
+            "max" => utc_date_time(&self.max)?,
+            "queryType" => self.query_type.map_or(Value::Null, EncryptQuery::value),
+            "sparsity" => opt_int(self.sparsity),
+            "precision" => opt_int(self.precision),
+            "trimFactor" => opt_int(self.trim_factor),
+            "contention" => opt_int(self.contention),
+        })
+    }
+}
+
 /// `#[AlsoLoad($value, $name)]`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AlsoLoad {
@@ -541,6 +761,10 @@ pub struct AlsoLoad {
 pub enum MappingAttribute {
     /// `#[Document]`.
     Document(Document),
+    /// `#[File]`.
+    File(File),
+    /// `#[View]`.
+    View(View),
     /// `#[MappedSuperclass]`.
     MappedSuperclass(MappedSuperclass),
     /// `#[EmbeddedDocument]`.
@@ -551,6 +775,20 @@ pub enum MappingAttribute {
     Field(FieldAttribute),
     /// `#[Index]` or `#[UniqueIndex]`.
     Index(Index),
+    /// `#[Indexes]` (`Annotations\Indexes`, deprecated upstream).
+    Indexes(Vec<Index>),
+    /// `#[SearchIndex]`.
+    SearchIndex(SearchIndex),
+    /// `#[VectorSearchIndex]`.
+    VectorSearchIndex(VectorSearchIndex),
+    /// `#[ShardKey]`.
+    ShardKey(ShardKey),
+    /// `#[TimeSeries]`.
+    TimeSeries(TimeSeries),
+    /// `#[Validation]`.
+    Validation(Validation),
+    /// `#[Encrypt]`.
+    Encrypt(Encrypt),
     /// `#[AlsoLoad]`.
     AlsoLoad(AlsoLoad),
     /// `#[Version]`.
@@ -584,6 +822,8 @@ impl MappingAttribute {
     pub const fn document_short_name(&self) -> Option<&'static str> {
         match self {
             Self::Document(_) => Some("Document"),
+            Self::File(_) => Some("File"),
+            Self::View(_) => Some("View"),
             Self::MappedSuperclass(_) => Some("MappedSuperclass"),
             Self::EmbeddedDocument(_) => Some("EmbeddedDocument"),
             Self::QueryResultDocument(_) => Some("QueryResultDocument"),
@@ -606,6 +846,14 @@ macro_rules! from_attribute {
 
 from_attribute!(
     Document => Document,
+    File => File,
+    View => View,
+    SearchIndex => SearchIndex,
+    VectorSearchIndex => VectorSearchIndex,
+    ShardKey => ShardKey,
+    TimeSeries => TimeSeries,
+    Validation => Validation,
+    Encrypt => Encrypt,
     MappedSuperclass => MappedSuperclass,
     EmbeddedDocument => EmbeddedDocument,
     QueryResultDocument => QueryResultDocument,
@@ -626,7 +874,19 @@ macro_rules! from_field {
     };
 }
 
-from_field!(Field, Id, EmbedOne, EmbedMany, ReferenceOne, ReferenceMany);
+from_field!(
+    Field,
+    Id,
+    EmbedOne,
+    EmbedMany,
+    ReferenceOne,
+    ReferenceMany,
+    ChunkSize,
+    Filename,
+    Length,
+    UploadDate,
+    Metadata,
+);
 
 /// The attributes of one class, its properties and its methods, in
 /// declaration order.

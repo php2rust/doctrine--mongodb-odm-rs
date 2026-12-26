@@ -538,7 +538,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -1814,6 +1814,8 @@ dependencies = [
  "php2rs-doctrine-persistence",
  "php2rs-mongodb-mongodb",
  "php2rs-rustfony-console",
+ "sha1",
+ "symfony-uid",
 ]
 
 [[package]]
@@ -1830,7 +1832,7 @@ dependencies = [
 [[package]]
 name = "php2rs-ext-mongodb"
 version = "0.1.0+2.6.0"
-source = "git+https://github.com/php2rust/mongodb--mongo-php-library-rs?branch=main#1bcb127730f0f9183e24ba3f0baef408b6376c08"
+source = "git+https://github.com/php2rust/mongodb--mongo-php-library-rs?branch=main#0b3bd51fd076c0c8415ae70a381643767500df0f"
 dependencies = [
  "mongodb",
  "php2rs-compatibility-tools",
@@ -1854,7 +1856,7 @@ dependencies = [
 [[package]]
 name = "php2rs-mongodb-mongodb"
 version = "0.1.0+2.6.0"
-source = "git+https://github.com/php2rust/mongodb--mongo-php-library-rs?branch=main#1bcb127730f0f9183e24ba3f0baef408b6376c08"
+source = "git+https://github.com/php2rust/mongodb--mongo-php-library-rs?branch=main#0b3bd51fd076c0c8415ae70a381643767500df0f"
 dependencies = [
  "php2rs-compatibility-tools",
  "php2rs-ext-mongodb",
@@ -1864,7 +1866,7 @@ dependencies = [
 [[package]]
 name = "php2rs-php-fig-container"
 version = "0.1.0+2.0.2"
-source = "git+https://github.com/php2rust/php-fig--container-rs?branch=main#e4e2defdeb51250eba02b8d3f3356a375db604ac"
+source = "git+https://github.com/php2rust/php-fig--container-rs?branch=main#1008c4f11ce99d35acee9cf0c7ebd53881d61057"
 dependencies = [
  "php2rs-compatibility-tools",
 ]
@@ -1872,7 +1874,7 @@ dependencies = [
 [[package]]
 name = "php2rs-php-fig-log"
 version = "0.1.0+3.0.2"
-source = "git+https://github.com/php2rust/php-fig--log-rs?branch=main#22b91581c73fcb870a11fdab620ef899b3d6951a"
+source = "git+https://github.com/php2rust/php-fig--log-rs?branch=main#0ae8d1d8fb72fc3e587ffc95d7518c66f38fb846"
 dependencies = [
  "php2rs-compatibility-tools",
 ]
@@ -1973,10 +1975,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "php2rust-date"
+version = "0.1.0"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#6788f8182ae5e98f5ea061e2da549267c32b3cc1"
+dependencies = [
+ "php2rs-compatibility-tools",
+]
+
+[[package]]
 name = "php2rust-doctrine-mongodb-odm"
 version = "0.1.0"
 dependencies = [
  "php2rs-doctrine-mongodb-odm",
+]
+
+[[package]]
+name = "php2rust-regex"
+version = "0.1.0"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#6788f8182ae5e98f5ea061e2da549267c32b3cc1"
+dependencies = [
+ "php2rs-compatibility-tools",
+]
+
+[[package]]
+name = "php2rust-value"
+version = "0.1.0"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#6788f8182ae5e98f5ea061e2da549267c32b3cc1"
+dependencies = [
+ "php2rs-compatibility-tools",
 ]
 
 [[package]]
@@ -2262,7 +2288,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -2460,6 +2486,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
 
 [[package]]
+name = "siphasher"
+version = "1.0.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cec46f711611ccc34f2e73b2c8a1ae785dc993c84467a374c7f9f70cc30acfb5"
+
+[[package]]
 name = "slab"
 version = "0.4.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2522,6 +2554,21 @@ name = "subtle"
 version = "2.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
+
+[[package]]
+name = "symfony-uid"
+version = "0.1.0"
+source = "git+https://github.com/php2rust/symfony--symfony-rs?branch=main#6cdd0bab7f7cd4903b1b5633f70b1c6ca74b9496"
+dependencies = [
+ "getrandom 0.4.4",
+ "md-5",
+ "php2rust-date",
+ "php2rust-regex",
+ "php2rust-value",
+ "sha1",
+ "sha2",
+ "siphasher",
+]
 
 [[package]]
 name = "syn"

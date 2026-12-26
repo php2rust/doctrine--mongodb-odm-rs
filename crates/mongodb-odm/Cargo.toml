@@ -23,6 +23,15 @@ php2rs-doctrine-collections = { version = "0.1.0", git = "https://github.com/php
 php2rs-doctrine-event-manager = { version = "0.1.0", git = "https://github.com/php2rust/doctrine--event-manager-rs", branch = "main" }
 # The schema commands.
 symfony-console = { package = "php2rs-rustfony-console", version = "0.1.0", git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
+# The `uuid` type and the identifiers with UUID objects.
+symfony-uid = { version = "0.1.0", git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main", optional = true }
+# UuidGenerator.
+sha1 = "0.11.0"
+
+[features]
+default = ["uid"]
+# symfony/uid: the `uuid` type, and automatic identifiers of a UUID class.
+uid = ["dep:symfony-uid"]
 
 [[test]]
 name = "main"

@@ -170,3 +170,13 @@ pub fn clone_object(object: &Object) -> Result<Object, Thrown> {
     }
     Ok(copy)
 }
+
+/// A value, or `null`.
+pub fn nullable<T: Into<Value>>(value: Option<T>) -> Value {
+    value.map_or(Value::Null, Into::into)
+}
+
+/// `(string) $value` as text.
+pub fn lossy(value: &Value) -> Result<String, Thrown> {
+    Ok(to_string(value)?.to_string_lossy().into_owned())
+}

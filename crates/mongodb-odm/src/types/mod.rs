@@ -5,15 +5,20 @@
 //! A type's `closureToPHP()` is PHP code the hydrator generator inlines;
 //! here [`Type::closure_to_php`] runs what that code does.
 //!
-//! Not ported: `decimal128` (needs ext-bcmath), `uuid` (symfony/uid) and
-//! the `vector_*` types.
-//!
 //! Upstream: doctrine/mongodb-odm src/Types/Type.php src/Types/IdType.php src/Types/IntIdType.php src/Types/CustomIdType.php src/Types/BooleanType.php src/Types/IntType.php src/Types/Int64Type.php src/Types/FloatType.php src/Types/StringType.php src/Types/DateType.php src/Types/DateImmutableType.php src/Types/KeyType.php src/Types/TimestampType.php src/Types/BinDataType.php src/Types/BinDataFuncType.php src/Types/BinDataByteArrayType.php src/Types/BinDataUUIDType.php src/Types/BinDataUUIDRFC4122Type.php src/Types/BinDataMD5Type.php src/Types/BinDataCustomType.php src/Types/HashType.php src/Types/CollectionType.php src/Types/ObjectIdType.php src/Types/RawType.php src/Types/Incrementable.php src/Types/Versionable.php src/Types/ClosureToPHP.php src/Types/InvalidTypeException.php
 
 #![expect(
     clippy::disallowed_types,
     reason = "a type is a flyweight PHP object shared by the registry and every mapping (`Type::getType()`)"
 )]
+
+mod binary_uuid_type;
+mod decimal128_type;
+mod vector_type;
+
+pub use binary_uuid_type::BinaryUuidType;
+pub use decimal128_type::Decimal128Type;
+pub use vector_type::VectorFieldType;
 
 use std::fmt;
 use std::sync::{Arc, LazyLock, RwLock};
@@ -78,6 +83,16 @@ pub const COLLECTION: &str = "collection";
 pub const OBJECTID: &str = "object_id";
 /// `Type::RAW`.
 pub const RAW: &str = "raw";
+/// `Type::DECIMAL128`.
+pub const DECIMAL128: &str = "decimal128";
+/// `Type::UUID`.
+pub const UUID: &str = "uuid";
+/// `Type::VECTOR_FLOAT32`.
+pub const VECTOR_FLOAT32: &str = "vector_float32";
+/// `Type::VECTOR_INT8`.
+pub const VECTOR_INT8: &str = "vector_int8";
+/// `Type::VECTOR_PACKED_BIT`.
+pub const VECTOR_PACKED_BIT: &str = "vector_packed_bit";
 /// `Type::INTID` (deprecated).
 pub const INTID: &str = "int_id";
 /// `Type::INTEGER` (deprecated).
@@ -181,6 +196,11 @@ fn float_cast(value: &Value) -> Value {
         return Value::Float(int.value() as f64);
     }
     Value::Float(numeric::float_cast(value))
+}
+
+/// The BSON binary value that this value is.
+fn binary_of(value: &Value) -> Option<&Binary> {
+    value.as_object().and_then(|o| o.downcast_ref::<Binary>())
 }
 
 fn object_id_of(value: &Value) -> Option<ObjectId> {
@@ -836,11 +856,16 @@ fn builtin(name: &str) -> Option<TypeRef> {
         COLLECTION => Arc::new(CollectionType),
         OBJECTID => Arc::new(ObjectIdType),
         RAW => Arc::new(RawType),
+        DECIMAL128 => Arc::new(Decimal128Type),
+        UUID => Arc::new(BinaryUuidType),
+        VECTOR_FLOAT32 => Arc::new(VectorFieldType::FLOAT32),
+        VECTOR_INT8 => Arc::new(VectorFieldType::INT8),
+        VECTOR_PACKED_BIT => Arc::new(VectorFieldType::PACKED_BIT),
         _ => return None,
     })
 }
 
-const BUILTIN_NAMES: [&str; 25] = [
+const BUILTIN_NAMES: [&str; 30] = [
     ID,
     INTID,
     CUSTOMID,
@@ -866,6 +891,11 @@ const BUILTIN_NAMES: [&str; 25] = [
     COLLECTION,
     OBJECTID,
     RAW,
+    DECIMAL128,
+    UUID,
+    VECTOR_FLOAT32,
+    VECTOR_INT8,
+    VECTOR_PACKED_BIT,
 ];
 
 /// `Type::$typesMap` with `Type::$typeObjects`: one instance per name.
@@ -963,6 +993,9 @@ fn type_from_object(object: &Object) -> Option<TypeRef> {
     }
     if object.instance_of("DateTimeInterface") {
         return get_type(DATE).ok();
+    }
+    if object.instance_of("Symfony\\Component\\Uid\\Uuid") {
+        return get_type(UUID).ok();
     }
     get_type(object.class()).ok()
 }

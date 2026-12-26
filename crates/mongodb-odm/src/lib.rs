@@ -26,6 +26,7 @@ pub mod tools;
 pub mod types;
 pub mod unit_of_work;
 mod util;
+mod uuid;
 
 pub use configuration::Configuration;
 pub use document_manager::DocumentManager;

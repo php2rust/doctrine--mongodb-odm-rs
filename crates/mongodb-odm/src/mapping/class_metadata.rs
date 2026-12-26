@@ -6,8 +6,6 @@
 //! in mapping order. The state sits behind a lock: the factory and the
 //! driver fill it in ([`ClassMetadata::write`]); everything after reads it.
 //!
-//! Not ported: `GridFS` files, views, time series, search indexes, schema
-//! validation, encryption, and the `UUID` and `ALNUM` id strategies.
 //! `isAssociationInverseSide()` throws `BadMethodCallException` upstream;
 //! the persistence trait's `is_association_inverse_side()` returns a
 //! `bool`, so it answers `false`.
@@ -23,7 +21,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 use php2rs_compatibility_tools::value::object::EnumCase;
-use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value, php_array};
 use php2rs_doctrine_event_manager::EventArgs;
 use php2rs_doctrine_persistence::mapping::ClassMetadata as PersistenceClassMetadata;
 use php2rs_doctrine_persistence::php_reflection::{self, ReflectionClass};
@@ -33,6 +31,7 @@ use crate::mapping::mapping_exception;
 use crate::mapping::property_accessors::{self, Accessor};
 use crate::object::{self, Call, DocumentObject};
 use crate::poison::IgnorePoison;
+use crate::uuid::{UUID_V1, UUID_V4, UUID_V7};
 use crate::{mongodb_exception, types, util};
 
 /// `ClassMetadata::GENERATOR_TYPE_AUTO`.
@@ -80,6 +79,44 @@ pub const INHERITANCE_TYPE_NONE: i64 = 1;
 pub const INHERITANCE_TYPE_SINGLE_COLLECTION: i64 = 2;
 /// `ClassMetadata::INHERITANCE_TYPE_COLLECTION_PER_CLASS`.
 pub const INHERITANCE_TYPE_COLLECTION_PER_CLASS: i64 = 3;
+
+/// `ClassMetadata::SCHEMA_VALIDATION_ACTION_ERROR`.
+pub const SCHEMA_VALIDATION_ACTION_ERROR: &str = "error";
+/// `ClassMetadata::SCHEMA_VALIDATION_ACTION_WARN`.
+pub const SCHEMA_VALIDATION_ACTION_WARN: &str = "warn";
+/// `ClassMetadata::SCHEMA_VALIDATION_LEVEL_OFF`.
+pub const SCHEMA_VALIDATION_LEVEL_OFF: &str = "off";
+/// `ClassMetadata::SCHEMA_VALIDATION_LEVEL_STRICT`.
+pub const SCHEMA_VALIDATION_LEVEL_STRICT: &str = "strict";
+/// `ClassMetadata::SCHEMA_VALIDATION_LEVEL_MODERATE`.
+pub const SCHEMA_VALIDATION_LEVEL_MODERATE: &str = "moderate";
+
+/// `ClassMetadata::DEFAULT_SEARCH_INDEX_NAME`.
+pub const DEFAULT_SEARCH_INDEX_NAME: &str = "default";
+/// `ClassMetadata::VECTOR_SIMILARITY_EUCLIDEAN`.
+pub const VECTOR_SIMILARITY_EUCLIDEAN: &str = "euclidean";
+/// `ClassMetadata::VECTOR_SIMILARITY_COSINE`.
+pub const VECTOR_SIMILARITY_COSINE: &str = "cosine";
+/// `ClassMetadata::VECTOR_SIMILARITY_DOT_PRODUCT`.
+pub const VECTOR_SIMILARITY_DOT_PRODUCT: &str = "dotProduct";
+/// `ClassMetadata::VECTOR_QUANTIZATION_NONE`.
+pub const VECTOR_QUANTIZATION_NONE: &str = "none";
+/// `ClassMetadata::VECTOR_QUANTIZATION_SCALAR`.
+pub const VECTOR_QUANTIZATION_SCALAR: &str = "scalar";
+/// `ClassMetadata::VECTOR_QUANTIZATION_BINARY`.
+pub const VECTOR_QUANTIZATION_BINARY: &str = "binary";
+/// `ClassMetadata::VECTOR_AUTOEMBEDDING_MODALITY_TEXT`.
+pub const VECTOR_AUTOEMBEDDING_MODALITY_TEXT: &str = "text";
+
+/// The fields that a `GridFS` file can have.
+const ALLOWED_GRIDFS_FIELDS: [&str; 6] = [
+    "_id",
+    "chunkSize",
+    "filename",
+    "length",
+    "metadata",
+    "uploadDate",
+];
 
 /// `ClassMetadata::CHANGETRACKING_DEFERRED_IMPLICIT`.
 pub const CHANGETRACKING_DEFERRED_IMPLICIT: i64 = 1;
@@ -179,8 +216,17 @@ pub struct ClassMetadataInfo {
     pub identifier: Option<String>,
     /// `$indexes`: `['keys' => ..., 'options' => ...]` each.
     pub indexes: Vec<PhpArray>,
-    /// `$shardKey`.
+    /// `$searchIndexes`: `['definition' => ..., 'name' => ..., 'type' =>
+    /// ...]` each.
+    pub search_indexes: Vec<PhpArray>,
+    /// `$shardKey`: `['keys' => ..., 'options' => ...]`, or empty.
     pub shard_key: PhpArray,
+    /// `$validator`: the schema validation, `null` without one.
+    pub validator: Value,
+    /// `$validationAction`.
+    pub validation_action: String,
+    /// `$validationLevel`.
+    pub validation_level: String,
     /// `$customRepositoryClassName`.
     pub custom_repository_class_name: Option<String>,
     /// `$generatorType`.
@@ -223,8 +269,12 @@ pub struct ClassMetadataInfo {
     pub is_query_result_document: bool,
     /// `$isView`.
     pub is_view: bool,
+    /// `$rootClass`: the document that a view reads.
+    pub root_class: Option<String>,
     /// `$isFile`.
     pub is_file: bool,
+    /// `$isEncrypted`.
+    pub is_encrypted: bool,
     /// `$isReadOnly`.
     pub is_read_only: bool,
     /// `$isVersioned`.
@@ -263,6 +313,26 @@ fn lossy(value: &Value) -> Result<String, Thrown> {
     Ok(util::to_string(value)?.to_string_lossy().into_owned())
 }
 
+fn not_an_association(name: &str) -> Thrown {
+    mongodb_exception::invalid_argument(format!(
+        "Association name expected, '{name}' is not an association."
+    ))
+}
+
+/// The keys of an index: `asc` and `desc` become `1` and `-1`.
+fn directions(keys: &PhpArray) -> PhpArray {
+    keys.iter()
+        .map(|(key, value)| {
+            let direction = match value {
+                Value::String(s) if s.as_bytes().eq_ignore_ascii_case(b"asc") => Value::Int(1),
+                Value::String(s) if s.as_bytes().eq_ignore_ascii_case(b"desc") => Value::Int(-1),
+                other => other.clone(),
+            };
+            (key.clone(), direction)
+        })
+        .collect()
+}
+
 /// The backing value of an enum's first backed case.
 fn enum_backing(enum_type: &str) -> Option<Value> {
     php_reflection::class_info(enum_type)?
@@ -293,7 +363,11 @@ impl ClassMetadataInfo {
             write_concern: Value::Null,
             identifier: None,
             indexes: Vec::new(),
+            search_indexes: Vec::new(),
             shard_key: PhpArray::new(),
+            validator: Value::Null,
+            validation_action: SCHEMA_VALIDATION_ACTION_ERROR.to_owned(),
+            validation_level: SCHEMA_VALIDATION_LEVEL_STRICT.to_owned(),
             custom_repository_class_name: None,
             generator_type: GENERATOR_TYPE_AUTO,
             generator_options: PhpArray::new(),
@@ -314,13 +388,15 @@ impl ClassMetadataInfo {
             is_embedded_document: false,
             is_query_result_document: false,
             is_view: false,
+            root_class: None,
             is_file: false,
+            is_encrypted: false,
             is_read_only: false,
             is_versioned: false,
             version_field: None,
             is_lockable: false,
             lock_field: None,
-            bucket_name: None,
+            bucket_name: Some("fs".to_owned()),
             chunk_size_bytes: None,
             time_series_options: None,
             property_accessors: HashMap::new(),
@@ -432,11 +508,21 @@ impl ClassMetadataInfo {
         }
     }
 
+    fn refuse_discriminator_of_file(&self) -> Result<(), Thrown> {
+        if self.is_file {
+            return Err(mapping_exception::discriminator_not_allowed_for_grid_fs(
+                &self.name,
+            ));
+        }
+        Ok(())
+    }
+
     /// `setDiscriminatorField($discriminatorField)`.
     pub fn set_discriminator_field(
         &mut self,
         discriminator_field: Option<&str>,
     ) -> Result<(), Thrown> {
+        self.refuse_discriminator_of_file()?;
         let Some(field) = discriminator_field else {
             self.discriminator_field = None;
             return Ok(());
@@ -456,6 +542,7 @@ impl ClassMetadataInfo {
 
     /// `setDiscriminatorMap($map)`.
     pub fn set_discriminator_map(&mut self, map: &PhpArray) -> Result<(), Thrown> {
+        self.refuse_discriminator_of_file()?;
         self.sub_classes.clear();
         self.discriminator_map = PhpArray::new();
         self.discriminator_value = None;
@@ -483,14 +570,17 @@ impl ClassMetadataInfo {
     }
 
     /// `setDiscriminatorValue($value)`.
-    pub fn set_discriminator_value(&mut self, value: &str) {
+    pub fn set_discriminator_value(&mut self, value: &str) -> Result<(), Thrown> {
+        self.refuse_discriminator_of_file()?;
         self.discriminator_map
             .insert(value, Value::from(self.name.as_str()));
         self.discriminator_value = Some(Key::from(value));
+        Ok(())
     }
 
     /// `setDefaultDiscriminatorValue($defaultDiscriminatorValue)`.
     pub fn set_default_discriminator_value(&mut self, value: Option<&str>) -> Result<(), Thrown> {
+        self.refuse_discriminator_of_file()?;
         let Some(value) = value else {
             self.default_discriminator_value = None;
             return Ok(());
@@ -506,23 +596,193 @@ impl ClassMetadataInfo {
 
     /// `addIndex($keys, $options)`: `asc`/`desc` become `1`/`-1`.
     pub fn add_index(&mut self, keys: &PhpArray, options: PhpArray) {
-        let mut normalized = PhpArray::new();
-        for (key, value) in keys.iter() {
-            let value = match value {
-                Value::String(s) if s.to_string_lossy().eq_ignore_ascii_case("asc") => {
-                    Value::Int(1)
+        self.indexes
+            .push(php_array! { "keys" => directions(keys), "options" => options });
+    }
+
+    /// `addSearchIndex($definition, $name, $type)`.
+    pub fn add_search_index(
+        &mut self,
+        definition: PhpArray,
+        name: Option<&str>,
+        type_name: &str,
+    ) -> Result<(), Thrown> {
+        let name = name.unwrap_or(DEFAULT_SEARCH_INDEX_NAME);
+        match type_name {
+            "search" => {
+                let mappings = util::array(&definition, "mappings");
+                if !util::not_empty(&mappings, "dynamic") && !util::not_empty(&mappings, "fields") {
+                    return Err(mapping_exception::empty_search_index_definition(
+                        &self.name, name,
+                    ));
                 }
-                Value::String(s) if s.to_string_lossy().eq_ignore_ascii_case("desc") => {
-                    Value::Int(-1)
+            }
+            "vectorSearch" => {
+                let is_vector = |field: &Value| {
+                    matches!(field, Value::Array(field) if matches!(
+                        util::string(field, "type").as_deref(),
+                        Some("vector" | "autoEmbed")
+                    ))
+                };
+                if !util::array(&definition, "fields").values().any(is_vector) {
+                    return Err(mapping_exception::empty_vector_search_index_definition(
+                        &self.name, name,
+                    ));
                 }
-                other => other.clone(),
-            };
-            normalized.insert(key.clone(), value);
+            }
+            _ => {
+                return Err(mongodb_exception::invalid_argument(format!(
+                    "Search index type must be either \"search\" or \"vectorSearch\", \"{type_name}\" given."
+                )));
+            }
         }
-        let mut index = PhpArray::new();
-        index.insert("keys", Value::Array(normalized));
-        index.insert("options", Value::Array(options));
-        self.indexes.push(index);
+        self.search_indexes.push(php_array! {
+            "definition" => definition,
+            "name" => name,
+            "type" => type_name,
+        });
+        Ok(())
+    }
+
+    /// `setShardKey($keys, $options)`.
+    pub fn set_shard_key(&mut self, keys: &PhpArray, options: PhpArray) -> Result<(), Thrown> {
+        if self.is_inheritance_type_single_collection() && self.is_sharded() {
+            return Err(
+                mapping_exception::shard_key_in_single_coll_inheritance_subclass(&self.name),
+            );
+        }
+        if self.is_embedded_document {
+            return Err(mapping_exception::embedded_document_cant_have_shard_key(
+                &self.name,
+            ));
+        }
+        for key in keys.keys() {
+            let field = util::key_string(key);
+            let Some(mapping) = self.field_mapping(&field) else {
+                continue;
+            };
+            if matches!(
+                util::string(mapping, "type").as_deref(),
+                Some(MANY | types::COLLECTION)
+            ) {
+                return Err(mapping_exception::no_multi_key_shard_keys(
+                    &self.name, &field,
+                ));
+            }
+            if util::string(mapping, "strategy").as_deref() != Some(STORAGE_STRATEGY_SET) {
+                return Err(mapping_exception::only_set_strategy_allowed_in_shard_key(
+                    &self.name, &field,
+                ));
+            }
+        }
+        self.shard_key = php_array! { "keys" => directions(keys), "options" => options };
+        Ok(())
+    }
+
+    /// `setBucketName($bucketName)`: the collection is the one of its
+    /// files.
+    pub fn set_bucket_name(&mut self, bucket_name: &str) {
+        self.bucket_name = Some(bucket_name.to_owned());
+        self.collection = format!("{bucket_name}.files");
+    }
+
+    /// `markViewOf($rootClass)`.
+    pub fn mark_view_of(&mut self, root_class: &str) {
+        self.is_view = true;
+        self.root_class = Some(root_class.to_owned());
+    }
+
+    /// `markAsTimeSeries($options)`: the time field and the metadata field
+    /// must be mapped.
+    pub fn mark_as_time_series(&mut self, options: TimeSeries) -> Result<(), Thrown> {
+        if self.field_mapping(&options.time_field).is_none() {
+            return Err(mapping_exception::time_series_field_not_found(
+                &self.name,
+                &options.time_field,
+                "time",
+            ));
+        }
+        if let Some(meta_field) = &options.meta_field
+            && self.field_mapping(meta_field).is_none()
+        {
+            return Err(mapping_exception::time_series_field_not_found(
+                &self.name, meta_field, "metadata",
+            ));
+        }
+        self.time_series_options = Some(options);
+        Ok(())
+    }
+
+    /// `setSubclasses($subclasses)`: adds them.
+    pub fn set_subclasses(&mut self, subclasses: &[String]) {
+        self.sub_classes.extend_from_slice(subclasses);
+    }
+
+    /// `mapOneEmbedded($mapping)`.
+    pub fn map_one_embedded(&mut self, mapping: PhpArray) -> Result<PhpArray, Thrown> {
+        self.map_association(mapping, "embedded", ONE)
+    }
+
+    /// `mapManyEmbedded($mapping)`.
+    pub fn map_many_embedded(&mut self, mapping: PhpArray) -> Result<PhpArray, Thrown> {
+        self.map_association(mapping, "embedded", MANY)
+    }
+
+    /// `mapOneReference($mapping)`.
+    pub fn map_one_reference(&mut self, mapping: PhpArray) -> Result<PhpArray, Thrown> {
+        self.map_association(mapping, "reference", ONE)
+    }
+
+    /// `mapManyReference($mapping)`.
+    pub fn map_many_reference(&mut self, mapping: PhpArray) -> Result<PhpArray, Thrown> {
+        self.map_association(mapping, "reference", MANY)
+    }
+
+    fn map_association(
+        &mut self,
+        mut mapping: PhpArray,
+        kind: &str,
+        type_name: &str,
+    ) -> Result<PhpArray, Thrown> {
+        mapping.insert(kind, Value::Bool(true));
+        mapping.insert("type", Value::from(type_name));
+        self.map_field(mapping)
+    }
+
+    /// `getEmbeddedFieldsMappings()`.
+    pub fn get_embedded_fields_mappings(&self) -> PhpArray {
+        self.association_mappings
+            .iter()
+            .filter(|(_, mapping)| util::not_empty(mapping, "embedded"))
+            .map(|(name, mapping)| (name.as_str(), Value::Array(mapping.clone())))
+            .collect()
+    }
+
+    /// `getAssociationCollectionClass($assocName)`.
+    pub fn get_association_collection_class(
+        &self,
+        assoc_name: &str,
+    ) -> Result<Option<String>, Thrown> {
+        let mapping = self
+            .association_mapping(assoc_name)
+            .ok_or_else(|| not_an_association(assoc_name))?;
+        if !util::has(mapping, "collectionClass") {
+            return Err(mongodb_exception::invalid_argument(
+                "collectionClass can only be applied to 'embedMany' and 'referenceMany' associations.",
+            ));
+        }
+        Ok(util::string(mapping, "collectionClass"))
+    }
+
+    /// `hasDiscriminator()`.
+    pub const fn has_discriminator(&self) -> bool {
+        self.discriminator_field.is_some() && self.discriminator_value.is_some()
+    }
+
+    /// `isInheritedField($fieldName)`.
+    pub fn is_inherited_field(&self, field_name: &str) -> bool {
+        self.field_mapping(field_name)
+            .is_some_and(|mapping| util::isset(mapping, "inherited"))
     }
 
     /// `setParentClasses($classNames)`: the last one is the root.
@@ -646,6 +906,13 @@ impl ClassMetadataInfo {
         ))
     }
 
+    /// The name of a property's type, when it has one type.
+    pub(crate) fn property_type_name(&self, name: &str) -> Option<String> {
+        self.property_type(name)
+            .filter(|(typed, name)| *typed && !name.is_empty())
+            .map(|(_, name)| name)
+    }
+
     fn validate_and_complete_typed_field_mapping(
         &self,
         mut mapping: PhpArray,
@@ -692,6 +959,7 @@ impl ClassMetadataInfo {
             mapping.insert("enumType", Value::from(enum_name));
         }
         let mapped = match type_name.as_str() {
+            UUID_V1 | UUID_V4 | UUID_V7 => Some(types::UUID),
             "DateTime" => Some(types::DATE),
             "DateTimeImmutable" => Some(types::DATE_IMMUTABLE),
             "array" => Some(types::HASH),
@@ -846,7 +1114,7 @@ impl ClassMetadataInfo {
                     };
                     mapping.insert("type", Value::from(type_name));
                 }
-            } else if util::string(&mapping, "type").as_deref() != Some("uuid") {
+            } else if util::string(&mapping, "type").as_deref() != Some(types::UUID) {
                 mapping.insert("type", Value::from(types::ID));
             }
             self.generator_options.remove(&Key::from("type"));
@@ -855,6 +1123,21 @@ impl ClassMetadataInfo {
         }
         if !util::isset(&mapping, "nullable") {
             mapping.insert("nullable", Value::Bool(false));
+        }
+
+        let mut encrypt = util::array(&mapping, "encrypt");
+        if util::isset(&encrypt, "queryType") {
+            // The encrypted range query options min and max must be
+            // converted to the database type
+            let field_type = types::get_type(&lossy(&util::get(&mapping, "type"))?)?;
+            for option in ["min", "max"] {
+                if util::isset(&encrypt, option) {
+                    let value =
+                        field_type.convert_to_database_value(&util::get(&encrypt, option))?;
+                    encrypt.insert(option, value);
+                }
+            }
+            mapping.insert("encrypt", Value::Array(encrypt));
         }
 
         let reference = util::isset(&mapping, "reference");
@@ -975,6 +1258,16 @@ impl ClassMetadataInfo {
                     &field_name,
                 ),
             );
+        }
+
+        if self.is_file {
+            let name = lossy(&util::get(&mapping, "name"))?;
+            if !ALLOWED_GRIDFS_FIELDS.contains(&name.as_str()) {
+                return Err(mapping_exception::field_not_allowed_for_grid_fs(
+                    &self.name,
+                    &field_name,
+                ));
+            }
         }
 
         self.apply_storage_strategy(&mut mapping, &field_name, &type_name)?;
@@ -1425,11 +1718,7 @@ impl PersistenceClassMetadata for ClassMetadata {
             .read()
             .association_mapping(assoc_name)
             .map(|mapping| util::string(mapping, "targetDocument"));
-        target.ok_or_else(|| {
-            mongodb_exception::invalid_argument(format!(
-                "Association name expected, '{assoc_name}' is not an association."
-            ))
-        })
+        target.ok_or_else(|| not_an_association(assoc_name))
     }
 
     fn is_association_inverse_side(&self, _assoc_name: &str) -> bool {
