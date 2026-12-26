@@ -113,7 +113,10 @@ impl UuidGenerator {
         };
         let bytes: Vec<u8> = digits
             .chunks(2)
-            .map(|pair| pair.iter().fold(0, |byte, digit| byte << 4 | nibble(*digit)))
+            .map(|pair| {
+                pair.iter()
+                    .fold(0, |byte, digit| byte << 4 | nibble(*digit))
+            })
             .collect();
         let mut hash = Sha1::new();
         hash.update(&bytes);

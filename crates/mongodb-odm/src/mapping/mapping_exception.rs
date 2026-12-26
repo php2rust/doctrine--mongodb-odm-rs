@@ -4,8 +4,9 @@
 //! Upstream: doctrine/mongodb-odm src/Mapping/MappingException.php
 
 use php2rs_compatibility_tools::value::Thrown;
+use php2rs_doctrine_persistence::php_reflection;
 
-use crate::mongodb_exception::MAPPING_EXCEPTION;
+use crate::mongodb_exception::{self, MAPPING_EXCEPTION};
 
 fn new(message: String) -> Thrown {
     Thrown::new(MAPPING_EXCEPTION, message, 0)
@@ -287,13 +288,22 @@ pub fn reference_field_conflict(field_name: &str, class_name: &str, class_name_2
 }
 
 /// `MappingException::typeRequirementsNotFulfilled()`.
-pub fn type_requirements_not_fulfilled(class_name: &str, field_name: &str, type_name: &str, reason: &str) -> Thrown {
-    new(format!("Can not use '{field_name}' type for field '{class_name}' in class '{type_name}' as its requirements are not met: {reason}."))
+pub fn type_requirements_not_fulfilled(
+    class_name: &str,
+    field_name: &str,
+    type_name: &str,
+    reason: &str,
+) -> Thrown {
+    new(format!(
+        "Can not use '{field_name}' type for field '{class_name}' in class '{type_name}' as its requirements are not met: {reason}."
+    ))
 }
 
 /// `MappingException::referenceMappingNotFound()`.
 pub fn reference_mapping_not_found(class_name: &str, field_name: &str) -> Thrown {
-    new(format!("No reference mapping found for field '{field_name}' in class '{class_name}'."))
+    new(format!(
+        "No reference mapping found for field '{field_name}' in class '{class_name}'."
+    ))
 }
 
 /// `MappingException::reflectionFailure()`.
@@ -305,110 +315,168 @@ pub fn reflection_failure(document: &str, previous: Thrown) -> Thrown {
 
 /// `MappingException::classIsNotAValidGenerator()`.
 pub fn class_is_not_a_valid_generator(class_name: &str) -> Thrown {
-    new(format!("The class {class_name} if not a valid ID generator of type AbstractIdGenerator."))
+    new(format!(
+        "The class {class_name} if not a valid ID generator of type AbstractIdGenerator."
+    ))
 }
 
 /// `MappingException::missingGeneratorSetter()`.
 pub fn missing_generator_setter(class_name: &str, option_name: &str) -> Thrown {
-    new(format!("The class {class_name} is missing a setter for the option {option_name}."))
+    new(format!(
+        "The class {class_name} is missing a setter for the option {option_name}."
+    ))
 }
 
 /// `MappingException::shardKeyInSingleCollInheritanceSubclass()`.
 pub fn shard_key_in_single_coll_inheritance_subclass(subclass_name: &str) -> Thrown {
-    new(format!("Shard key overriding in subclass is forbidden for single collection inheritance: {subclass_name}"))
+    new(format!(
+        "Shard key overriding in subclass is forbidden for single collection inheritance: {subclass_name}"
+    ))
 }
 
 /// `MappingException::embeddedDocumentCantHaveShardKey()`.
 pub fn embedded_document_cant_have_shard_key(class_name: &str) -> Thrown {
-    new(format!("Embedded document can't have shard key: {class_name}"))
+    new(format!(
+        "Embedded document can't have shard key: {class_name}"
+    ))
 }
 
 /// `MappingException::onlySetStrategyAllowedInShardKey()`.
 pub fn only_set_strategy_allowed_in_shard_key(class_name: &str, field_name: &str) -> Thrown {
-    new(format!("Only fields using the SET strategy can be used in the shard key: {class_name}::{field_name}"))
+    new(format!(
+        "Only fields using the SET strategy can be used in the shard key: {class_name}::{field_name}"
+    ))
 }
 
 /// `MappingException::noMultiKeyShardKeys()`.
 pub fn no_multi_key_shard_keys(class_name: &str, field_name: &str) -> Thrown {
-    new(format!("No multikey indexes are allowed in the shard key: {class_name}::{field_name}"))
+    new(format!(
+        "No multikey indexes are allowed in the shard key: {class_name}::{field_name}"
+    ))
 }
 
 /// `MappingException::cannotLookupDbRefReference()`.
 pub fn cannot_lookup_db_ref_reference(class_name: &str, field_name: &str) -> Thrown {
-    new(format!("Cannot use reference '{field_name}' in class '{class_name}' for lookup or graphLookup: dbRef references are not supported."))
+    new(format!(
+        "Cannot use reference '{field_name}' in class '{class_name}' for lookup or graphLookup: dbRef references are not supported."
+    ))
 }
 
 /// `MappingException::repositoryMethodLookupNotAllowed()`.
 pub fn repository_method_lookup_not_allowed(class_name: &str, field_name: &str) -> Thrown {
-    new(format!("Cannot use reference '{field_name}' in class '{class_name}' for lookup or graphLookup. repositoryMethod is not supported in $lookup and $graphLookup stages."))
+    new(format!(
+        "Cannot use reference '{field_name}' in class '{class_name}' for lookup or graphLookup. repositoryMethod is not supported in $lookup and $graphLookup stages."
+    ))
 }
 
 /// `MappingException::cannotUseShardedCollectionInOutStage()`.
 pub fn cannot_use_sharded_collection_in_out_stage(class_name: &str) -> Thrown {
-    new(format!("Cannot use class '{class_name}' as collection for out stage. Sharded collections are not allowed."))
+    new(format!(
+        "Cannot use class '{class_name}' as collection for out stage. Sharded collections are not allowed."
+    ))
 }
 
 /// `MappingException::connectFromFieldMustReferenceSameDocument()`.
 pub fn connect_from_field_must_reference_same_document(field_name: &str) -> Thrown {
-    new(format!("Cannot use field '{field_name}' as connectFromField in a $graphLookup stage. Reference must target the document itself."))
+    new(format!(
+        "Cannot use field '{field_name}' as connectFromField in a $graphLookup stage. Reference must target the document itself."
+    ))
 }
 
 /// `MappingException::xmlMappingFileInvalid()`.
 pub fn xml_mapping_file_invalid(filename: &str, error_details: &str) -> Thrown {
-    new(format!("The mapping file {filename} is invalid: \n{error_details}"))
+    new(format!(
+        "The mapping file {filename} is invalid: \n{error_details}"
+    ))
 }
 
 /// `MappingException::fieldNotAllowedForGridFS()`.
 pub fn field_not_allowed_for_grid_fs(class_name: &str, field_name: &str) -> Thrown {
-    new(format!("Field '{field_name}' in class '{class_name}' is not a valid field for GridFS documents. You should move it to an embedded metadata document."))
+    new(format!(
+        "Field '{field_name}' in class '{class_name}' is not a valid field for GridFS documents. You should move it to an embedded metadata document."
+    ))
 }
 
 /// `MappingException::discriminatorNotAllowedForGridFS()`.
 pub fn discriminator_not_allowed_for_grid_fs(class_name: &str) -> Thrown {
-    new(format!("Class '{class_name}' cannot be discriminated because it is marked as a GridFS file"))
+    new(format!(
+        "Class '{class_name}' cannot be discriminated because it is marked as a GridFS file"
+    ))
 }
 
 /// `MappingException::viewWithoutRootClass()`.
 pub fn view_without_root_class(class_name: &str) -> Thrown {
-    new(format!("Class \"{class_name}\" mapped as view without must have a root class."))
+    new(format!(
+        "Class \"{class_name}\" mapped as view without must have a root class."
+    ))
 }
 
 /// `MappingException::viewRootClassNotFound()`.
 pub fn view_root_class_not_found(class_name: &str, root_class: &str) -> Thrown {
-    new(format!("Root class \"{root_class}\" for view \"{class_name}\" could not be found."))
+    new(format!(
+        "Root class \"{root_class}\" for view \"{class_name}\" could not be found."
+    ))
 }
 
 /// `MappingException::schemaValidationError()`.
-pub fn schema_validation_error(error_code: i64, error_message: &str, class_name: &str, property: &str) -> Thrown {
-    new(format!("The following schema validation error occurred while parsing the \"{property}\" property of the \"{class_name}\" class: \"{error_message}\" (code {error_code})."))
+pub fn schema_validation_error(
+    error_code: i64,
+    error_message: &str,
+    class_name: &str,
+    property: &str,
+) -> Thrown {
+    new(format!(
+        "The following schema validation error occurred while parsing the \"{property}\" property of the \"{class_name}\" class: \"{error_message}\" (code {error_code})."
+    ))
 }
 
 /// `MappingException::emptySearchIndexDefinition()`.
 pub fn empty_search_index_definition(class_name: &str, index_name: &str) -> Thrown {
-    new(format!("{class_name} search index \"{index_name}\" must be dynamic or specify a field mapping"))
+    new(format!(
+        "{class_name} search index \"{index_name}\" must be dynamic or specify a field mapping"
+    ))
 }
 
 /// `MappingException::emptyVectorSearchIndexDefinition()`.
 pub fn empty_vector_search_index_definition(class_name: &str, index_name: &str) -> Thrown {
-    new(format!("{class_name} vector search index \"{index_name}\" must have a \"vector\" or \"autoEmbed\" field"))
+    new(format!(
+        "{class_name} vector search index \"{index_name}\" must have a \"vector\" or \"autoEmbed\" field"
+    ))
 }
 
 /// `MappingException::timeSeriesFieldNotFound()`.
 pub fn time_series_field_not_found(class_name: &str, field_name: &str, field: &str) -> Thrown {
-    new(format!("The {field} field {class_name}::{field_name} was not found"))
+    new(format!(
+        "The {field} field {class_name}::{field_name} was not found"
+    ))
 }
 
 /// `MappingException::rootDocumentCannotBeEncrypted()`.
 pub fn root_document_cannot_be_encrypted(class_name: &str) -> Thrown {
-    new(format!("The root document class \"{class_name}\" cannot be encrypted. Only fields and embedded documents can be encrypted."))
+    new(format!(
+        "The root document class \"{class_name}\" cannot be encrypted. Only fields and embedded documents can be encrypted."
+    ))
 }
 
 /// `MappingException::autoIdGeneratorNeedsType()`.
 pub fn auto_id_generator_needs_type(class_name: &str, identifier_field_name: &str) -> Thrown {
-    new(format!("The auto ID generator for class \"{class_name}\" requires the identifier field \"{identifier_field_name}\" to have a type."))
+    new(format!(
+        "The auto ID generator for class \"{class_name}\" requires the identifier field \"{identifier_field_name}\" to have a type."
+    ))
 }
 
 /// `MappingException::mappingVirtualPropertyNotAllowed()`.
 pub fn mapping_virtual_property_not_allowed(entity_name: &str, property_name: &str) -> Thrown {
-    new(format!("Mapping virtual property \"{property_name}\" on document \"{entity_name}\" is not allowed."))
+    new(format!(
+        "Mapping virtual property \"{property_name}\" on document \"{entity_name}\" is not allowed."
+    ))
+}
+
+/// `$error instanceof Doctrine\Persistence\Mapping\MappingException`.
+pub(crate) fn is_mapping_exception(error: &Thrown) -> bool {
+    mongodb_exception::register_classes();
+    php_reflection::is_a(
+        &error.class,
+        "Doctrine\\Persistence\\Mapping\\MappingException",
+    )
 }

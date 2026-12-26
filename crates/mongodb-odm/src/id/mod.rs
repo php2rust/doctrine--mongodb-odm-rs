@@ -9,17 +9,15 @@ mod alnum_generator;
 mod symfony_uuid_generator;
 mod uuid_generator;
 
-pub use alnum_generator::AlnumGenerator;
-pub use symfony_uuid_generator::SymfonyUuidGenerator;
-pub use uuid_generator::UuidGenerator;
-
 use std::collections::HashMap;
+use std::fmt;
 use std::sync::{LazyLock, RwLock};
 
-use std::fmt;
-
+pub use alnum_generator::AlnumGenerator;
 use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value, object, ops, php_array};
 use php2rs_mongodb_mongodb::php2rs_ext_mongodb::bson::ObjectId;
+pub use symfony_uuid_generator::SymfonyUuidGenerator;
+pub use uuid_generator::UuidGenerator;
 
 use crate::document_manager::DocumentManager;
 use crate::poison::IgnorePoison;

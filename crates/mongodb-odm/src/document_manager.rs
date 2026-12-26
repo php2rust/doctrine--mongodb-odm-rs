@@ -41,7 +41,7 @@ use crate::query::{Builder, FilterCollection};
 use crate::repository::{DocumentRepository, RepositoryFactory};
 use crate::schema_manager::SchemaManager;
 use crate::unit_of_work::UnitOfWork;
-use crate::{mongodb_exception, util};
+use crate::{aggregation, mongodb_exception, util};
 
 /// `DocumentManager::CLIENT_TYPEMAP`.
 pub fn client_type_map() -> PhpArray {
@@ -295,6 +295,18 @@ impl DocumentManager {
     /// `MongoDBException` when the document manager is gone.
     pub fn create_query_builder(&self, document_name: &str) -> Result<Builder, Thrown> {
         Ok(Builder::new(&self.arc()?, document_name))
+    }
+
+    /// `createAggregationBuilder($documentName)`.
+    ///
+    /// # Errors
+    ///
+    /// For a class that is not a document.
+    pub fn create_aggregation_builder(
+        &self,
+        document_name: &str,
+    ) -> Result<aggregation::Builder, Thrown> {
+        aggregation::Builder::new(&self.arc()?, document_name)
     }
 
     /// `getFilterCollection()`.

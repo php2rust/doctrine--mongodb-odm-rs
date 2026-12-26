@@ -180,3 +180,15 @@ pub fn nullable<T: Into<Value>>(value: Option<T>) -> Value {
 pub fn lossy(value: &Value) -> Result<String, Thrown> {
     Ok(to_string(value)?.to_string_lossy().into_owned())
 }
+
+/// `$array[] = $value`.
+///
+/// # Errors
+///
+/// The key after the last one is occupied.
+pub(crate) fn push(array: &mut PhpArray, value: impl Into<Value>) -> Result<(), Thrown> {
+    match array.push(value.into()) {
+        Ok(_) => Ok(()),
+        Err(error) => Err(Thrown::new("Error", error.to_string(), 0)),
+    }
+}

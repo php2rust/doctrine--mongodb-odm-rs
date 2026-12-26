@@ -6,6 +6,7 @@
 mod builder;
 mod criteria_merger;
 mod expr;
+mod expr_object;
 mod filter;
 mod filter_collection;
 mod query_expression_visitor;
@@ -15,6 +16,7 @@ pub mod reference_primer;
 pub use builder::{Builder, DocumentNames};
 pub use criteria_merger::CriteriaMerger;
 pub use expr::Expr;
+pub(crate) use expr::geometry;
 pub use filter::{BsonFilter, FilterClass, FilterParameters};
 pub use filter_collection::FilterCollection;
 pub use query_expression_visitor::QueryExpressionVisitor;

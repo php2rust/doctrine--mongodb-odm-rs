@@ -4,6 +4,8 @@
 //!
 //! Upstream: none
 
+pub mod aggregation;
+mod arguments;
 pub mod configuration;
 pub mod document_manager;
 pub mod event;
@@ -21,6 +23,7 @@ mod poison;
 pub mod proxy;
 pub mod query;
 pub mod repository;
+mod schema_exception;
 pub mod schema_manager;
 pub mod tools;
 pub mod types;
@@ -28,6 +31,7 @@ pub mod unit_of_work;
 mod util;
 mod uuid;
 
+pub use arguments::IntoArguments;
 pub use configuration::Configuration;
 pub use document_manager::DocumentManager;
 pub use persistent_collection::PersistentCollection;

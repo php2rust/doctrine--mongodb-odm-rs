@@ -18,10 +18,9 @@
 use std::fmt;
 use std::sync::Arc;
 
-use php2rs_compatibility_tools::value::{
-    Key, Object, PhpArray, PhpObject, Thrown, Value, php_array,
-};
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value, php_array};
 
+use super::expr_object::ExprObject;
 use crate::document_manager::DocumentManager;
 use crate::mapping::class_metadata::{
     ClassMetadata, REFERENCE_STORE_AS_DB_REF, REFERENCE_STORE_AS_DB_REF_WITH_DB,
@@ -30,7 +29,7 @@ use crate::mapping::class_metadata::{
 use crate::mapping::mapping_exception;
 use crate::{mongodb_exception, util};
 
-const CLASS: &str = "Doctrine\\ODM\\MongoDB\\Query\\Expr";
+pub(super) const CLASS: &str = "Doctrine\\ODM\\MongoDB\\Query\\Expr";
 
 /// `Doctrine\ODM\MongoDB\Query\Expr`.
 #[derive(Clone)]
@@ -56,7 +55,7 @@ impl fmt::Debug for Expr {
 
 /// `jsonSerialize()` of a `GeoJson\Geometry\Geometry`; another value as it
 /// is.
-fn geometry(value: impl Into<Value>) -> Result<Value, Thrown> {
+pub(crate) fn geometry(value: impl Into<Value>) -> Result<Value, Thrown> {
     let value = value.into();
     if let Value::Object(object) = &value
         && object.instance_of("GeoJson\\Geometry\\Geometry")
@@ -94,11 +93,17 @@ impl Expr {
     }
 
     /// The expression behind a value, when it is one.
-    pub fn of(value: &Value) -> Option<&Self> {
+    pub fn of(value: &Value) -> Option<Self> {
         value
             .as_object()
             .and_then(|object| object.downcast_ref::<ExprObject>())
-            .map(|object| &object.0)
+            .map(ExprObject::expr)
+    }
+
+    /// The first error of the methods that built the expression; the
+    /// expression has no error then.
+    pub(super) const fn take_error(&mut self) -> Option<Thrown> {
+        self.error.take()
     }
 
     fn fail(&mut self, error: Thrown) {
@@ -897,49 +902,11 @@ fn convert_expression(
     expression: &Value,
     class: Option<&Arc<ClassMetadata>>,
 ) -> Result<Value, Thrown> {
-    let Some(expr) = Expr::of(expression) else {
+    let Some(mut expr) = Expr::of(expression) else {
         return Ok(expression.clone());
     };
-    let mut expr = expr.clone();
     if let Some(class) = class {
         expr.set_class_metadata(class.clone());
     }
     Ok(Value::Array(expr.get_query()?))
-}
-
-/// An [`Expr`] as a value.
-struct ExprObject(Expr);
-
-impl fmt::Debug for ExprObject {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.0.fmt(f)
-    }
-}
-
-impl PhpObject for ExprObject {
-    fn class(&self) -> &str {
-        CLASS
-    }
-
-    fn properties(&self) -> PhpArray {
-        PhpArray::new()
-    }
-}
-
-impl From<Expr> for Value {
-    fn from(expr: Expr) -> Self {
-        Self::Object(Arc::new(ExprObject(expr)))
-    }
-}
-
-impl From<&Expr> for Value {
-    fn from(expr: &Expr) -> Self {
-        expr.clone().into()
-    }
-}
-
-impl From<&mut Expr> for Value {
-    fn from(expr: &mut Expr) -> Self {
-        expr.clone().into()
-    }
 }

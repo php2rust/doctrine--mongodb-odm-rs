@@ -16,13 +16,11 @@ mod binary_uuid_type;
 mod decimal128_type;
 mod vector_type;
 
-pub use binary_uuid_type::BinaryUuidType;
-pub use decimal128_type::Decimal128Type;
-pub use vector_type::VectorFieldType;
-
 use std::fmt;
 use std::sync::{Arc, LazyLock, RwLock};
 
+pub use binary_uuid_type::BinaryUuidType;
+pub use decimal128_type::Decimal128Type;
 use php2rs_compatibility_tools::value::datetime::{
     DateTime, DateTimeImmutable, date_default_timezone_get,
 };
@@ -33,6 +31,7 @@ use php2rs_compatibility_tools::value::{
 use php2rs_mongodb_mongodb::php2rs_ext_mongodb::bson::{
     Binary, Int64, MaxKey, MinKey, ObjectId, Regex, Timestamp, UtcDateTime,
 };
+pub use vector_type::VectorFieldType;
 
 use crate::mapping::mapping_exception;
 use crate::mongodb_exception::{self, INVALID_TYPE_EXCEPTION};

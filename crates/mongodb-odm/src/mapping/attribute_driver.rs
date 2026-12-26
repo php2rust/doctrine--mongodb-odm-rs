@@ -20,9 +20,7 @@ use php2rs_doctrine_persistence::mapping::driver::{
 use php2rs_doctrine_persistence::php_reflection::{self, ClassInfo, ReflectionProperty};
 use php2rs_mongodb_mongodb::php2rs_ext_mongodb::bson::{Document, TypeMap};
 
-use crate::mapping::attributes::{
-    self, Index, MappingAttribute, SearchIndex, Validation,
-};
+use crate::mapping::attributes::{self, Index, MappingAttribute, SearchIndex, Validation};
 use crate::mapping::class_metadata::{
     CHANGETRACKING_DEFERRED_EXPLICIT, CHANGETRACKING_DEFERRED_IMPLICIT, CHANGETRACKING_NOTIFY,
     ClassMetadata, ClassMetadataInfo, INHERITANCE_TYPE_COLLECTION_PER_CLASS, INHERITANCE_TYPE_NONE,
@@ -362,7 +360,10 @@ fn add_search_index(metadata: &mut ClassMetadataInfo, index: &SearchIndex) -> Re
     }
     for (key, value) in [
         ("analyzer", util::nullable(index.analyzer.as_deref())),
-        ("searchAnalyzer", util::nullable(index.search_analyzer.as_deref())),
+        (
+            "searchAnalyzer",
+            util::nullable(index.search_analyzer.as_deref()),
+        ),
         ("analyzers", util::nullable(index.analyzers.clone())),
         ("storedSource", index.stored_source.clone()),
         ("synonyms", util::nullable(index.synonyms.clone())),

@@ -34,7 +34,11 @@ impl Decimal {
             None => (false, text.strip_prefix('+').unwrap_or(text)),
         };
         let (integer, fraction) = number.split_once('.').unwrap_or((number, ""));
-        if !integer.bytes().chain(fraction.bytes()).all(|b| b.is_ascii_digit()) {
+        if !integer
+            .bytes()
+            .chain(fraction.bytes())
+            .all(|b| b.is_ascii_digit())
+        {
             return None;
         }
         Some(Self {
