@@ -395,7 +395,7 @@ impl Builder {
 
     /// `pipeline($pipeline)`: the stages of an update with a pipeline; those
     /// of an aggregation builder are its `get_pipeline()`.
-    pub fn pipeline(&mut self, pipeline: PhpArray) -> &mut Self {
+    pub fn pipeline(&mut self, pipeline: impl Into<Value>) -> &mut Self {
         if !matches!(
             self.get_type(),
             Some(QueryType::Update | QueryType::FindAndUpdate)
@@ -407,7 +407,19 @@ impl Builder {
             ));
             return self;
         }
-        self.option("pipeline", pipeline)
+        let pipeline = pipeline.into();
+        let stages = pipeline
+            .as_object()
+            .filter(|object| object.class() == "Doctrine\\ODM\\MongoDB\\Aggregation\\Builder")
+            .and_then(|builder| builder.call_method("getPipeline", &[]));
+        match stages {
+            None => self.option("pipeline", pipeline),
+            Some(Ok(stages)) => self.option("pipeline", stages),
+            Some(Err(thrown)) => {
+                self.fail(thrown);
+                self
+            }
+        }
     }
 
     fn set_primer(&mut self, primer: Option<Option<Primer>>) -> &mut Self {

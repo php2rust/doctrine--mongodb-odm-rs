@@ -20,5 +20,5 @@ pub(crate) use expr::geometry;
 pub use filter::{BsonFilter, FilterClass, FilterParameters};
 pub use filter_collection::FilterCollection;
 pub use query_expression_visitor::QueryExpressionVisitor;
-pub use query_impl::{Query, QueryResult, QueryType};
+pub use query_impl::{Query, QueryOptions, QueryResult, QueryType};
 pub use reference_primer::{Primer, Primers, ReferencePrimer};

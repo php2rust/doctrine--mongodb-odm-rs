@@ -86,7 +86,8 @@ impl XmlElement {
 
     /// `$element->$name`, iterated: the child elements of that name.
     pub fn children_named(&self, name: &str) -> impl Iterator<Item = Self> {
-        self.children().filter(move |child| child.get_name() == name)
+        self.children()
+            .filter(move |child| child.get_name() == name)
     }
 
     /// `$element->$name` for one element: the first of them.

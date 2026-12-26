@@ -189,6 +189,16 @@ pub fn create_property_accessor(class_name: &str, property_name: &str) -> Result
     Ok(accessor)
 }
 
+/// The property of `$reflFields`: a `ReflectionProperty`, which for a readonly
+/// property refuses another value (`ReflectionReadonlyProperty`).
+pub(crate) fn reflection_accessor(property: ReflectionProperty) -> Result<Accessor, Thrown> {
+    Ok(if property.is_readonly() {
+        Arc::new(ReadonlyAccessor::new(Arc::new(property.clone()), property)?)
+    } else {
+        Arc::new(property)
+    })
+}
+
 /// `new EnumPropertyAccessor($accessor, $enumType)`.
 ///
 /// Backing values become enum cases on write, and cases their backing values on read (arrays of

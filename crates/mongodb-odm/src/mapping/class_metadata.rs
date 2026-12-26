@@ -27,6 +27,7 @@ use php2rs_doctrine_persistence::mapping::ClassMetadata as PersistenceClassMetad
 use php2rs_doctrine_persistence::php_reflection::{self, ReflectionClass};
 
 use crate::id::IdGenerator;
+use crate::mapping::legacy_reflection_fields::LegacyReflectionFields;
 use crate::mapping::mapping_exception;
 use crate::mapping::property_accessors::{self, Accessor};
 use crate::object::{self, Call, DocumentObject};
@@ -1026,6 +1027,7 @@ impl ClassMetadataInfo {
         }
         if util::not_empty(&mapping, "collectionClass") {
             let collection_class = util::string(&mapping, "collectionClass").unwrap_or_default();
+            mongodb_exception::register_classes();
             let implements = ReflectionClass::new(&collection_class)?
                 .implements_interface("Doctrine\\Common\\Collections\\Collection")?;
             if !implements {
@@ -1601,6 +1603,21 @@ impl ClassMetadata {
     pub fn get_database_identifier_value(&self, id: &Value) -> Result<Value, Thrown> {
         let id_type = self.read().id_type()?;
         types::get_type(&id_type)?.convert_to_database_value(id)
+    }
+
+    /// `$reflFields` and `getReflectionProperties()`: the deprecated
+    /// reflection properties.
+    pub const fn get_reflection_properties(&self) -> LegacyReflectionFields<'_> {
+        LegacyReflectionFields::new(self)
+    }
+
+    /// `getReflectionProperty($name)`.
+    ///
+    /// # Errors
+    ///
+    /// `OutOfBoundsException` for a field that the class does not have.
+    pub fn get_reflection_property(&self, name: &str) -> Result<Accessor, Thrown> {
+        self.get_reflection_properties().offset_get(name)
     }
 
     /// `newInstance()`: an instance made without calling the constructor.

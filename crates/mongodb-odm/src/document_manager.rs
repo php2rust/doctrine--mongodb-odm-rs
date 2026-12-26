@@ -41,7 +41,7 @@ use crate::query::{Builder, FilterCollection};
 use crate::repository::{DocumentRepository, RepositoryFactory};
 use crate::schema_manager::SchemaManager;
 use crate::unit_of_work::UnitOfWork;
-use crate::{aggregation, mongodb_exception, util};
+use crate::{aggregation, deprecation, mongodb_exception, util};
 
 /// `DocumentManager::CLIENT_TYPEMAP`.
 pub fn client_type_map() -> PhpArray {
@@ -452,6 +452,12 @@ impl DocumentManager {
 
     /// `clear($objectName)` (a name is deprecated upstream).
     pub fn clear_class(&self, object_name: Option<&str>) -> Result<(), Thrown> {
+        if object_name.is_some() {
+            deprecation::trigger(
+                "2.4",
+                "Calling Doctrine\\ODM\\MongoDB\\DocumentManager::clear() with any arguments to clear specific documents is deprecated and will not be supported in Doctrine ODM 3.0.",
+            )?;
+        }
         self.unit_of_work.clear(object_name)
     }
 

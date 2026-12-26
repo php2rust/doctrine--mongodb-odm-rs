@@ -40,7 +40,7 @@ use crate::persisters::collection_persister::CollectionPersister;
 use crate::persisters::document_persister::DocumentPersister;
 use crate::persisters::persistence_builder::PersistenceBuilder;
 use crate::poison::IgnorePoison;
-use crate::{hydrator, lock_mode, mongodb_exception, types, util};
+use crate::{deprecation, hydrator, lock_mode, mongodb_exception, types, util};
 
 const NOTIFY_PROPERTY_CHANGED: &str = "Doctrine\\Persistence\\NotifyPropertyChanged";
 const COLLECTION: &str = "Doctrine\\Common\\Collections\\Collection";
@@ -367,6 +367,14 @@ impl UnitOfWork {
 
     /// `commit($options)`: writes every change.
     pub fn commit(&self, options: &PhpArray) -> Result<(), Thrown> {
+        for option in deprecation::WRITE_OPTIONS {
+            if options.get(&Key::from(option)).is_some() {
+                deprecation::trigger(
+                    "2.6",
+                    &format!("The \"{option}\" commit option is deprecated."),
+                )?;
+            }
+        }
         let dm = self.dm()?;
         self.dispatch(event::PRE_FLUSH, &ManagerEventArgs::new(dm.clone()))?;
         self.compute_change_sets()?;

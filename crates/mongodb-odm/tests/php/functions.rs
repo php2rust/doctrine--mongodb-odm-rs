@@ -773,3 +773,14 @@ pub fn fstat(a: &[Value]) -> R {
     stream::fseek(stream, position, 0)?;
     Ok(array! { "size" => i64::try_from(rest.as_bytes().len()).unwrap() })
 }
+
+/// `captureDeprecationMessages($callable, $errors)`: what the callable gives,
+/// and the messages.
+pub fn capture_deprecations(callable: &Value) -> R<(Value, Value)> {
+    let (answer, errors) =
+        php2rs_compatibility_tools::value::error_handler::collect(|| callable.invoke(&[]));
+    let messages = errors
+        .iter()
+        .map(|error| Value::String(error.message.clone()));
+    Ok((answer?, Value::Array(PhpArray::list(messages))))
+}

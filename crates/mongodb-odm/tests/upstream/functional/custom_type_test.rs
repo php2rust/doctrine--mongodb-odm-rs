@@ -264,12 +264,14 @@ fn testNotOverridingClosureToPHPIsDeprecated() {
         let type_value = call_static(TYPE, "getType", args!["custom_type_without_closure_to_php"])?;
 
         let code = {
-            deprecations = array![];
-            ({
-                let type_value = type_value.clone();
-                closure(move |_| type_value.call("closureToPHP", &[]))
-            })
-            .invoke(&[])?
+            let captured = capture_deprecations(
+                &({
+                    let type_value = type_value.clone();
+                    closure(move |_| type_value.call("closureToPHP", &[]))
+                }),
+            )?;
+            deprecations = captured.1;
+            captured.0
         };
 
         assert_same("$return = $value;", &code);

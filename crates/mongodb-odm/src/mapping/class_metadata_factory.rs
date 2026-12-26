@@ -29,12 +29,12 @@ use crate::id::{
     UuidGenerator,
 };
 use crate::mapping::class_metadata::{
-    ClassMetadata, ClassMetadataInfo, GENERATOR_TYPE_ALNUM, GENERATOR_TYPE_AUTO,
+    self, ClassMetadata, ClassMetadataInfo, GENERATOR_TYPE_ALNUM, GENERATOR_TYPE_AUTO,
     GENERATOR_TYPE_CUSTOM, GENERATOR_TYPE_INCREMENT, GENERATOR_TYPE_NONE, GENERATOR_TYPE_UUID,
 };
 use crate::mapping::mapping_exception;
 use crate::poison::IgnorePoison;
-use crate::{mongodb_exception, types, util};
+use crate::{deprecation, mongodb_exception, types, util};
 
 /// `ClassMetadataFactory`.
 pub struct ClassMetadataFactory {
@@ -372,6 +372,27 @@ impl AbstractClassMetadataFactory for ClassMetadataFactory {
         dm.get_event_manager()
             .dispatch_event(event::LOAD_CLASS_METADATA, Some(&args))
             .map_err(event::listener_error)?;
+        let (notify, inheritance_type) = {
+            let info = class.read();
+            (info.is_change_tracking_notify(), info.inheritance_type)
+        };
+        let name = class.name();
+        if notify {
+            deprecation::trigger(
+                "2.4",
+                &format!(
+                    "NOTIFY tracking policy used in class \"{name}\" is deprecated. Please use DEFERRED_EXPLICIT instead."
+                ),
+            )?;
+        }
+        if inheritance_type == class_metadata::INHERITANCE_TYPE_COLLECTION_PER_CLASS {
+            deprecation::trigger(
+                "2.17",
+                &format!(
+                    "COLLECTION_PER_CLASS inheritance type used in class \"{name}\" is deprecated with no replacement. Remove the InheritanceType attribute/annotation: each class is already mapped to its own collection."
+                ),
+            )?;
+        }
         Ok(())
     }
 

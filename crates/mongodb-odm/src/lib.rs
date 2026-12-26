@@ -5,8 +5,10 @@
 //! Upstream: none
 
 pub mod aggregation;
+pub mod apm;
 mod arguments;
 pub mod configuration;
+mod deprecation;
 pub mod document_manager;
 pub mod event;
 pub mod hydrator;

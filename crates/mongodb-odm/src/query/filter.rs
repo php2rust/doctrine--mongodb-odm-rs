@@ -32,6 +32,11 @@ impl FilterParameters {
         self
     }
 
+    /// `$this->parameters`: all the parameters.
+    pub fn all(&self) -> PhpArray {
+        self.0.lock().ignore_poison().clone()
+    }
+
     /// `getParameter($name)`.
     ///
     /// # Errors
@@ -53,6 +58,11 @@ impl FilterParameters {
 
 /// `BsonFilter`.
 pub trait BsonFilter: fmt::Debug + Send + Sync {
+    /// `$filter::class`.
+    fn class(&self) -> &str {
+        "Doctrine\\ODM\\MongoDB\\Query\\Filter\\BsonFilter"
+    }
+
     /// The parameters: `setParameter()` and `getParameter()`.
     fn parameters(&self) -> &FilterParameters;
 

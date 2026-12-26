@@ -145,6 +145,7 @@ fn run_set(class: &'static TestClass, test: &str, set: &str, body: impl Fn(&Case
 
 impl Case {
     fn new(class: &'static TestClass, test: &str) -> Self {
+        super::bases::declare();
         crate::upstream::declare();
         let short = class.name.rsplit('\\').next().unwrap();
         // The longest name of a database is 63 bytes.
@@ -336,10 +337,7 @@ pub fn getConfiguration(this: &Case, _: &[Value]) -> R {
 /// `BaseTestCase::createMetadataDriverImpl()`: the attributes of the
 /// classes of `tests/Documents`.
 pub fn createMetadataDriverImpl(_: &Case, _: &[Value]) -> R {
-    super::objects::DriverHandle(Arc::new(AttributeDriver::with_class_locator(Arc::new(
-        ClassNames::new(crate::upstream::DOCUMENTS.iter().copied()),
-    ))))
-    .into_php()
+    super::bases::attribute_driver()
 }
 
 /// `BaseTestCase::createTestDocumentManager()`.

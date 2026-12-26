@@ -175,6 +175,17 @@ impl PhpObject for Aggregation {
         PhpArray::new()
     }
 
+    fn instance_of(&self, class: &str) -> bool {
+        [
+            CLASS,
+            "IteratorAggregate",
+            "Traversable",
+            "Doctrine\\ODM\\MongoDB\\Iterator\\IterableResult",
+        ]
+        .iter()
+        .any(|known| known.eq_ignore_ascii_case(class))
+    }
+
     fn call_method(&self, name: &str, _arguments: &[Value]) -> Answer {
         answers!(name, {
             "execute" => self.execute_value(),

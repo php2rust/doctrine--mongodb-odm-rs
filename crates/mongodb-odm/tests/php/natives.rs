@@ -17,13 +17,16 @@ use php2rs_doctrine_mongodb_odm::iterator::{CachingIterator, UnrewindableIterato
 use php2rs_doctrine_mongodb_odm::mapping::class_metadata::ClassMetadata;
 use php2rs_doctrine_mongodb_odm::persistent_collection::PersistentCollection;
 use php2rs_doctrine_mongodb_odm::query::{self, Primer};
+use php2rs_doctrine_mongodb_odm::repository::RepositoryObject;
 use php2rs_doctrine_mongodb_odm::schema_manager::SchemaManager;
-use php2rs_doctrine_mongodb_odm::{Configuration, DocumentManager, types};
+use php2rs_doctrine_mongodb_odm::{Configuration, DocumentManager, DocumentRepository, types};
 use php2rs_mongodb_mongodb::php2rs_ext_mongodb::bson;
 use php2rs_mongodb_mongodb::php2rs_ext_mongodb::driver::{
     ReadConcern, ReadPreference, WriteConcern,
 };
 use php2rs_mongodb_mongodb::{Client, Collection};
+use symfony_uid::value::{Uid, UidValue};
+use symfony_uid::{Uuid, UuidClass};
 
 use super::objects::{
     self, ConfigurationHandle, EventManagerHandle, FromArgument, IntoPhp, SchemaManagerHandle,
@@ -66,6 +69,16 @@ fn zone(value: Option<&Value>) -> Option<TimeZone> {
 
 /// `new DateTime($text, $timezone)`.
 fn date(a: &[Value]) -> R<DateTimeImmutable> {
+    if let Some(timestamp) = a.first().map(text).and_then(|text| {
+        let timestamp = text.strip_prefix('@')?;
+        timestamp.parse::<i64>().ok()
+    }) {
+        return Ok(DateTimeImmutable::from_timestamp(
+            timestamp,
+            0,
+            TimeZone::identifier("UTC").unwrap(),
+        ));
+    }
     let text = a.first().map(bytes).unwrap_or_else(|| b"now".to_vec());
     match date_create::date_create(&text, zone(a.get(1))) {
         Ok(Ok(date)) => Ok(date),
@@ -77,6 +90,9 @@ fn date(a: &[Value]) -> R<DateTimeImmutable> {
 }
 
 fn new_native(class: &str, a: &[Value]) -> Option<R> {
+    if let Some(object) = super::bases::new(class, a) {
+        return Some(object);
+    }
     let odm = class.strip_prefix("Doctrine\\ODM\\MongoDB\\");
     if let Some(class) = odm {
         return new_odm(class, a);
@@ -121,6 +137,15 @@ fn new_native(class: &str, a: &[Value]) -> Option<R> {
         "MongoDB\\BSON\\Decimal128" => {
             bson::Decimal128::new(&bytes(&a[0])).map(bson::Decimal128::object)
         }
+        "MongoDB\\BSON\\MinKey" => Ok(bson::MinKey.object()),
+        "MongoDB\\BSON\\MaxKey" => Ok(bson::MaxKey.object()),
+        "PHPUnit\\Framework\\Constraint\\IsInstanceOf" => {
+            Ok(super::assertions::constraint("isInstanceOf", a))
+        }
+        "Symfony\\Component\\Uid\\UuidV4" => Ok(match a.first() {
+            None => UidValue::value(Uid::Uuid(Uuid::new_of(UuidClass::V4, None).unwrap())),
+            Some(uuid) => UidValue::value(Uid::Uuid(Uuid::from_string(&bytes(uuid)).unwrap())),
+        }),
         "MongoDB\\BSON\\Int64" => Ok(bson::Int64::new(ops::to_int(&a[0])).object()),
         "MongoDB\\BSON\\Timestamp" => bson::Timestamp::new(ops::to_int(&a[0]), ops::to_int(&a[1]))
             .map(bson::Timestamp::object),
@@ -161,6 +186,9 @@ fn new_odm(class: &str, a: &[Value]) -> Option<R> {
             .and_then(ClassMetadata::new)
             .map(Arc::new)
             .into_php(),
+        "Mapping\\ClassMetadataFactory" => {
+            objects::MetadataFactoryHandle(Arc::default()).into_php()
+        }
         "Query\\Builder" => manager(&a[0]).to_php_builder(&param(a, 1)),
         "Query\\Expr" => Ok(query::Expr::new(manager(&a[0]).clone()).into()),
         "PersistentCollection" => {
@@ -227,7 +255,24 @@ pub fn call_static(class: &str, name: &str, a: &[Value]) -> R {
 }
 
 fn native_static(class: &str, name: &str, a: &[Value]) -> Option<R> {
+    if let Some(answer) = super::bases::call_static(class, name, a) {
+        return Some(answer);
+    }
     Some(match (class, name) {
+        ("DateTime" | "DateTimeImmutable", "createFromFormat") if text(&a[0]) == "U.u" => {
+            let time = text(&a[1]);
+            let (seconds, micros) = time.split_once('.').unwrap();
+            let date = DateTimeImmutable::from_timestamp(
+                seconds.parse().unwrap(),
+                format!("{micros:0<6}").parse().unwrap(),
+                TimeZone::identifier("UTC").unwrap(),
+            );
+            Ok(if class == "DateTime" {
+                DateTime::object(date)
+            } else {
+                date.object()
+            })
+        }
         ("DateTime" | "DateTimeImmutable", "createFromFormat") => {
             let date =
                 date_create::create_from_format(&bytes(&a[0]), &bytes(&a[1]), zone(a.get(2)))
@@ -337,6 +382,18 @@ fn type_static(name: &str, a: &[Value]) -> Option<R> {
 
 /// A case of an enumeration of the library.
 pub fn native_enum_case(class: &str, case: &str) -> Option<Value> {
+    if class == "MongoDB\\BSON\\VectorType" {
+        return super::bases::VECTOR_TYPES
+            .into_iter()
+            .find(|kind| kind.name() == case)
+            .map(bson::VectorType::value);
+    }
+    let class = match class {
+        "Doctrine\\ODM\\MongoDB\\Mapping\\Annotations\\EncryptQuery" => {
+            "Doctrine\\ODM\\MongoDB\\Mapping\\EncryptQuery"
+        }
+        class => class,
+    };
     let cases: &[(&str, &str)] = match class {
         "Doctrine\\ODM\\MongoDB\\Mapping\\EncryptQuery" => {
             &[("Equality", "equality"), ("Range", "range")]
@@ -361,6 +418,9 @@ pub fn native_enum_case(class: &str, case: &str) -> Option<Value> {
 /// The classes that an object of the libraries is an instance of, when the
 /// object does not know them.
 pub fn is(object: &Object, class: &str) -> bool {
+    if object.class().ends_with("InvalidArgumentException") && class == "InvalidArgumentException" {
+        return true;
+    }
     matches!(
         (object.class(), class),
         ("Closure", "callable")
@@ -418,6 +478,17 @@ pub fn call(this: &Value, name: &str, a: &[Value]) -> Option<R> {
             _ => return None,
         }));
     }
+    if object.class() == "Doctrine\\ODM\\MongoDB\\Query\\Expr" && name == "setClassMetadata" {
+        return Some(argument(a, 0).map(|class: Arc<ClassMetadata>| {
+            query::Expr::change(this, |expr| expr.set_class_metadata(class)).unwrap();
+            this.clone()
+        }));
+    }
+    if let Some(repository) = object.downcast_ref::<RepositoryObject>()
+        && let Some(answer) = repository_method(&repository.0, name, a)
+    {
+        return Some(answer);
+    }
     if let Some(closure) = object.downcast_ref::<Closure>() {
         return (name == "__invoke").then(|| closure.call(a));
     }
@@ -427,6 +498,34 @@ pub fn call(this: &Value, name: &str, a: &[Value]) -> Option<R> {
         return Some(answer);
     }
     None
+}
+
+/// The methods of `DocumentRepository`.
+fn repository_method(this: &Arc<DocumentRepository>, name: &str, a: &[Value]) -> Option<R> {
+    let array = |index: usize| argument::<Option<&PhpArray>>(a, index);
+    Some((|| match name {
+        "find" => match a.get(1).filter(|mode| !mode.is_null()) {
+            None => this.find(&a[0]).into_php(),
+            Some(mode) => this
+                .find_with_lock(&a[0], ops::to_int(mode), a.get(2))
+                .into_php(),
+        },
+        "findAll" => this.find_all().into_php(),
+        "findBy" => this
+            .find_by(argument(a, 0)?, array(1)?, argument(a, 2)?, argument(a, 3)?)
+            .into_php(),
+        "findOneBy" => this.find_one_by(argument(a, 0)?, array(1)?).into_php(),
+        "getClassName" => this.get_class_name().into_php(),
+        "getDocumentName" => this.get_document_name().into_php(),
+        "getDocumentManager" => this.get_document_manager().into_php(),
+        "clear" => this.clear().into_php(),
+        "createQueryBuilder" => this.create_query_builder().into_php(),
+        "createAggregationBuilder" => this.create_aggregation_builder().map(Into::into),
+        "matching" => super::bases::criteria(a, |criteria| this.matching(criteria))
+            .map(|found| ArrayCollectionObject::value(found.to_array())),
+        _ => Err(Thrown::new("", "", 0)),
+    })())
+    .filter(|answer: &R| !matches!(answer, Err(thrown) if thrown.class.is_empty()))
 }
 
 /// The methods of a collection that take a closure.
@@ -458,6 +557,16 @@ fn collection(this: &Value, name: &str, a: &[Value]) -> Option<R> {
                     }
                 }
                 Value::Bool(false)
+            }
+            "matching" => {
+                super::bases::criteria(a, |criteria| match PersistentCollection::of(this) {
+                    Some(collection) => collection.matching(criteria),
+                    None => ArrayCollectionObject::from_value(this)
+                        .unwrap()
+                        .lock()
+                        .matching(criteria),
+                })
+                .map(|found| ArrayCollectionObject::value(found.to_array()))?
             }
             "getIterator" => {
                 let elements = pairs()?
@@ -599,31 +708,20 @@ struct DeclaredFilter {
 }
 
 impl query::BsonFilter for DeclaredFilter {
+    fn class(&self) -> &str {
+        self.object.object().class()
+    }
+
     fn parameters(&self) -> &query::FilterParameters {
         &self.parameters
     }
 
     fn add_filter_criteria(&self, class: &ClassMetadata) -> R<PhpArray> {
-        let this = wrap(Parameters(self.parameters.clone()));
-        self.object.set("parameters", this)?;
+        self.object.set("parameters", self.parameters.all())?;
         let metadata = class.name().to_owned();
         let metadata = self.manager.call("getClassMetadata", args![metadata])?;
         let criteria = self.object.call("addFilterCriteria", args![metadata])?;
         argument(&[criteria], 0)
-    }
-}
-
-/// `$this->getParameter($name)` of a filter.
-#[derive(Debug, Clone)]
-struct Parameters(Arc<query::FilterParameters>);
-
-impl objects::Native for Parameters {
-    fn class_name(&self) -> String {
-        "Parameters".to_owned()
-    }
-
-    fn call(&self, _: &Value, name: &str, a: &[Value]) -> Option<R> {
-        (name == "getParameter").then(|| self.0.get_parameter(&text(&a[0])))
     }
 }
 
@@ -640,7 +738,7 @@ pub fn configuration(
     let set = |answer: R<()>| answer.map(|()| object.clone());
     Some(by_php_name! { name;
         "setmetadatadriverimpl" => {
-            let driver = native::<objects::DriverHandle>(&a[0]).unwrap().0.clone();
+            let driver = native::<super::bases::DriverHandle>(&a[0]).unwrap().driver.clone();
             this.write(|c| c.set_metadata_driver_impl(driver));
             Ok(Value::Null)
         },
@@ -739,8 +837,7 @@ pub fn query_builder(
             one => text(one).as_str().into(),
         }
     };
-    let fields = field_names(a);
-    let fields = || fields.iter().map(String::as_str);
+    let fields = || field_names(a);
     let string = || text(&param(a, 0));
     let int = || ops::to_int(&param(a, 0));
     match name.to_ascii_lowercase().as_str() {
@@ -761,8 +858,8 @@ pub fn query_builder(
         }
         "count" => this.count(),
         "distinct" => this.distinct(&string()),
-        "exclude" => this.exclude(fields()),
-        "select" => this.select(fields()),
+        "exclude" => this.exclude(fields().iter().map(String::as_str)),
+        "select" => this.select(fields().iter().map(String::as_str)),
         "find" => this.find(names(&value(0))),
         "findandremove" => this.find_and_remove(names(&value(0))),
         "findandupdate" => this.find_and_update(names(&value(0))),
@@ -775,7 +872,7 @@ pub fn query_builder(
         "immortal" => this.immortal(flag(0)),
         "limit" => this.limit(int()),
         "maxtimems" => this.max_time_ms(int()),
-        "pipeline" => this.pipeline(argument(a, 0).unwrap()),
+        "pipeline" => this.pipeline(value(0)),
         "prime" => match &value(0) {
             Value::Bool(prime) => this.prime(*prime),
             Value::Object(function) => this.prime_with(primer(function.to_value())),

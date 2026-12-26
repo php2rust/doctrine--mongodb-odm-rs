@@ -77,7 +77,10 @@ fn testDefaultPersistentCollectionGenerator() {
         let c = new(CONFIGURATION, &[])?;
         c.call(
             "setPersistentCollectionDir",
-            args![format!("{}/../PersistentCollections", "/upstream")],
+            args![format!(
+                "{}/../PersistentCollections",
+                concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/Tests")
+            )],
         )?;
         c.call(
             "setPersistentCollectionNamespace",

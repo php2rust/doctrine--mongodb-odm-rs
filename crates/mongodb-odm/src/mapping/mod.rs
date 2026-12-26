@@ -10,6 +10,7 @@ pub mod class_metadata;
 mod class_metadata_accessors;
 pub mod class_metadata_factory;
 mod class_metadata_properties;
+pub mod legacy_reflection_fields;
 pub mod mapping_exception;
 pub mod property_accessors;
 pub mod xml_driver;

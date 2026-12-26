@@ -23,7 +23,6 @@ use php2rs_doctrine_persistence::mapping::driver::{
 use php2rs_doctrine_persistence::php_reflection;
 use php2rs_mongodb_mongodb::php2rs_ext_mongodb::bson::{Document, TypeMap};
 
-use crate::event;
 use crate::mapping::attributes::EncryptQuery;
 use crate::mapping::class_metadata::{
     CHANGETRACKING_DEFERRED_EXPLICIT, CHANGETRACKING_DEFERRED_IMPLICIT, CHANGETRACKING_NOTIFY,
@@ -32,7 +31,7 @@ use crate::mapping::class_metadata::{
 };
 use crate::mapping::mapping_exception;
 use crate::mapping::xml_element::XmlElement;
-use crate::util;
+use crate::{event, util};
 
 /// `doctrine-mongo-mapping.xsd`, which `validateSchema()` reads.
 const MAPPING_XSD: &[u8] = include_bytes!("../../doctrine-mongo-mapping.xsd");
@@ -102,10 +101,7 @@ impl XmlDriver {
     pub const SIMPLIFIED_DEFAULT_FILE_EXTENSION: &'static str = ".mongodb-odm.xml";
 
     /// `new XmlDriver($locator, $fileExtension)`.
-    pub fn create(
-        locator: impl Into<FileDriverLocator>,
-        file_extension: &str,
-    ) -> FileDriver<Self> {
+    pub fn create(locator: impl Into<FileDriverLocator>, file_extension: &str) -> FileDriver<Self> {
         FileDriver::new(Self(()), locator, Some(file_extension))
     }
 
@@ -286,10 +282,7 @@ fn load_kind(
 }
 
 /// The database, the collection and the write concern.
-fn load_collection(
-    metadata: &mut ClassMetadataInfo,
-    xml_root: &XmlElement,
-) -> Result<(), Thrown> {
+fn load_collection(metadata: &mut ClassMetadataInfo, xml_root: &XmlElement) -> Result<(), Thrown> {
     if let Some(db) = xml_root.attr("db") {
         metadata.set_database(Some(db));
     }
@@ -329,10 +322,7 @@ fn load_collection(
 }
 
 /// The inheritance, the change tracking policy and the discriminator.
-fn load_inheritance(
-    metadata: &mut ClassMetadataInfo,
-    xml_root: &XmlElement,
-) -> Result<(), Thrown> {
+fn load_inheritance(metadata: &mut ClassMetadataInfo, xml_root: &XmlElement) -> Result<(), Thrown> {
     if let Some(inheritance_type) = xml_root.attr("inheritance-type") {
         metadata.inheritance_type = match inheritance_type {
             "NONE" => INHERITANCE_TYPE_NONE,
@@ -442,7 +432,10 @@ fn load_fields(metadata: &mut ClassMetadataInfo, xml_root: &XmlElement) -> Resul
             let options: PhpArray = field
                 .children_named("generator-option")
                 .filter_map(|option| {
-                    Some((Key::from(option.attr("name")?), option.attr("value")?.into()))
+                    Some((
+                        Key::from(option.attr("name")?),
+                        option.attr("value")?.into(),
+                    ))
                 })
                 .collect();
             mapping.insert("options", Value::Array(options));
@@ -488,7 +481,12 @@ fn load_fields(metadata: &mut ClassMetadataInfo, xml_root: &XmlElement) -> Resul
 
 /// `addFieldMapping()`.
 fn add_field_mapping(metadata: &mut ClassMetadataInfo, mapping: PhpArray) -> Result<(), Thrown> {
-    let set = |key: &str| mapping.get(&Key::from(key)).filter(|value| !value.is_null()).cloned();
+    let set = |key: &str| {
+        mapping
+            .get(&Key::from(key))
+            .filter(|value| !value.is_null())
+            .cloned()
+    };
     let Some(name) = set("name").or_else(|| set("fieldName")) else {
         return Err(Thrown::new(
             "InvalidArgumentException",
@@ -498,7 +496,9 @@ fn add_field_mapping(metadata: &mut ClassMetadataInfo, mapping: PhpArray) -> Res
     };
 
     // Index this field if either "index", "unique", or "sparse" are set
-    let index = ["index", "unique", "sparse"].iter().any(|key| set(key).is_some());
+    let index = ["index", "unique", "sparse"]
+        .iter()
+        .any(|key| set(key).is_some());
     let mut keys = PhpArray::new();
     keys.insert(
         Key::from(ops::to_string(&name)?),
@@ -526,10 +526,7 @@ fn add_field_mapping(metadata: &mut ClassMetadataInfo, mapping: PhpArray) -> Res
 
 /// What an embedded document and a reference have in common, after their
 /// first keys.
-fn add_association_options(
-    mapping: &mut PhpArray,
-    element: &XmlElement,
-) -> Result<(), Thrown> {
+fn add_association_options(mapping: &mut PhpArray, element: &XmlElement) -> Result<(), Thrown> {
     if let Some(name) = element.attr("field-name") {
         mapping.insert("fieldName", Value::from(name));
     }
@@ -1097,7 +1094,10 @@ impl FileDriverImpl for XmlDriver {
         validate_schema(file, xml_element.as_ref())?;
         let mut result: Vec<(String, XmlElement)> = Vec::new();
         for kind in DOCUMENT_ELEMENTS {
-            for element in xml_element.iter().flat_map(|root| root.children_named(kind)) {
+            for element in xml_element
+                .iter()
+                .flat_map(|root| root.children_named(kind))
+            {
                 let name = element.string("name").to_owned();
                 match result.iter_mut().find(|(known, _)| *known == name) {
                     Some(entry) => entry.1 = element,

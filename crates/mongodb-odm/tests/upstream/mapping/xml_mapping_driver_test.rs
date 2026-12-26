@@ -22,7 +22,14 @@ const TEST: TestClass = TestClass {
 fn loadDriver(_: &Case, a: &[Value]) -> R {
     let paths = param_or(a, 0, array![]);
 
-    new(XML_DRIVER, args![format!("{}{}xml", "/upstream", "/")])
+    new(
+        XML_DRIVER,
+        args![format!(
+            "{}{}xml",
+            concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/Tests/Mapping"),
+            "/"
+        )],
+    )
 }
 
 #[test]

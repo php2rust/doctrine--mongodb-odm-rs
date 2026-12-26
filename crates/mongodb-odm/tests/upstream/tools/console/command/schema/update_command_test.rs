@@ -166,7 +166,10 @@ fn updatedLines(this: &Case, _: &[Value]) -> R {
 fn createDriver(_: &Case, _: &[Value]) -> R {
     let mut paths = array![format!(
         "{}/../../../../../Documents/Ecommerce",
-        "/upstream"
+        concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/Tests/Tools/Console/Command/Schema"
+        )
     )];
 
     // Available in Doctrine Persistence 4.1+

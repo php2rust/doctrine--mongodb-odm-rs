@@ -51,5 +51,14 @@ fn testDogCollectionNameIsAnimals() {
 }
 
 fn createMetadataDriverImpl(_: &Case, _: &[Value]) -> R {
-    new(XML_DRIVER, args![format!("{}/GH2910Xml", "/upstream")])
+    new(
+        XML_DRIVER,
+        args![format!(
+            "{}/GH2910Xml",
+            concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/tests/fixtures/Tests/Functional/Ticket"
+            )
+        )],
+    )
 }

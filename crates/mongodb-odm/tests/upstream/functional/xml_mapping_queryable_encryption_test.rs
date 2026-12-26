@@ -17,7 +17,13 @@ const TEST: TestClass = TestClass {
 fn createMetadataDriverImpl(_: &Case, _: &[Value]) -> R {
     new(
         XML_DRIVER,
-        args![format!("{}/../Mapping/Driver/fixtures/xml", "/upstream")],
+        args![format!(
+            "{}/../Mapping/Driver/fixtures/xml",
+            concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/tests/fixtures/Tests/Functional"
+            )
+        )],
     )
 }
 

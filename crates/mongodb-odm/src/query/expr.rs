@@ -740,6 +740,11 @@ impl Expr {
         self
     }
 
+    /// Changes the expression of a PHP object; `None` for another object.
+    pub fn change<T>(object: &Value, change: impl FnOnce(&mut Self) -> T) -> Option<T> {
+        ExprObject::change(object, change)
+    }
+
     /// `setClassMetadata($class)`.
     pub fn set_class_metadata(&mut self, class: Arc<ClassMetadata>) {
         self.class = Some(class);

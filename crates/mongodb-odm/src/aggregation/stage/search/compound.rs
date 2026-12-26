@@ -206,6 +206,7 @@ impl OperatorState for EmbeddedDocumentState {
         let a = Arguments(arguments);
         let known = answers!(method, {
             "path" => operator.path(&a.string(0)),
+            "compound" => operator.compound(),
         });
         known
             .or_else(|| call_score(operator, method, arguments))
@@ -220,6 +221,15 @@ impl<P: Parent> Operator<EmbeddedDocumentState, P> {
     #[must_use]
     pub fn path(&self, path: &str) -> Self {
         self.change(|state| path.clone_into(&mut state.path))
+    }
+
+    /// `compound()`: a combination of operators for the documents of the
+    /// list. It is a part of the `$search` stage.
+    pub fn compound(&self) -> Compound {
+        let search = self.search_stage();
+        let compound = Operator::new(self.0.builder(), CompoundState::default(), &search.object);
+        self.change(|embedded| embedded.operator = Some(compound.0.shared()));
+        compound
     }
 }
 

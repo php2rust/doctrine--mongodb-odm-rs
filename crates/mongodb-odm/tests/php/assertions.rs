@@ -197,6 +197,15 @@ fn is_empty(value: &Value) -> bool {
 #[track_caller]
 pub fn assert_empty(actual: impl ToValue) {
     let actual = actual.to_value();
+    if actual.is("Traversable") {
+        let elements = actual.each().unwrap();
+        assert!(
+            elements.is_empty(),
+            "assertEmpty: {} elements",
+            elements.len()
+        );
+        return;
+    }
     assert!(is_empty(&actual), "assertEmpty {}", show(&actual));
 }
 

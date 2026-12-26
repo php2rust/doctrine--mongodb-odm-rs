@@ -347,7 +347,10 @@ Ok(())
 pub fn loadDriverForCMSDocuments(this: &Case, _: &[Value]) -> R {
     let annotation_driver = this.call(
         "loadDriver",
-        args![array![format!("{}/../../Documents", "/upstream")]],
+        args![array![format!(
+            "{}/../../Documents",
+            concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/Tests/Mapping")
+        )]],
     )?;
 
     Ok(annotation_driver.clone())

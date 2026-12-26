@@ -122,6 +122,26 @@ impl Parent for Search {
     }
 }
 
+/// `$stage instanceof $class`, for the abstract classes and interfaces of
+/// the search operators.
+pub(super) fn is_instance(stage: &StageObject, class: &str) -> bool {
+    let known = |name: &str| {
+        class
+            .strip_prefix("Doctrine\\ODM\\MongoDB\\Aggregation\\Stage\\Search\\")
+            .is_some_and(|short| short.eq_ignore_ascii_case(name))
+    };
+    let compound = |object: &StageObject| object.shared.class() == CompoundState::CLASS;
+    let is_operator = stage
+        .shared
+        .class()
+        .starts_with("Doctrine\\ODM\\MongoDB\\Aggregation\\Stage\\Search\\");
+    is_operator
+        && (known("AbstractSearchOperator")
+            || known("SearchOperator")
+            || known("CompoundSearchOperatorInterface")
+                && (compound(stage) || stage.parent.as_deref().is_some_and(compound)))
+}
+
 /// The data of an operator as the data of a stage: in PHP a search operator
 /// is a stage too.
 pub struct OperatorStage<S, P> {

@@ -35,17 +35,19 @@ fn testCollectionPerClassInheritanceEmitsDeprecation() {
             )?;
 
             {
-                errors = array![];
-                ({
-                    let factory = factory.clone();
-                    closure(move |_| {
-                        factory.call(
-                            "getMetadataFor",
-                            args![COLLECTION_PER_CLASS_DEPRECATED_DOCUMENT],
-                        )
-                    })
-                })
-                .invoke(&[])?
+                let captured = capture_deprecations(
+                    &({
+                        let factory = factory.clone();
+                        closure(move |_| {
+                            factory.call(
+                                "getMetadataFor",
+                                args![COLLECTION_PER_CLASS_DEPRECATED_DOCUMENT],
+                            )
+                        })
+                    }),
+                )?;
+                errors = captured.1;
+                captured.0
             };
 
             assert_contains(

@@ -36,6 +36,12 @@ impl ExprObject {
         self.expr.lock().ignore_poison()
     }
 
+    /// The expression of an object.
+    pub(super) fn change<T>(object: &Value, change: impl FnOnce(&mut Expr) -> T) -> Option<T> {
+        let object = object.as_object()?.downcast_ref::<Self>()?;
+        Some(change(&mut object.lock()))
+    }
+
     /// A copy of the expression.
     pub(super) fn expr(&self) -> Expr {
         self.lock().clone()

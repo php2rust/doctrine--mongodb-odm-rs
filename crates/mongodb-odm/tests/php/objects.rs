@@ -16,6 +16,7 @@ use php2rs_doctrine_mongodb_odm::iterator::{
     CachingIterator, IterableResult, ResultIterator, ResultIteratorObject,
 };
 use php2rs_doctrine_mongodb_odm::mapping::class_metadata::{ClassMetadata, ClassMetadataInfo};
+use php2rs_doctrine_mongodb_odm::mapping::class_metadata_factory::ClassMetadataFactory;
 use php2rs_doctrine_mongodb_odm::persistent_collection::PersistentCollection;
 use php2rs_doctrine_mongodb_odm::persisters::collection_persister::CollectionPersister;
 use php2rs_doctrine_mongodb_odm::persisters::document_persister::DocumentPersister;
@@ -457,7 +458,16 @@ macro_rules! any_native {
 }
 
 any_native!(
-    DriverHandle,
+    super::bases::DriverHandle,
+    super::bases::AccessorHandle,
+    super::bases::ExpressionHandle,
+    super::bases::BuilderHandle,
+    super::bases::CriteriaHandle,
+    super::bases::VisitorHandle,
+    super::bases::MergerHandle,
+    super::bases::ReflectionFieldsHandle,
+    php2rs_doctrine_mongodb_odm::apm::CommandLogger,
+    php2rs_doctrine_mongodb_odm::apm::Command,
     Arc<DocumentManager>,
     UnitOfWorkHandle,
     SchemaManagerHandle,
@@ -537,6 +547,9 @@ pub fn exception_parents(class: &str) -> &'static [&'static str] {
         "InvalidArgumentException" | "OutOfRangeException" | "BadMethodCallException" => {
             &["LogicException"]
         }
+        "Symfony\\Component\\Uid\\Exception\\InvalidArgumentException" => {
+            &["InvalidArgumentException", "LogicException"]
+        }
         "UnexpectedValueException" | "OutOfBoundsException" => &["RuntimeException"],
         _ => &[],
     }
@@ -613,7 +626,9 @@ impl Native for Arc<DocumentManager> {
         Some(match name.to_ascii_lowercase().as_str() {
             "getunitofwork" => UnitOfWorkHandle(Self::clone(self)).into_php(),
             "getschemamanager" => SchemaManagerHandle(Self::clone(self)).into_php(),
-            "getmetadatafactory" => MetadataFactoryHandle(Self::clone(self)).into_php(),
+            "getmetadatafactory" => {
+                MetadataFactoryHandle(self.get_metadata_factory().clone()).into_php()
+            }
             "getfiltercollection" => FiltersHandle(Self::clone(self)).into_php(),
             "getconfiguration" => ConfigurationHandle::Of(Self::clone(self)).into_php(),
             "geteventmanager" => EventManagerHandle(self.get_event_manager()).into_php(),
@@ -771,7 +786,7 @@ impl Native for SchemaManagerHandle {
 
 /// `$dm->getMetadataFactory()`.
 #[derive(Debug, Clone)]
-pub struct MetadataFactoryHandle(pub Arc<DocumentManager>);
+pub struct MetadataFactoryHandle(pub Arc<ClassMetadataFactory>);
 
 impl Native for MetadataFactoryHandle {
     fn class_name(&self) -> String {
@@ -784,7 +799,7 @@ impl Native for MetadataFactoryHandle {
 
     fn call(&self, _: &Value, name: &str, a: &[Value]) -> Option<R> {
         use php2rs_doctrine_persistence::mapping::ClassMetadataFactory as _;
-        let factory = self.0.get_metadata_factory();
+        let factory = &self.0;
         Some(match name.to_ascii_lowercase().as_str() {
             "getmetadatafor" => argument(a, 0)
                 .and_then(|name| factory.get_metadata_for(name))
@@ -796,6 +811,13 @@ impl Native for MetadataFactoryHandle {
             "istransient" => argument(a, 0)
                 .and_then(|name| factory.is_transient(name))
                 .into_php(),
+            "setdocumentmanager" => {
+                let dm = native::<Arc<DocumentManager>>(&a[0]).unwrap();
+                factory.set_document_manager(Arc::downgrade(dm));
+                Ok(Value::Null)
+            }
+            // The factory reads it from the document manager.
+            "setconfiguration" => Ok(Value::Null),
             "setmetadatafor" => (|| {
                 factory.set_metadata_for(argument(a, 0)?, argument(a, 1)?);
                 Ok(Value::Null)
@@ -833,7 +855,11 @@ pub struct FilterHandle(pub Arc<dyn BsonFilter>);
 
 impl Native for FilterHandle {
     fn class_name(&self) -> String {
-        "Doctrine\\ODM\\MongoDB\\Query\\Filter\\BsonFilter".to_owned()
+        self.0.class().to_owned()
+    }
+
+    fn parents(&self) -> &'static [&'static str] {
+        &["Doctrine\\ODM\\MongoDB\\Query\\Filter\\BsonFilter"]
     }
 
     fn address(&self) -> Option<usize> {
@@ -921,6 +947,15 @@ impl Native for Arc<ClassMetadata> {
     }
 
     fn get(&self, name: &str) -> Option<R> {
+        if name == "reflFields" {
+            return Some(super::bases::ReflectionFieldsHandle(self.clone()).into_php());
+        }
+        if name == "propertyAccessors" {
+            let accessors = self.read().property_accessors.clone();
+            return Some(by_name(accessors.into_iter().map(|(name, accessor)| {
+                (name, super::bases::AccessorHandle(accessor))
+            })));
+        }
         self.read().property(name).map(Ok)
     }
 
@@ -939,6 +974,28 @@ impl Native for Arc<ClassMetadata> {
             get_field_value(0, 1) set_field_value(0, 1, 2)
             get_php_identifier_value(0) get_database_identifier_value(0) new_instance()
         );
+        match name {
+            "getReflectionProperties" => {
+                return Some(super::bases::ReflectionFieldsHandle(self.clone()).into_php());
+            }
+            "getReflectionProperty" => {
+                return Some(
+                    self.get_reflection_property(&text(&a[0]))
+                        .map(super::bases::AccessorHandle)
+                        .into_php(),
+                );
+            }
+            "invokeLifecycleCallbacks" => {
+                return Some(
+                    argument(a, 1)
+                        .and_then(|document| {
+                            self.invoke_lifecycle_callbacks(&text(&a[0]), document, None)
+                        })
+                        .into_php(),
+                );
+            }
+            _ => {}
+        }
         if let Some(answer) = metadata_interface(&**self, name, a) {
             return Some(answer);
         }
@@ -1078,6 +1135,7 @@ impl IntoPhp for QueryResult {
             Self::Insert(result) => result.into_php(),
             Self::Update(result) => result.into_php(),
             Self::Delete(result) => result.into_php(),
+            Self::Iterator(iterator) => iterator.into_php(),
             other => Ok(other.into_value()),
         }
     }
@@ -1541,24 +1599,3 @@ macro_rules! into_object {
 }
 
 into_object!(IndexInfo, CollectionInfo, DatabaseInfo);
-
-/// A mapping driver.
-#[derive(Clone)]
-pub struct DriverHandle(pub Arc<dyn php2rs_doctrine_persistence::mapping::driver::MappingDriver>);
-
-impl fmt::Debug for DriverHandle {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("DriverHandle")
-    }
-}
-
-impl Native for DriverHandle {
-    fn class_name(&self) -> String {
-        "Doctrine\\Persistence\\Mapping\\Driver\\MappingDriver".to_owned()
-    }
-
-    fn call(&self, _: &Value, name: &str, a: &[Value]) -> Option<R> {
-        methods!(self.0, name, a; get_all_class_names() is_transient(0));
-        None
-    }
-}

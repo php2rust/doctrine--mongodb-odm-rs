@@ -279,12 +279,14 @@ fn testExtendingClassMetadata() {
         cm.set("customProperty", "some_value")?;
 
         let serialized = {
-            deprecations = array![];
-            ({
-                let cm = cm.clone();
-                closure(move |_| serialize(args![cm]))
-            })
-            .invoke(&[])?
+            let captured = capture_deprecations(
+                &({
+                    let cm = cm.clone();
+                    closure(move |_| serialize(args![cm]))
+                }),
+            )?;
+            deprecations = captured.1;
+            captured.0
         };
         cm = unserialize(args![serialized])?;
 
@@ -1777,17 +1779,19 @@ fn testLoadingAllMetadataDoesNotDeprecatePropertyWrites() {
         |this| {
             let mut errors = Value::Null;
             {
-                errors = array![];
-                ({
-                    let this = this.clone();
-                    closure(move |_| {
-                        let this = &this;
-                        this.dm()
-                            .call("getMetadataFactory", &[])?
-                            .call("getAllMetadata", &[])
-                    })
-                })
-                .invoke(&[])?
+                let captured = capture_deprecations(
+                    &({
+                        let this = this.clone();
+                        closure(move |_| {
+                            let this = &this;
+                            this.dm()
+                                .call("getMetadataFactory", &[])?
+                                .call("getAllMetadata", &[])
+                        })
+                    }),
+                )?;
+                errors = captured.1;
+                captured.0
             };
 
             let property_writes = array_filter(args![

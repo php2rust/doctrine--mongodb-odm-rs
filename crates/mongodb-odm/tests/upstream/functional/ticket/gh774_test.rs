@@ -47,5 +47,14 @@ fn testUpsert() {
 }
 
 fn createMetadataDriverImpl(_: &Case, _: &[Value]) -> R {
-    new(XML_DRIVER, args![format!("{}/GH774", "/upstream")])
+    new(
+        XML_DRIVER,
+        args![format!(
+            "{}/GH774",
+            concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/tests/fixtures/Tests/Functional/Ticket"
+            )
+        )],
+    )
 }

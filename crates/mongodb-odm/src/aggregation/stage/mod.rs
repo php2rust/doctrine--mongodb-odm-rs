@@ -348,6 +348,7 @@ impl PhpObject for StageObject {
     fn instance_of(&self, class: &str) -> bool {
         self.shared.class().eq_ignore_ascii_case(class)
             || class.eq_ignore_ascii_case("Doctrine\\ODM\\MongoDB\\Aggregation\\Stage")
+            || search::is_instance(self, class)
     }
 
     fn call_method(&self, name: &str, arguments: &[Value]) -> Answer {

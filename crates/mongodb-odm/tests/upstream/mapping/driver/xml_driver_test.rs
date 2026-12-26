@@ -47,7 +47,16 @@ const TEST: TestClass = TestClass {
 fn setUp(this: &Case, _: &[Value]) -> R {
     this.set(
         "driver",
-        new(XML_DRIVER, args![format!("{}/fixtures/xml", "/upstream")])?,
+        new(
+            XML_DRIVER,
+            args![format!(
+                "{}/fixtures/xml",
+                concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/tests/fixtures/Tests/Mapping/Driver"
+                )
+            )],
+        )?,
     )?;
     Ok(Value::Null)
 }

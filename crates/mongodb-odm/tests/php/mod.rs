@@ -13,6 +13,7 @@
 )]
 
 pub mod assertions;
+pub mod bases;
 pub mod classes;
 pub mod exceptions;
 pub mod functions;
