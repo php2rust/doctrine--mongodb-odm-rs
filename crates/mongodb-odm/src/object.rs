@@ -403,6 +403,42 @@ impl DocumentObject {
         }
     }
 
+    /// `(array) $this`: the initialized properties under their mangled
+    /// names (`"\0Class\0name"` for a private one, `"\0*\0name"` for a
+    /// protected one), a parent's first.
+    fn mangled_properties(&self) -> PhpArray {
+        let mut classes: Vec<Arc<ClassInfo>> = Vec::new();
+        let mut current = php_reflection::class_info(&self.class);
+        while let Some(info) = current.filter(|_| classes.len() < 64) {
+            current = info.parent().and_then(php_reflection::class_info);
+            classes.push(info);
+        }
+        let mut done: Vec<&str> = Vec::new();
+        let mut array = PhpArray::new();
+        for property in classes.iter().rev().flat_map(|info| info.properties()) {
+            let name = property.name();
+            if done.contains(&name) {
+                continue;
+            }
+            done.push(name);
+            let Some(value) = self.get(name) else {
+                continue;
+            };
+            // The slot belongs to the declaration nearest to the class.
+            let declared = classes
+                .iter()
+                .filter(|info| info.properties().iter().any(|p| p.name() == name))
+                .find_map(|info| ReflectionProperty::new(info.name(), name).ok());
+            let key = match declared {
+                Some(p) if p.is_private() => format!("\0{}\0{name}", p.class()),
+                Some(p) if p.is_protected() => format!("\0*\0{name}"),
+                _ => name.to_owned(),
+            };
+            array.insert(key, value);
+        }
+        array
+    }
+
     /// Writes a declared property; `None` when the class has none of this
     /// name.
     fn write(&self, name: &str, value: Option<Value>) -> Option<()> {
@@ -431,6 +467,19 @@ impl PhpObject for DocumentObject {
             }
         }
         array
+    }
+
+    /// Loads a lazy ghost, as PHP does before a property is read or written.
+    fn initialize_lazy(&self) -> Result<(), Thrown> {
+        self.initialize()
+    }
+
+    /// The properties `serialize($object)` writes: a lazy ghost is
+    /// initialized first, and the names of private and protected ones have
+    /// their scope.
+    fn magic_serialize(&self) -> Option<PhpArray> {
+        let _ = self.initialize();
+        Some(self.mangled_properties())
     }
 
     fn instance_of(&self, class: &str) -> bool {
