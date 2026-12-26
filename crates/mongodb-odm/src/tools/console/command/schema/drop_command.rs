@@ -3,7 +3,7 @@
 //!
 //! Upstream: doctrine/mongodb-odm src/Tools/Console/Command/Schema/DropCommand.php
 
-use php_value::Thrown;
+use php2rs_compatibility_tools::value::Thrown;
 use symfony_console::command::command::{Command, CommandHandler};
 use symfony_console::exception::{ConsoleError, Result};
 use symfony_console::input::input::Input;

@@ -5,7 +5,10 @@
 
 use std::ptr;
 
-use php_value::{Key, Object, PhpArray, PhpObject, PhpString, Thrown, Value, ops, value};
+use php2rs_compatibility_tools::value::{
+    Key, Object, PhpArray, PhpObject, PhpString, Thrown, Value, ops, value,
+};
+use php2rs_doctrine_persistence::php_reflection::{self, ReflectionClass};
 
 /// `$array[$key] ?? null`.
 pub fn get(array: &PhpArray, key: &str) -> Value {
@@ -106,4 +109,85 @@ pub const fn is_scalar(value: &Value) -> bool {
         value,
         Value::Bool(_) | Value::Int(_) | Value::Float(_) | Value::String(_)
     )
+}
+
+/// The array that `value` is; another value becomes an empty array first,
+/// as PHP makes one for `$value[$key] = ...` on `null`.
+pub fn make_array(value: &mut Value) -> &mut PhpArray {
+    if !matches!(value, Value::Array(_)) {
+        *value = Value::Array(PhpArray::new());
+    }
+    match value {
+        Value::Array(array) => array,
+        _ => unreachable!("the value is an array"),
+    }
+}
+
+/// `$array[$key]` as an array to write to.
+pub fn sub_array<'a>(array: &'a mut PhpArray, key: &Key) -> &'a mut PhpArray {
+    if !array.contains_key(key) {
+        array.insert(key.clone(), Value::Array(PhpArray::new()));
+    }
+    array
+        .get_mut(key)
+        .map_or_else(|| unreachable!("the key was inserted"), make_array)
+}
+
+/// `$array[$path[0]][$path[1]]... = $value`.
+pub fn set_path(array: &mut PhpArray, path: &[Key], value: Value) {
+    let Some((last, parents)) = path.split_last() else {
+        return;
+    };
+    let mut array = array;
+    for key in parents {
+        array = sub_array(array, key);
+    }
+    array.insert(last.clone(), value);
+}
+
+/// `clone $object`: a new instance of the class with the same property
+/// values (a shallow copy).
+///
+/// # Errors
+///
+/// For a class that is not declared.
+pub fn clone_object(object: &Object) -> Result<Object, Thrown> {
+    let copy = ReflectionClass::new(object.class())?.new_instance_without_constructor()?;
+    let mut class = php_reflection::class_info(object.class());
+    let mut depth = 0;
+    while let Some(info) = class {
+        for property in info.properties() {
+            if let Some(Ok(value)) = php_reflection::read_property(&**object, property.name()) {
+                php_reflection::write_property(&*copy, property.name(), Some(value))?;
+            }
+        }
+        depth += 1;
+        class = info
+            .parent()
+            .filter(|_| depth < 64)
+            .and_then(php_reflection::class_info);
+    }
+    Ok(copy)
+}
+
+/// A value, or `null`.
+pub fn nullable<T: Into<Value>>(value: Option<T>) -> Value {
+    value.map_or(Value::Null, Into::into)
+}
+
+/// `(string) $value` as text.
+pub fn lossy(value: &Value) -> Result<String, Thrown> {
+    Ok(to_string(value)?.to_string_lossy().into_owned())
+}
+
+/// `$array[] = $value`.
+///
+/// # Errors
+///
+/// The key after the last one is occupied.
+pub fn push(array: &mut PhpArray, value: impl Into<Value>) -> Result<(), Thrown> {
+    match array.push(value.into()) {
+        Ok(_) => Ok(()),
+        Err(error) => Err(Thrown::new("Error", error.to_string(), 0)),
+    }
 }

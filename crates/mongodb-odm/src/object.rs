@@ -27,17 +27,20 @@
     reason = "a PHP object is a handle shared by every variable that holds it"
 )]
 
-use std::fmt;
-use std::sync::{Arc, Mutex, RwLock, Weak};
+use std::collections::HashMap;
+use std::sync::{Arc, LazyLock, Mutex, RwLock, Weak};
+use std::{fmt, slice};
 
-use php_value::lazy_properties::LazyProperties;
-use php_value::{Object, PhpArray, PhpObject, Thrown, Value};
-use php2rust_doctrine_collections::reflection::RawProperties;
-use php2rust_doctrine_event_manager::EventArgs;
-use php2rust_doctrine_persistence::php_reflection::{
+use php2rs_compatibility_tools::value::lazy_properties::LazyProperties;
+use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject, Thrown, Value, ops};
+use php2rs_doctrine_collections::object::pairs;
+use php2rs_doctrine_collections::reflection::RawProperties;
+use php2rs_doctrine_event_manager::EventArgs;
+use php2rs_doctrine_persistence::php_reflection::{
     self, ClassInfo, ReflectionObject, ReflectionProperty, register_reflection_object,
 };
 
+use crate::array_collection::{self, is_collection};
 use crate::poison::IgnorePoison;
 
 /// The declared properties of an object, in order; `None` is an
@@ -153,7 +156,7 @@ impl DocumentObject {
         object.downcast_ref()
     }
 
-    /// As a `php_value::Object`.
+    /// As a `php2rs_compatibility_tools::value::Object`.
     pub fn object(class: &str) -> Option<Object> {
         Self::instantiate(class).map(|object| object as Object)
     }
@@ -446,6 +449,58 @@ impl PhpObject for DocumentObject {
         let this: Object = self.this.upgrade()?;
         Some(body(&this, Call::with(arguments)))
     }
+
+    fn methods(&self) -> Vec<String> {
+        method_names(&self.class)
+    }
+
+    fn php_count(&self) -> Option<Result<i64, Thrown>> {
+        if !is_collection(self) {
+            return None;
+        }
+        let count = self.call_method("count", &[])?;
+        Some(count.map(|count| ops::to_int(&count)))
+    }
+
+    fn traverse(&self) -> Option<Result<Vec<(Value, Value)>, Thrown>> {
+        is_collection(self).then(|| Ok(pairs(&array_collection::elements(self))))
+    }
+
+    fn offset_get(&self, offset: &Value) -> Option<Result<Value, Thrown>> {
+        if !is_collection(self) {
+            return None;
+        }
+        self.call_method("get", slice::from_ref(offset))
+    }
+
+    fn offset_exists(&self, offset: &Value) -> Option<Result<bool, Thrown>> {
+        if !is_collection(self) {
+            return None;
+        }
+        let exists = self.call_method("containsKey", slice::from_ref(offset))?;
+        Some(exists.map(|exists| exists.is_truthy()))
+    }
+
+    fn offset_set(&self, offset: Option<&Value>, value: Value) -> Option<Result<(), Thrown>> {
+        if !is_collection(self) {
+            return None;
+        }
+        let done = match offset.filter(|offset| !offset.is_null()) {
+            Some(offset) => self.call_method("set", &[offset.clone(), value]),
+            None => self.call_method("add", &[value]),
+        };
+        Some(done?.map(|_| ()))
+    }
+
+    fn offset_unset(&self, offset: &Value) -> Option<Result<(), Thrown>> {
+        if !is_collection(self) {
+            return None;
+        }
+        Some(
+            self.call_method("remove", slice::from_ref(offset))?
+                .map(|_| ()),
+        )
+    }
 }
 
 impl RawProperties for DocumentObject {
@@ -557,27 +612,52 @@ pub fn void_method(
     Arc::new(move |this, call| body(this, call).map(|()| Value::Null))
 }
 
-static METHODS: RwLock<Vec<(String, String, MethodBody)>> = RwLock::new(Vec::new());
+/// The bodies by class, then by method (names in lowercase).
+type Methods = HashMap<String, HashMap<String, MethodBody>>;
+
+static METHODS: LazyLock<RwLock<Methods>> = LazyLock::new(RwLock::default);
 
 /// Declares the body of `$class::$method()`.
 pub fn register_method(class: &str, method: &str, body: MethodBody) {
-    let mut methods = METHODS.write().ignore_poison();
-    methods.retain(|(c, m, _)| !(c.eq_ignore_ascii_case(class) && m.eq_ignore_ascii_case(method)));
-    methods.push((class.to_owned(), method.to_owned(), body));
+    METHODS
+        .write()
+        .ignore_poison()
+        .entry(class.to_ascii_lowercase())
+        .or_default()
+        .insert(method.to_ascii_lowercase(), body);
+}
+
+/// The names (in lowercase) of the methods of a class and its parents.
+fn method_names(class: &str) -> Vec<String> {
+    let mut classes = vec![class.to_owned()];
+    classes.extend(php_reflection::class_parents(class).unwrap_or_default());
+    let methods = METHODS.read().ignore_poison();
+    let mut names: Vec<String> = classes
+        .iter()
+        .filter_map(|class| methods.get(&class.to_ascii_lowercase()))
+        .flat_map(HashMap::keys)
+        .cloned()
+        .collect();
+    names.sort();
+    names.dedup();
+    names
 }
 
 /// The body of `$class::$method()`, looked up through the parent classes
 /// (class and method names are case-insensitive).
 pub fn find_method(class: &str, method: &str) -> Option<MethodBody> {
-    let methods = METHODS.read().ignore_poison();
+    let method = method.to_ascii_lowercase();
     let mut current = Some(class.to_owned());
     let mut depth = 0;
     while let Some(name) = current {
-        if let Some((_, _, body)) = methods
-            .iter()
-            .find(|(c, m, _)| c.eq_ignore_ascii_case(&name) && m.eq_ignore_ascii_case(method))
-        {
-            return Some(Arc::clone(body));
+        let body = METHODS
+            .read()
+            .ignore_poison()
+            .get(&name.to_ascii_lowercase())
+            .and_then(|methods| methods.get(&method))
+            .cloned();
+        if body.is_some() {
+            return body;
         }
         depth += 1;
         if depth >= 64 {
@@ -586,7 +666,6 @@ pub fn find_method(class: &str, method: &str) -> Option<MethodBody> {
         current =
             php_reflection::class_info(&name).and_then(|info| info.parent().map(str::to_owned));
     }
-    drop(methods);
     None
 }
 

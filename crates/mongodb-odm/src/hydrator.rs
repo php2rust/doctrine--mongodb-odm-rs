@@ -4,9 +4,8 @@
 //! document class; [`hydrate`] runs what the generated code does, field
 //! by field.
 //!
-//! A reference is a lazy document, loaded on first use, as upstream's.
-//! Collections are loaded here, eagerly (upstream's on first use).
-//! `repositoryMethod` references are not ported (the field stays unset).
+//! A reference is a lazy document, loaded on first use, and so is a
+//! collection.
 //!
 //! Upstream: doctrine/mongodb-odm src/Hydrator/HydratorFactory.php src/Hydrator/HydratorInterface.php
 
@@ -17,8 +16,8 @@
 
 use std::sync::Arc;
 
-use php_value::datetime::DateTime;
-use php_value::{Key, Object, PhpArray, Thrown, Value, php_array};
+use php2rs_compatibility_tools::value::datetime::DateTime;
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
 
 use crate::document_manager::DocumentManager;
 use crate::event::{self, LifecycleEventArgs, PreLoadEventArgs};
@@ -26,7 +25,6 @@ use crate::mapping::class_metadata::{
     self, ClassMetadata, EMBED_MANY, EMBED_ONE, REFERENCE_MANY, REFERENCE_ONE,
 };
 use crate::object::{self, Call, DocumentObject};
-use crate::persistent_collection::PersistentCollection;
 use crate::unit_of_work::Hints;
 use crate::{mongodb_exception, types, util};
 
@@ -44,7 +42,7 @@ pub fn hydrate(
     dm: &Arc<DocumentManager>,
     document: &Object,
     data: &PhpArray,
-    hints: Hints,
+    hints: &Hints,
 ) -> Result<PhpArray, Thrown> {
     let metadata = dm.get_class_metadata(document.class())?;
     let mut data = data.clone();
@@ -97,7 +95,7 @@ fn hydrate_fields(
     class: &Arc<ClassMetadata>,
     document: &Object,
     data: &mut PhpArray,
-    hints: Hints,
+    hints: &Hints,
 ) -> Result<PhpArray, Thrown> {
     let mut hydrated = PhpArray::new();
     for (field_name, mapping) in class.field_mappings() {
@@ -167,51 +165,31 @@ fn hydrate_fields(
                 }
             }
             Some(REFERENCE_ONE) => {
-                if util::isset(&mapping, "repositoryMethod") {
-                    continue;
-                }
-                let documents = load_inverse(dm, &mapping, data, Some(1))?;
-                let result = documents
-                    .into_iter()
-                    .next()
-                    .map_or(Value::Null, Value::Object);
+                let result = inverse_document(dm, &mapping, document, data)?;
                 class.set_field_value(document, &field_name, result.clone())?;
                 hydrated.insert(field_name.as_str(), result);
             }
             Some(REFERENCE_MANY | EMBED_MANY) => {
-                let mongo_data = util::get(data, &name);
-                let elements = match &mongo_data {
+                let mongo_data = match util::get(data, &name) {
                     Value::Null => PhpArray::new(),
-                    Value::Array(array) => {
-                        if association == Some(EMBED_MANY) {
-                            embedded_many(dm, &mapping, document, &name, array, hints)?
-                        } else {
-                            references(dm, &mapping, array)?
-                        }
-                    }
+                    Value::Array(array) => array,
                     other => {
                         return Err(mongodb_exception::association_type_mismatch(
                             class.name(),
                             &name,
                             "array",
-                            util::gettype(other),
+                            util::gettype(&other),
                         ));
                     }
                 };
-                let elements = if association == Some(REFERENCE_MANY)
-                    && util::is_true(&mapping, "isInverseSide")
-                    && !util::isset(&mapping, "repositoryMethod")
-                {
-                    PhpArray::list(
-                        load_inverse(dm, &mapping, data, util::int(&mapping, "limit"))?
-                            .into_iter()
-                            .map(Value::Object),
-                    )
-                } else {
-                    elements
-                };
-                let collection = PersistentCollection::new(mapping.clone(), elements);
+                let collection = dm
+                    .get_configuration()
+                    .get_persistent_collection_factory()
+                    .create(dm, &mapping, None)?;
+                collection.set_hints(hints.clone());
                 collection.set_owner(document, mapping);
+                collection.set_initialized(false);
+                collection.set_mongo_data(mongo_data);
                 let result = Value::Object(collection);
                 class.set_field_value(document, &field_name, result.clone())?;
                 hydrated.insert(field_name.as_str(), result);
@@ -262,13 +240,15 @@ pub fn get_reference_field_name(store_as: &str, path_prefix: &str) -> String {
     }
 }
 
-fn embedded_document(
+/// An embedded document with its parent association, managed unless the hints
+/// say read only.
+pub(crate) fn embedded_document(
     dm: &Arc<DocumentManager>,
     mapping: &PhpArray,
     parent: &Object,
     path: &str,
     data: &PhpArray,
-    hints: Hints,
+    hints: &Hints,
 ) -> Result<Object, Thrown> {
     let class_name = dm.get_class_name_for_association(mapping, &Value::Array(data.clone()))?;
     let embedded_metadata = dm.get_class_metadata(&class_name)?;
@@ -285,177 +265,42 @@ fn embedded_document(
     Ok(document)
 }
 
-fn embedded_many(
+/// The document of an inverse `ReferenceOne`: what the repository method
+/// returns, or the one whose `mappedBy` field references this document.
+fn inverse_document(
     dm: &Arc<DocumentManager>,
     mapping: &PhpArray,
-    parent: &Object,
-    name: &str,
+    document: &Object,
     data: &PhpArray,
-    hints: Hints,
-) -> Result<PhpArray, Thrown> {
-    let strategy = util::string(mapping, "strategy").unwrap_or_default();
-    let list = class_metadata::is_list(&strategy);
-    let mut elements = PhpArray::new();
-    for (key, value) in data.iter() {
-        let Value::Array(embedded) = value else {
-            continue;
-        };
-        let path = format!("{name}.{}", util::key_string(key));
-        let document = embedded_document(dm, mapping, parent, &path, embedded, hints)?;
-        if list {
-            let _ = elements.push(Value::Object(document));
-        } else {
-            elements.insert(key.clone(), Value::Object(document));
-        }
-    }
-    Ok(elements)
-}
-
-/// `loadReferenceManyCollectionOwningSide($collection)`: the references of
-/// the document in their stored order, or sorted by the server when the
-/// mapping has a `sort`. Those that are not loaded yet are loaded with one
-/// query per class; a missing document stays lazy.
-fn references(
-    dm: &Arc<DocumentManager>,
-    mapping: &PhpArray,
-    data: &PhpArray,
-) -> Result<PhpArray, Thrown> {
-    let strategy = util::string(mapping, "strategy").unwrap_or_default();
-    let list = class_metadata::is_list(&strategy);
-    let store_as = util::string(mapping, "storeAs").unwrap_or_default();
-    if util::not_empty(mapping, "sort") {
-        return sorted_references(dm, mapping, data, &store_as);
-    }
-    let mut elements = PhpArray::new();
-    let mut grouped_ids: Vec<(String, Vec<Value>)> = Vec::new();
-    for (key, reference) in data.iter() {
-        let class_name = dm.get_class_name_for_association(mapping, reference)?;
-        let target = dm.get_class_metadata(&class_name)?;
-        let identifier = get_reference_id(reference, &store_as);
-        let id = target.get_php_identifier_value(&identifier)?;
-        let document = Value::Object(dm.get_reference(&class_name, &id)?);
-        if dm.is_uninitialized_object(&document) {
-            group_id(&mut grouped_ids, class_name, identifier);
-        }
-        if list {
-            let _ = elements.push(document);
-        } else {
-            elements.insert(key.clone(), document);
-        }
-    }
-    let uow = dm.get_unit_of_work();
-    for (class_name, ids) in grouped_ids {
-        let class = dm.get_class_metadata(&class_name)?;
-        let criteria = uow
-            .get_document_persister(&class_name)?
-            .prepare_query_or_new_obj(&ids_criteria(mapping, ids), false)?;
-        let mut options = PhpArray::new();
-        for option in ["limit", "skip"] {
-            if let Some(value) = util::int(mapping, option) {
-                options.insert(option, Value::Int(value));
-            }
-        }
-        let cursor = dm
-            .get_document_collection(&class_name)?
-            .find(&Value::Array(criteria), &options)?;
-        for document_data in cursor.to_array()? {
-            let Value::Array(document_data) = document_data else {
-                continue;
-            };
-            let document = uow.get_by_id(&util::get(&document_data, "_id"), &class)?;
-            if uow.is_uninitialized_object(&Value::Object(document.clone())) {
-                let hydrated = hydrate(dm, &document, &document_data, Hints::default())?;
-                uow.set_original_document_data(&document, hydrated);
-            }
-        }
-    }
-    Ok(elements)
-}
-
-/// `$groupedIds[$className][] = $identifier`.
-fn group_id(grouped_ids: &mut Vec<(String, Vec<Value>)>, class_name: String, id: Value) {
-    match grouped_ids
-        .iter_mut()
-        .find(|(class, _)| *class == class_name)
+) -> Result<Value, Thrown> {
+    let target_document = util::string(mapping, "targetDocument").unwrap_or_default();
+    if let Some(method) = util::string(mapping, "repositoryMethod").filter(|name| !name.is_empty())
     {
-        Some((_, ids)) => ids.push(id),
-        None => grouped_ids.push((class_name, vec![id])),
+        return dm
+            .get_repository(&target_document)?
+            .call(&method, &[Value::Object(document.clone())]);
     }
-}
-
-/// `['_id' => ['$in' => $ids]]` with the mapping's `criteria`.
-fn ids_criteria(mapping: &PhpArray, ids: Vec<Value>) -> PhpArray {
-    let mut criteria = php_array! { "_id" => php_array! { "$in" => PhpArray::list(ids) } };
-    for (key, value) in util::array(mapping, "criteria").iter() {
-        criteria.insert(key.clone(), value.clone());
-    }
-    criteria
-}
-
-/// The referenced documents of each class, found with the mapping's
-/// `criteria`, `sort`, `limit` and `skip`.
-fn sorted_references(
-    dm: &Arc<DocumentManager>,
-    mapping: &PhpArray,
-    data: &PhpArray,
-    store_as: &str,
-) -> Result<PhpArray, Thrown> {
-    let mut grouped_ids: Vec<(String, Vec<Value>)> = Vec::new();
-    for reference in data.values() {
-        let class_name = dm.get_class_name_for_association(mapping, reference)?;
-        group_id(
-            &mut grouped_ids,
-            class_name,
-            get_reference_id(reference, store_as),
-        );
-    }
-    let sort = util::array(mapping, "sort");
-    let mut documents = Vec::new();
-    for (class_name, ids) in grouped_ids {
-        let criteria = ids_criteria(mapping, ids);
-        documents.extend(
-            dm.get_unit_of_work()
-                .get_document_persister(&class_name)?
-                .load_all_raw(
-                    &criteria,
-                    &sort,
-                    util::int(mapping, "limit"),
-                    util::int(mapping, "skip"),
-                )?,
-        );
-    }
-    Ok(PhpArray::list(documents.into_iter().map(Value::Object)))
-}
-
-/// The documents of an inverse reference: those whose `mappedBy` field
-/// references this document.
-fn load_inverse(
-    dm: &Arc<DocumentManager>,
-    mapping: &PhpArray,
-    data: &PhpArray,
-    limit: Option<i64>,
-) -> Result<Vec<Object>, Thrown> {
-    let Some(target_document) = util::string(mapping, "targetDocument") else {
-        return Ok(Vec::new());
-    };
-    let Some(mapped_by) = util::string(mapping, "mappedBy") else {
-        return Ok(Vec::new());
-    };
+    let mapped_by = util::string(mapping, "mappedBy").unwrap_or_default();
     let target = dm.get_class_metadata(&target_document)?;
-    let mapped_by_mapping = target.get_field_mapping(&mapped_by)?;
-    let store_as = util::string(&mapped_by_mapping, "storeAs").unwrap_or_default();
-    let field = get_reference_field_name(&store_as, &mapped_by);
+    let store_as =
+        util::string(&target.get_field_mapping(&mapped_by)?, "storeAs").unwrap_or_default();
     let mut criteria = PhpArray::new();
-    criteria.insert(field.as_str(), util::get(data, "_id"));
-    for (key, value) in util::array(mapping, "criteria").iter() {
-        criteria.insert(key.clone(), value.clone());
-    }
+    criteria.insert(
+        get_reference_field_name(&store_as, &mapped_by).as_str(),
+        util::get(data, "_id"),
+    );
+    let criteria = PhpArray::merge(&[&criteria, &util::array(mapping, "criteria")]);
     let sort = util::array(mapping, "sort");
-    let skip = util::int(mapping, "skip");
-    let persister = dm
+    Ok(dm
         .get_unit_of_work()
-        .get_document_persister(&target_document)?;
-    persister.load_all_raw(&criteria, &sort, limit, skip)
+        .get_document_persister(&target_document)?
+        .load(
+            &Value::Array(criteria),
+            None,
+            &Hints::default(),
+            Some(&sort),
+        )?
+        .map_or(Value::Null, Value::Object))
 }
 
 /// A key of the hydrated data.

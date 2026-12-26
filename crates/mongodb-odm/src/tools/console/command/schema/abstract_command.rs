@@ -10,8 +10,8 @@
 
 use std::sync::Arc;
 
-use php_value::{Value, numeric, ops};
-use php2rust_mongodb::ext_mongodb::driver::WriteConcern;
+use php2rs_compatibility_tools::value::{Value, numeric, ops};
+use php2rs_mongodb_mongodb::php2rs_ext_mongodb::driver::WriteConcern;
 use symfony_console::command::command::Command;
 use symfony_console::exception::{ConsoleError, Result};
 use symfony_console::input::SuggestedValues;
@@ -133,4 +133,17 @@ pub(super) fn class_from_input(input: &Input) -> Result<Option<String>> {
         Value::String(class) => Some(class.to_string_lossy().into_owned()),
         _ => None,
     })
+}
+
+/// The option `--wait`.
+pub(super) fn wait_option(command: &mut Command) -> Result<()> {
+    command.add_option(
+        "wait",
+        Shortcut::None,
+        Some(input_option::VALUE_OPTIONAL),
+        "Wait until search indexes become queryable. Accepts a duration (e.g. \"1minute\", \"1 hour\", \"30 seconds\") or a positive number of milliseconds. Defaults to 5 minutes when passed without a value.",
+        Value::Bool(false),
+        SuggestedValues::None,
+    )?;
+    Ok(())
 }

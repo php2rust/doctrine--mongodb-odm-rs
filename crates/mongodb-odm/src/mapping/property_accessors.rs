@@ -16,9 +16,9 @@
 
 use std::sync::Arc;
 
-use php_value::{PhpObject, Thrown, Value, compare};
-use php2rust_doctrine_persistence::php_reflection::{self, PropertyAccessor, ReflectionProperty};
-use php2rust_doctrine_persistence::reflection::EnumReflectionProperty;
+use php2rs_compatibility_tools::value::{PhpObject, Thrown, Value, compare};
+use php2rs_doctrine_persistence::php_reflection::{self, PropertyAccessor, ReflectionProperty};
+use php2rs_doctrine_persistence::reflection::EnumReflectionProperty;
 
 use crate::mongodb_exception;
 use crate::object::DocumentObject;
@@ -187,6 +187,16 @@ pub fn create_property_accessor(class_name: &str, property_name: &str) -> Result
         accessor = Arc::new(ReadonlyAccessor::new(accessor, reflection_property)?);
     }
     Ok(accessor)
+}
+
+/// The property of `$reflFields`: a `ReflectionProperty`, which for a readonly
+/// property refuses another value (`ReflectionReadonlyProperty`).
+pub(crate) fn reflection_accessor(property: ReflectionProperty) -> Result<Accessor, Thrown> {
+    Ok(if property.is_readonly() {
+        Arc::new(ReadonlyAccessor::new(Arc::new(property.clone()), property)?)
+    } else {
+        Arc::new(property)
+    })
 }
 
 /// `new EnumPropertyAccessor($accessor, $enumType)`.

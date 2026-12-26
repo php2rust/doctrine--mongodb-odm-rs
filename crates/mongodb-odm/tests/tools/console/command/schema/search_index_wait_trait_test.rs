@@ -2,8 +2,8 @@
 
 use std::iter;
 
-use php_value::Value;
-use php2rust_doctrine_mongodb_odm::tools::console::command::schema::search_index_wait_trait::get_wait_time_ms_from_input;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_mongodb_odm::tools::console::command::schema::search_index_wait_trait::get_wait_time_ms_from_input;
 use symfony_console::exception::{ConsoleError, Result};
 use symfony_console::input::SuggestedValues;
 use symfony_console::input::input::Input;

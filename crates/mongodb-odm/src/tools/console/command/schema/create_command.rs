@@ -1,24 +1,23 @@
 //! `Doctrine\ODM\MongoDB\Tools\Console\Command\Schema\CreateCommand`:
 //! `odm:schema:create`.
 //!
-//! Generating proxy classes (`processProxy()`, which no option calls) is
-//! not ported.
+//! `processProxy()` and `processDocumentProxy()`, which no option calls,
+//! are not ported.
 //!
 //! Upstream: doctrine/mongodb-odm src/Tools/Console/Command/Schema/CreateCommand.php
 
-use php_value::{Thrown, Value};
+use php2rs_compatibility_tools::value::Thrown;
 use symfony_console::command::command::{Command, CommandHandler};
 use symfony_console::exception::{ConsoleError, Result};
-use symfony_console::input::SuggestedValues;
 use symfony_console::input::input::Input;
 use symfony_console::input::input_option::{self, Shortcut};
 use symfony_console::output::output::OutputInterface;
 
 use super::abstract_command::{
     self, COLLECTION, INDEX, SEARCH_INDEX, class_from_input, get_document_manager,
-    get_max_time_ms_from_input, get_write_concern_from_input, option,
+    get_max_time_ms_from_input, get_write_concern_from_input, option, wait_option,
 };
-use super::search_index_wait_trait::get_wait_time_ms_from_input;
+use super::search_index_wait_trait::{get_wait_time_ms_from_input, wait_for_search_indexes};
 use crate::schema_manager::SchemaManager;
 
 /// `$createOrder`.
@@ -110,16 +109,8 @@ impl CommandHandler for CreateCommand {
                 description,
             )?;
         }
-        command
-            .add_option(
-                "wait",
-                Shortcut::None,
-                Some(input_option::VALUE_OPTIONAL),
-                "Wait until search indexes become queryable. Accepts a duration (e.g. \"1minute\", \"1 hour\", \"30 seconds\") or a positive number of milliseconds. Defaults to 5 minutes when passed without a value.",
-                Value::Bool(false),
-                SuggestedValues::None,
-            )?
-            .set_description("Create databases, collections and indexes for your documents");
+        wait_option(command)?;
+        command.set_description("Create databases, collections and indexes for your documents");
         Ok(())
     }
 
@@ -146,7 +137,7 @@ impl CommandHandler for CreateCommand {
 
         let class = class_from_input(input)?;
         let background = input.get_option("background")?.is_truthy();
-        get_wait_time_ms_from_input(input)?;
+        let wait_time_ms = get_wait_time_ms_from_input(input)?;
 
         let dm = get_document_manager(command)?;
         let sm = dm.get_schema_manager();
@@ -161,7 +152,11 @@ impl CommandHandler for CreateCommand {
                     "Created <comment>{}</comment> for <info>{}</info>",
                     inflection(option, class.is_some()),
                     class.as_deref().unwrap_or("all classes")
-                ))
+                ))?;
+                if option == SEARCH_INDEX {
+                    wait_for_search_indexes(&dm, output, class.as_deref(), wait_time_ms)?;
+                }
+                Ok(())
             });
             if let Err(e) = done {
                 output.writeln(&format!("<error>{}</error>", e.message()))?;

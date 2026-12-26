@@ -7,438 +7,18 @@
 use std::collections::BTreeSet;
 use std::sync::Once;
 
-use php_value::{Key, PhpArray, Value, php_array};
-use php2rust_doctrine_mongodb_odm::mapping::attributes::{
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value, php_array};
+use php2rs_doctrine_mongodb_odm::mapping::attributes::{
     ClassAttributes, Document, Field, Id, Index,
 };
-use php2rust_doctrine_mongodb_odm::schema_manager::SchemaManager;
-use php2rust_mongodb::model::IndexInfo;
+use php2rs_mongodb_mongodb::model::IndexInfo;
 
 use crate::documents::{
     self, CMS_ARTICLE, CMS_COMMENT, COMMENT, GROUP, PROJECT, SIMPLE_REFERENCE_USER, SUB_PROJECT,
     USER, new_group,
 };
-use crate::require_server;
 use crate::support::{TestCase, declare, thrown};
-
-/// A data set: its name, the expected result, the MongoDB index and the
-/// document index.
-type Case = (&'static str, bool, PhpArray, PhpArray);
-
-/// `$array + $defaults`.
-fn with_defaults(mut array: PhpArray, defaults: &PhpArray) -> PhpArray {
-    for (key, value) in defaults.iter() {
-        if !array.contains_key(key) {
-            array.insert(key.clone(), value.clone());
-        }
-    }
-    array
-}
-
-fn assert_equivalent(cases: Vec<Case>, mongo_defaults: &PhpArray, document_defaults: &PhpArray) {
-    for (case, expected, mongo_index, document_index) in cases {
-        let mongo_index = IndexInfo::new(with_defaults(mongo_index, mongo_defaults));
-        let document_index = with_defaults(document_index, document_defaults);
-        assert_eq!(
-            expected,
-            SchemaManager::is_mongo_index_equivalent_to_document_index(
-                &mongo_index,
-                &document_index
-            ),
-            "{case}"
-        );
-    }
-}
-
-/// `['options' => $options]`.
-fn options(options: PhpArray) -> PhpArray {
-    php_array! { "options" => options }
-}
-
-/// `['keys' => $keys]`.
-fn keys(keys: PhpArray) -> PhpArray {
-    php_array! { "keys" => keys }
-}
-
-/// `['key' => $keys]`.
-fn key(keys: PhpArray) -> PhpArray {
-    php_array! { "key" => keys }
-}
-
-fn key_cases() -> Vec<Case> {
-    vec![
-        (
-            "keysSame",
-            true,
-            key(php_array! { "foo" => 1_i64 }),
-            keys(php_array! { "foo" => 1_i64 }),
-        ),
-        (
-            "keysSameButNumericTypesDiffer",
-            true,
-            key(php_array! { "foo" => 1.0_f64 }),
-            keys(php_array! { "foo" => 1_i64 }),
-        ),
-        (
-            "keysDiffer",
-            false,
-            key(php_array! { "foo" => 1_i64 }),
-            keys(php_array! { "foo" => -1_i64 }),
-        ),
-        (
-            "compoundIndexKeysSame",
-            true,
-            key(php_array! { "foo" => 1_i64, "baz" => 1_i64 }),
-            keys(php_array! { "foo" => 1_i64, "baz" => 1_i64 }),
-        ),
-        (
-            "compoundIndexKeysSameDifferentOrder",
-            false,
-            key(php_array! { "foo" => 1_i64, "baz" => 1_i64 }),
-            keys(php_array! { "baz" => 1_i64, "foo" => 1_i64 }),
-        ),
-        (
-            "textIndex",
-            false,
-            PhpArray::new(),
-            keys(php_array! { "foo" => "text", "bar" => "text" }),
-        ),
-    ]
-}
-
-/// `sparse` and `unique`: the cases only in one index and in both.
-fn flag_cases() -> Vec<Case> {
-    let mut cases = Vec::new();
-    for (option, names) in [
-        (
-            "sparse",
-            [
-                "sparseOnlyInMongoIndex",
-                "sparseOnlyInDocumentIndex",
-                "sparseInBothIndexes",
-            ],
-        ),
-        (
-            "unique",
-            [
-                "uniqueOnlyInMongoIndex",
-                "uniqueOnlyInDocumentIndex",
-                "uniqueInBothIndexes",
-            ],
-        ),
-    ] {
-        let on = || php_array! { option => true };
-        cases.extend([
-            (names[0], false, on(), PhpArray::new()),
-            (names[1], false, PhpArray::new(), options(on())),
-            (names[2], true, on(), options(on())),
-        ]);
-    }
-    cases
-}
-
-/// `bits`, `max` and `min`.
-fn geospatial_cases() -> Vec<Case> {
-    let mut cases = Vec::new();
-    for (option, names) in [
-        (
-            "bits",
-            [
-                "bitsOnlyInMongoIndex",
-                "bitsOnlyInDocumentIndex",
-                "bitsInBothIndexesMismatch",
-                "bitsInBothIndexes",
-            ],
-        ),
-        (
-            "max",
-            [
-                "maxOnlyInMongoIndex",
-                "maxOnlyInDocumentIndex",
-                "maxInBothIndexesMismatch",
-                "maxInBothIndexes",
-            ],
-        ),
-        (
-            "min",
-            [
-                "minOnlyInMongoIndex",
-                "minOnlyInDocumentIndex",
-                "minInBothIndexesMismatch",
-                "minInBothIndexes",
-            ],
-        ),
-    ] {
-        let of = |value: i64| php_array! { option => value };
-        cases.extend([
-            (names[0], false, of(5), PhpArray::new()),
-            (names[1], false, PhpArray::new(), options(of(5))),
-            (names[2], false, of(3), options(of(5))),
-            (names[3], true, of(5), options(of(5))),
-        ]);
-    }
-    cases
-}
-
-fn other_option_cases() -> Vec<Case> {
-    let filter = |value: i64| {
-        php_array! { "partialFilterExpression" => php_array! { "foo" => value } }
-    };
-    let background = |value: bool| php_array! { "background" => value };
-    vec![
-        (
-            "partialFilterExpressionOnlyInMongoIndex",
-            false,
-            filter(5),
-            PhpArray::new(),
-        ),
-        (
-            "partialFilterExpressionOnlyInDocumentIndex",
-            false,
-            PhpArray::new(),
-            options(filter(5)),
-        ),
-        (
-            "partialFilterExpressionOnlyInBothIndexesMismatch",
-            false,
-            filter(3),
-            options(filter(5)),
-        ),
-        (
-            "partialFilterExpressionOnlyInBothIndexes",
-            true,
-            filter(5),
-            options(filter(5)),
-        ),
-        (
-            "partialFilterExpressionEmptyInOneIndexIsSame",
-            true,
-            php_array! { "partialFilterExpression" => PhpArray::new() },
-            PhpArray::new(),
-        ),
-        (
-            "geoHaystackOptionsDifferent",
-            false,
-            PhpArray::new(),
-            options(php_array! { "bucketSize" => 16_i64 }),
-        ),
-        (
-            "indexNameAutogenerated",
-            true,
-            php_array! { "name" => "foo_1_bar_1" },
-            PhpArray::new(),
-        ),
-        (
-            "backgroundOptionOnlyInMongoIndex",
-            true,
-            background(false),
-            PhpArray::new(),
-        ),
-        (
-            "backgroundOptionOnlyInDocumentIndex",
-            true,
-            PhpArray::new(),
-            options(background(false)),
-        ),
-        (
-            "backgroundOptionOnlyInBothIndexesMismatch",
-            true,
-            background(false),
-            options(background(true)),
-        ),
-        (
-            "backgroundOptionOnlyInBothIndexesSame",
-            true,
-            background(true),
-            options(background(true)),
-        ),
-        (
-            "2dsphereIndexVersionOptionsDifferent",
-            true,
-            php_array! { "2dsphereIndexVersion" => 3_i64 },
-            PhpArray::new(),
-        ),
-    ]
-}
-
-#[test]
-fn testIsMongoIndexEquivalentToDocumentIndex() {
-    let cases: Vec<Case> = [
-        key_cases(),
-        flag_cases(),
-        geospatial_cases(),
-        other_option_cases(),
-    ]
-    .concat();
-    assert_eq!(36, cases.len(), "upstream's data sets");
-    let default_keys = || php_array! { "foo" => 1_i64, "bar" => -1_i64 };
-    assert_equivalent(
-        cases,
-        &key(default_keys()),
-        &php_array! { "keys" => default_keys(), "options" => PhpArray::new() },
-    );
-}
-
-/// `['a' => $a, 'b' => 'text', 'c' => 'text', 'd' => 1]` with the weights
-/// `$b` and 2.
-fn compound_text_index(a: i64, b: i64) -> PhpArray {
-    php_array! {
-        "keys" => php_array! { "a" => a, "b" => "text", "c" => "text", "d" => 1_i64 },
-        "options" => php_array! { "weights" => php_array! { "b" => b, "c" => 2_i64 } },
-    }
-}
-
-fn text_key_cases() -> Vec<Case> {
-    let text = |a: &str, b: &str| {
-        let mut fields = PhpArray::new();
-        fields.insert(a, Value::from("text"));
-        fields.insert(b, Value::from("text"));
-        keys(fields)
-    };
-    let weights = || php_array! { "b" => 1_i64, "c" => 2_i64 };
-    let mongo = |a: i64| {
-        php_array! {
-            "key" => php_array! { "a" => a, "_fts" => "text", "_ftsx" => 1_i64, "d" => 1_i64 },
-            "weights" => weights(),
-        }
-    };
-    let mongo_other_order = php_array! {
-        "key" => php_array! { "_fts" => "text", "_ftsx" => 1_i64, "a" => -1_i64, "d" => 1_i64 },
-        "weights" => weights(),
-    };
-    vec![
-        ("keysSame", true, PhpArray::new(), text("foo", "bar")),
-        (
-            "keysSameWithDifferentOrder",
-            true,
-            PhpArray::new(),
-            text("bar", "foo"),
-        ),
-        ("keysDiffer", false, PhpArray::new(), text("x", "y")),
-        (
-            "compoundIndexKeysSameAndWeightsSame",
-            true,
-            mongo(-1),
-            compound_text_index(-1, 1),
-        ),
-        (
-            "compoundIndexKeysDifferentOrder",
-            false,
-            mongo_other_order,
-            compound_text_index(-1, 1),
-        ),
-        (
-            "compoundIndexKeysSameAndWeightsDiffer",
-            false,
-            mongo(-1),
-            compound_text_index(-1, 3),
-        ),
-        (
-            "compoundIndexKeysDifferAndWeightsSame",
-            false,
-            mongo(1),
-            compound_text_index(-1, 1),
-        ),
-    ]
-}
-
-fn text_option_cases() -> Vec<Case> {
-    let option = |name: &str, value: Value| {
-        let mut array = PhpArray::new();
-        array.insert(name, value);
-        options(array)
-    };
-    let two_weights = || {
-        php_array! { "weights" => php_array! { "a" => 1_i64, "b" => 2_i64 } }
-    };
-    let two_fields = || php_array! { "a" => "text", "b" => "text" };
-    vec![
-        (
-            "weightsSame",
-            true,
-            two_weights(),
-            php_array! { "keys" => two_fields(), "options" => two_weights() },
-        ),
-        (
-            "weightsSameAfterSorting",
-            true,
-            php_array! { "weights" => php_array! { "a" => 1_i64, "c" => 3_i64, "b" => 2_i64 } },
-            php_array! {
-                "keys" => php_array! { "a" => "text", "b" => "text", "c" => "text" },
-                "options" => php_array! {
-                    "weights" => php_array! { "c" => 3_i64, "a" => 1_i64, "b" => 2_i64 },
-                },
-            },
-        ),
-        (
-            "weightsSameButNumericTypesDiffer",
-            true,
-            two_weights(),
-            php_array! {
-                "keys" => two_fields(),
-                "options" => php_array! {
-                    "weights" => php_array! { "a" => 1.0_f64, "b" => 2.0_f64 },
-                },
-            },
-        ),
-        (
-            "defaultLanguageSame",
-            true,
-            PhpArray::new(),
-            option("default_language", Value::from("english")),
-        ),
-        (
-            "defaultLanguageMismatch",
-            false,
-            PhpArray::new(),
-            option("default_language", Value::from("german")),
-        ),
-        (
-            "languageOverrideSame",
-            true,
-            PhpArray::new(),
-            option("language_override", Value::from("language")),
-        ),
-        (
-            "languageOverrideMismatch",
-            false,
-            PhpArray::new(),
-            option("language_override", Value::from("idioma")),
-        ),
-        (
-            "textIndexVersionSame",
-            true,
-            PhpArray::new(),
-            option("textIndexVersion", Value::Int(3)),
-        ),
-        (
-            "textIndexVersionMismatch",
-            false,
-            PhpArray::new(),
-            option("textIndexVersion", Value::Int(2)),
-        ),
-    ]
-}
-
-#[test]
-fn testIsMongoIndexEquivalentToDocumentIndexWithTextIndexes() {
-    let cases: Vec<Case> = [text_key_cases(), text_option_cases()].concat();
-    assert_eq!(16, cases.len(), "upstream's data sets");
-    assert_equivalent(
-        cases,
-        &php_array! {
-            "key" => php_array! { "_fts" => "text", "_ftsx" => 1_i64 },
-            "weights" => php_array! { "bar" => 1_i64, "foo" => 1_i64 },
-            "default_language" => "english",
-            "language_override" => "language",
-            "textIndexVersion" => 3_i64,
-        },
-        &php_array! {
-            "keys" => php_array! { "foo" => "text", "bar" => "text" },
-            "options" => PhpArray::new(),
-        },
-    );
-}
+use crate::{require_server, upstream};
 
 const CAPPED: &str = "Php2Rust\\Schema\\Capped";
 const OTHER_DATABASE: &str = "Php2Rust\\Schema\\OtherDatabase";
@@ -488,7 +68,7 @@ fn setup(test: &str, classes: &[&str]) -> TestCase {
     });
     // Not Comment: MongoDB refuses its index, see
     // `an_index_order_is_sent_as_it_is_written`.
-    documents::declare_documents();
+    upstream::declare();
     let classes: Vec<&str> = documents::ALL
         .iter()
         .chain(classes)
@@ -697,16 +277,18 @@ fn drop_databases_removes_every_mapped_database() {
     require_server!();
     let t = setup("schema_drop_databases", &[OTHER_DATABASE]);
     let schema = t.dm.get_schema_manager();
+    let configuration = t.dm.get_configuration();
+    let default = configuration.get_default_db().unwrap();
     let databases = || -> BTreeSet<String> {
         t.dm.get_client()
             .list_database_names(&PhpArray::new())
             .unwrap()
             .iter()
             .map(|name| name.to_php_string().unwrap().to_string_lossy().into_owned())
-            .filter(|name| name == OTHER_DATABASE_NAME || name == "odm_schema_drop_databases")
+            .filter(|name| name == OTHER_DATABASE_NAME || *name == default)
             .collect()
     };
-    let both = names([OTHER_DATABASE_NAME, "odm_schema_drop_databases"]);
+    let both = names([OTHER_DATABASE_NAME, default]);
 
     schema.create_collections(None, None).unwrap();
     assert_eq!(both, databases());
@@ -714,7 +296,7 @@ fn drop_databases_removes_every_mapped_database() {
     schema
         .drop_document_database(OTHER_DATABASE, None, None)
         .unwrap();
-    assert_eq!(names(["odm_schema_drop_databases"]), databases());
+    assert_eq!(names([default]), databases());
 
     schema.drop_collections(None, None).unwrap();
     schema.create_collections(None, None).unwrap();

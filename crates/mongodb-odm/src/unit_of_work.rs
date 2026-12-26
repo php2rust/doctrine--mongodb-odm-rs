@@ -9,42 +9,49 @@
 //! document it tracks alive until it is detached or cleared, so an address
 //! is never reused for another document meanwhile.
 //!
-//! Differences from upstream (see the README):
-//! - a changed `EmbedMany`/`ReferenceMany` collection is written whole
-//!   with `$set` (upstream's `CollectionPersister` uses `$push`/`$pullAll`
-//!   per strategy); the stored array is the same;
-//! - collections are loaded when their owner is hydrated;
-//! - versioning, locking, `merge()`, `NOTIFY` change tracking and
-//!   transactional flushes are not ported.
-//!
-//! Upstream: doctrine/mongodb-odm src/UnitOfWork.php src/Utility/LifecycleEventManager.php
+//! Upstream: doctrine/mongodb-odm src/UnitOfWork.php
 
 #![expect(
     clippy::disallowed_types,
     reason = "documents are PHP objects (shared handles) and metadata is shared with the factory"
 )]
 
+mod merge;
+
 use std::collections::HashMap;
 use std::fmt::{self, Write as _};
 use std::mem;
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
-use php_value::{Key, Object, PhpArray, Thrown, Value, compare};
-use php2rust_doctrine_event_manager::EventArgs;
-use php2rust_doctrine_persistence::php_reflection::{self, ReflectionClass};
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, PhpObject, Thrown, Value, compare};
+use php2rs_doctrine_collections::object::ArrayCollectionObject;
+use php2rs_doctrine_event_manager::EventArgs;
+use php2rs_mongodb_mongodb::php2rs_ext_mongodb::driver::{Session, has_error_label};
 
 use crate::document_manager::DocumentManager;
-use crate::event::{
-    self, LifecycleEventArgs, ManagerEventArgs, OnClearEventArgs, PreUpdateEventArgs,
-};
+use crate::event::{self, ManagerEventArgs, OnClearEventArgs};
+use crate::lifecycle_event_manager::LifecycleEventManager;
 use crate::mapping::class_metadata::{
     self, ClassMetadata, GENERATOR_TYPE_AUTO, GENERATOR_TYPE_NONE, MANY, ONE,
 };
-use crate::object::DocumentObject;
-use crate::persistent_collection::{self, PersistentCollection};
+use crate::object::{self, Call, DocumentObject};
+use crate::persistent_collection::{self, PersistentCollection, exception};
+use crate::persisters::collection_persister::CollectionPersister;
 use crate::persisters::document_persister::DocumentPersister;
+use crate::persisters::persistence_builder::PersistenceBuilder;
 use crate::poison::IgnorePoison;
-use crate::{hydrator, mongodb_exception, types, util};
+use crate::{deprecation, hydrator, lock_mode, mongodb_exception, types, util};
+
+const NOTIFY_PROPERTY_CHANGED: &str = "Doctrine\\Persistence\\NotifyPropertyChanged";
+const COLLECTION: &str = "Doctrine\\Common\\Collections\\Collection";
+
+/// `UnitOfWork::TRANSACTION_OPTIONS`.
+const TRANSACTION_OPTIONS: [&str; 4] = [
+    "maxCommitTimeMS",
+    "readConcern",
+    "readPreference",
+    "writeConcern",
+];
 
 /// `UnitOfWork::STATE_MANAGED`.
 pub const STATE_MANAGED: i64 = 1;
@@ -56,8 +63,8 @@ pub const STATE_DETACHED: i64 = 3;
 pub const STATE_REMOVED: i64 = 4;
 
 /// The query hints the unit of work reads (`Query::HINT_REFRESH`,
-/// `Query::HINT_READ_ONLY`).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+/// `Query::HINT_READ_ONLY`, `Query::HINT_READ_PREFERENCE`).
+#[derive(Debug, Clone, Default)]
 #[expect(
     clippy::struct_excessive_bools,
     reason = "upstream's query hints, independent flags"
@@ -67,6 +74,35 @@ pub struct Hints {
     pub refresh: bool,
     /// `Query::HINT_READ_ONLY`: new, unmanaged documents.
     pub read_only: bool,
+    /// `Query::HINT_READ_PREFERENCE`: for the queries of the collections.
+    pub read_preference: Option<Object>,
+}
+
+impl Hints {
+    /// The array of PHP, keyed by the `Query::HINT_*` constants.
+    pub fn to_array(&self) -> PhpArray {
+        let mut array = PhpArray::new();
+        if self.refresh {
+            array.insert(1_i64, Value::Bool(true));
+        }
+        if let Some(read_preference) = &self.read_preference {
+            array.insert(3_i64, Value::Object(read_preference.clone()));
+        }
+        if self.read_only {
+            array.insert(5_i64, Value::Bool(true));
+        }
+        array
+    }
+
+    /// The hints of such an array.
+    pub fn from_array(array: &PhpArray) -> Self {
+        let hint = |key: i64| array.get(&Key::Int(key));
+        Self {
+            refresh: hint(1).is_some_and(Value::is_truthy),
+            read_only: hint(5).is_some_and(Value::is_truthy),
+            read_preference: hint(3).and_then(Value::as_object).cloned(),
+        }
+    }
 }
 
 /// An object's `spl_object_id()`.
@@ -126,7 +162,13 @@ struct State {
     orphan_removals: Scheduled,
     parent_associations: HashMap<Oid, ParentAssociation>,
     embedded_documents_registry: HashMap<Oid, Object>,
-    visited_collections: Vec<Object>,
+    collection_deletions: Scheduled,
+    collection_updates: Scheduled,
+    /// `$hasScheduledCollections`: owning document => collections.
+    has_scheduled_collections: HashMap<Oid, Scheduled>,
+    /// `$visitedCollections`: owning document => collections, in order.
+    visited_collections: Vec<(Oid, Vec<Object>)>,
+    persisters: HashMap<String, Arc<DocumentPersister>>,
     commits_in_progress: usize,
     /// Every document with a state, kept alive (see the module docs).
     objects: HashMap<Oid, Object>,
@@ -155,14 +197,21 @@ impl State {
 pub struct UnitOfWork {
     dm: Weak<DocumentManager>,
     state: Mutex<State>,
+    lifecycle: LifecycleEventManager,
 }
 
 impl fmt::Debug for UnitOfWork {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let commits_in_progress = self.lock().commits_in_progress;
+        let state = self.lock();
+        let commits_in_progress = state.commits_in_progress;
+        let parent_associations = state.parent_associations.len();
+        let embedded_documents = state.embedded_documents_registry.len();
+        drop(state);
         f.debug_struct("UnitOfWork")
             .field("size", &self.size())
             .field("commits_in_progress", &commits_in_progress)
+            .field("parent_associations", &parent_associations)
+            .field("embedded_documents_registry", &embedded_documents)
             .finish_non_exhaustive()
     }
 }
@@ -214,9 +263,13 @@ fn obj_to_str(document: &Object) -> String {
 }
 
 impl UnitOfWork {
+    /// The PHP class.
+    pub const CLASS: &'static str = "Doctrine\\ODM\\MongoDB\\UnitOfWork";
+
     /// `new UnitOfWork($dm, $evm, $hydratorFactory)`.
     pub fn new(dm: Weak<DocumentManager>) -> Self {
         Self {
+            lifecycle: LifecycleEventManager::new(dm.clone()),
             dm,
             state: Mutex::new(State::default()),
         }
@@ -243,25 +296,55 @@ impl UnitOfWork {
             .map_err(event::listener_error)
     }
 
-    fn lifecycle(
-        &self,
-        class: &ClassMetadata,
-        event_name: &str,
-        document: &Object,
-    ) -> Result<(), Thrown> {
-        let args = LifecycleEventArgs::new(document.clone(), self.dm()?);
-        class.invoke_lifecycle_callbacks(event_name, document, Some(&args))?;
-        if class.read().is_view {
-            return Ok(());
-        }
-        self.dispatch(event_name, &args)
-    }
-
     /// `getDocumentPersister($documentName)`.
-    pub fn get_document_persister(&self, document_name: &str) -> Result<DocumentPersister, Thrown> {
+    ///
+    /// # Errors
+    ///
+    /// For a class without metadata.
+    pub fn get_document_persister(
+        &self,
+        document_name: &str,
+    ) -> Result<Arc<DocumentPersister>, Thrown> {
+        if let Some(persister) = self.lock().persisters.get(document_name) {
+            return Ok(persister.clone());
+        }
         let dm = self.dm()?;
         let class = dm.get_class_metadata(document_name)?;
-        Ok(DocumentPersister::new(dm, class))
+        let persister = Arc::new(DocumentPersister::new(&dm, class));
+        self.lock()
+            .persisters
+            .insert(document_name.to_owned(), persister.clone());
+        Ok(persister)
+    }
+
+    /// `setDocumentPersister($documentName, $persister)`.
+    pub fn set_document_persister(&self, document_name: &str, persister: Arc<DocumentPersister>) {
+        self.lock()
+            .persisters
+            .insert(document_name.to_owned(), persister);
+    }
+
+    /// `getPersistenceBuilder()`.
+    ///
+    /// # Errors
+    ///
+    /// `MongoDBException` when the document manager is gone.
+    pub fn get_persistence_builder(&self) -> Result<PersistenceBuilder, Thrown> {
+        Ok(PersistenceBuilder::new(&self.dm()?))
+    }
+
+    /// `getCollectionPersister()`.
+    ///
+    /// # Errors
+    ///
+    /// `MongoDBException` when the document manager is gone.
+    pub fn get_collection_persister(&self) -> Result<CollectionPersister, Thrown> {
+        Ok(CollectionPersister::new(&self.dm()?))
+    }
+
+    /// The manager of the lifecycle events.
+    pub const fn get_lifecycle_event_manager(&self) -> &LifecycleEventManager {
+        &self.lifecycle
     }
 
     /// `setParentAssociation($document, $mapping, $parent, $propertyPath)`.
@@ -290,6 +373,14 @@ impl UnitOfWork {
 
     /// `commit($options)`: writes every change.
     pub fn commit(&self, options: &PhpArray) -> Result<(), Thrown> {
+        for option in deprecation::WRITE_OPTIONS {
+            if options.get(&Key::from(option)).is_some() {
+                deprecation::trigger(
+                    "2.6",
+                    &format!("The \"{option}\" commit option is deprecated."),
+                )?;
+            }
+        }
         let dm = self.dm()?;
         self.dispatch(event::PRE_FLUSH, &ManagerEventArgs::new(dm.clone()))?;
         self.compute_change_sets()?;
@@ -299,6 +390,8 @@ impl UnitOfWork {
                 && state.upserts.is_empty()
                 && state.deletions.is_empty()
                 && state.updates.is_empty()
+                && state.collection_updates.is_empty()
+                && state.collection_deletions.is_empty()
                 && state.orphan_removals.is_empty()
         };
         if nothing_to_do {
@@ -319,6 +412,7 @@ impl UnitOfWork {
         }
         let result = self.do_commit_all(&dm, options);
         self.lock().commits_in_progress -= 1;
+        self.lifecycle.clear_transactional_state();
         result
     }
 
@@ -328,12 +422,26 @@ impl UnitOfWork {
             self.remove(&orphan)?;
         }
         self.dispatch(event::ON_FLUSH, &ManagerEventArgs::new(dm.clone()))?;
-        self.do_commit(options)?;
+        if self.use_transaction(dm, options) {
+            let session = dm.get_client().start_session(&PhpArray::new())?;
+            let object: Object = Arc::new(session.clone());
+            self.lifecycle.enable_transactional_mode(&object);
+            let mut commit_options = PhpArray::new();
+            commit_options.insert("session", Value::Object(object));
+            commit_options.union(&self.strip_transaction_options(options));
+            with_transaction(
+                &session,
+                || self.do_commit(&commit_options),
+                &transaction_options(dm, options),
+            )?;
+        } else {
+            self.do_commit(options)?;
+        }
         self.dispatch(event::POST_FLUSH, &ManagerEventArgs::new(dm.clone()))?;
         let collections = mem::take(&mut self.lock().visited_collections);
-        for collection in collections {
-            if let Some(collection) = collection.downcast_ref::<PersistentCollection>() {
-                collection.take_snapshot();
+        for collection in collections.iter().flat_map(|(_, collections)| collections) {
+            if let Some(collection) = PersistentCollection::from_object(collection) {
+                collection.take_snapshot()?;
             }
         }
         let mut state = self.lock();
@@ -342,6 +450,9 @@ impl UnitOfWork {
         state.updates.clear();
         state.deletions.clear();
         state.document_change_sets.clear();
+        state.collection_updates.clear();
+        state.collection_deletions.clear();
+        state.has_scheduled_collections.clear();
         state.scheduled_for_synchronization.clear();
         state.orphan_removals.clear();
         drop(state);
@@ -388,7 +499,8 @@ impl UnitOfWork {
             self.get_document_persister(class.name())?
                 .execute_upserts(&documents, options)?;
             for document in &documents {
-                self.post_persist(&class, document)?;
+                self.lifecycle
+                    .post_persist(&class, document, session_of(options).as_ref())?;
             }
         }
         let insertions = self.lock().insertions.objects();
@@ -396,7 +508,8 @@ impl UnitOfWork {
             self.get_document_persister(class.name())?
                 .execute_inserts(&documents, options)?;
             for document in &documents {
-                self.post_persist(&class, document)?;
+                self.lifecycle
+                    .post_persist(&class, document, session_of(options).as_ref())?;
             }
         }
         let updates = self.lock().updates.objects();
@@ -406,67 +519,6 @@ impl UnitOfWork {
         let deletions = self.lock().deletions.objects();
         for (class, documents) in self.classes_for_commit_action(deletions, true)? {
             self.execute_deletions(&class, &documents, options)?;
-        }
-        Ok(())
-    }
-
-    /// `LifecycleEventManager::postPersist()`, with `cascadePostPersist()`.
-    fn post_persist(&self, class: &ClassMetadata, document: &Object) -> Result<(), Thrown> {
-        self.lifecycle(class, event::POST_PERSIST, document)?;
-        for entry in embedded_values(class, document)? {
-            let entry_class = self.metadata(&entry)?;
-            self.post_persist(&entry_class, &entry)?;
-        }
-        Ok(())
-    }
-
-    /// `cascadePostUpdate()`: embedded documents that changed get
-    /// `postPersist` (new) or `postUpdate`.
-    fn cascade_post_update(&self, class: &ClassMetadata, document: &Object) -> Result<(), Thrown> {
-        for entry in embedded_values(class, document)? {
-            if self.get_document_change_set(&entry).is_empty() {
-                continue;
-            }
-            let entry_class = self.metadata(&entry)?;
-            let event_name = if self.is_scheduled_for_insert(&entry) {
-                event::POST_PERSIST
-            } else {
-                event::POST_UPDATE
-            };
-            self.lifecycle(&entry_class, event_name, &entry)?;
-            self.cascade_post_update(&entry_class, &entry)?;
-        }
-        Ok(())
-    }
-
-    /// `LifecycleEventManager::preUpdate()`, with `cascadePreUpdate()`.
-    fn pre_update(&self, class: &ClassMetadata, document: &Object) -> Result<(), Thrown> {
-        let dm = self.dm()?;
-        if class.has_lifecycle_callbacks(event::PRE_UPDATE) {
-            let args = PreUpdateEventArgs::new(
-                document.clone(),
-                dm.clone(),
-                self.get_document_change_set(document),
-            );
-            class.invoke_lifecycle_callbacks(event::PRE_UPDATE, document, Some(&args))?;
-            self.recompute_single_document_change_set(class, document)?;
-        }
-        if !class.read().is_view {
-            let args = PreUpdateEventArgs::new(
-                document.clone(),
-                dm,
-                self.get_document_change_set(document),
-            );
-            self.dispatch(event::PRE_UPDATE, &args)?;
-        }
-        for entry in embedded_values(class, document)? {
-            if self.is_scheduled_for_insert(&entry)
-                || self.get_document_change_set(&entry).is_empty()
-            {
-                continue;
-            }
-            let entry_class = self.metadata(&entry)?;
-            self.pre_update(&entry_class, &entry)?;
         }
         Ok(())
     }
@@ -481,13 +533,17 @@ impl UnitOfWork {
             return Ok(());
         }
         let persister = self.get_document_persister(class.name())?;
+        let session = session_of(options);
         for document in documents {
-            self.pre_update(class, document)?;
-            if !self.get_document_change_set(document).is_empty() {
+            self.lifecycle
+                .pre_update(class, document, session.as_ref())?;
+            if !self.get_document_change_set(document).is_empty()
+                || self.has_scheduled_collections(document)
+            {
                 persister.update(document, options)?;
             }
-            self.lifecycle(class, event::POST_UPDATE, document)?;
-            self.cascade_post_update(class, document)?;
+            self.lifecycle
+                .post_update(class, document, session.as_ref())?;
         }
         Ok(())
     }
@@ -516,10 +572,11 @@ impl UnitOfWork {
                 }
                 let value = class.accessor_value(document, &field)?;
                 if let Some(collection) = PersistentCollection::of(&value) {
-                    collection.clear_snapshot();
+                    collection.clear_snapshot()?;
                 }
             }
-            self.lifecycle(class, event::POST_REMOVE, document)?;
+            self.lifecycle
+                .post_remove(class, document, session_of(options).as_ref())?;
         }
         Ok(())
     }
@@ -544,6 +601,7 @@ impl UnitOfWork {
     /// fields left out); `MANY` values that are not persistent collections
     /// yet become ones, in the document too.
     pub fn get_document_actual_data(&self, document: &Object) -> Result<PhpArray, Thrown> {
+        let dm = self.dm()?;
         let class = self.metadata(document)?;
         let mut actual = PhpArray::new();
         for (name, mapping) in class.field_mappings() {
@@ -554,11 +612,8 @@ impl UnitOfWork {
             let many = util::isset(&mapping, "association")
                 && util::string(&mapping, "type").as_deref() == Some(MANY);
             if many && !value.is_null() && PersistentCollection::of(&value).is_none() {
-                let elements = persistent_collection::elements_of(&value)?;
-                let collection = PersistentCollection::new(mapping.clone(), elements);
-                collection.clear_snapshot();
-                collection.set_owner(document, mapping);
-                let collection: Object = collection;
+                let collection: Object =
+                    persistent_collection_for(&dm, &mapping, document, &value)?;
                 class.set_accessor_value(document, &name, Value::Object(collection.clone()))?;
                 actual.insert(name.as_str(), Value::Object(collection));
             } else {
@@ -595,7 +650,7 @@ impl UnitOfWork {
         &self,
         class: &Arc<ClassMetadata>,
         document: &Object,
-        _recompute: bool,
+        recompute: bool,
     ) -> Result<(), Thrown> {
         let info = class.read().clone();
         if info.is_view {
@@ -609,18 +664,38 @@ impl UnitOfWork {
             if info.is_read_only {
                 return Ok(());
             }
-            let mut change_set = PhpArray::new();
+            let is_change_tracking_notify = info.is_change_tracking_notify();
+            let mut change_set = if is_change_tracking_notify && !recompute {
+                self.get_document_change_set(document)
+            } else {
+                PhpArray::new()
+            };
+            let grid_fs_metadata_property = if info.is_file {
+                info.get_field_mapping_by_db_field_name("metadata")
+                    .ok()
+                    .and_then(|mapping| util::string(mapping, "fieldName"))
+            } else {
+                None
+            };
             for (prop, actual_value) in actual_data.iter() {
                 let prop_name = util::key_string(prop);
                 let mapping = info.field_mapping(&prop_name).cloned().unwrap_or_default();
-                if util::is_true(&mapping, "notSaved") {
+                if util::is_true(&mapping, "notSaved")
+                    || (info.is_file
+                        && grid_fs_metadata_property.as_deref() != Some(prop_name.as_str()))
+                {
                     continue;
                 }
                 let org_value = original_data.get(prop).cloned().unwrap_or_default();
                 if identical(&org_value, actual_value) {
-                    match PersistentCollection::of(actual_value) {
-                        Some(collection) if collection.is_dirty() => {}
-                        _ => continue,
+                    let Some(collection) = PersistentCollection::of(actual_value) else {
+                        continue;
+                    };
+                    // consider dirty collections as changed as well
+                    if !collection.is_dirty()?
+                        && !self.is_collection_scheduled_for_deletion(actual_value)
+                    {
+                        continue;
                     }
                 }
                 let pair = Value::Array(PhpArray::list([org_value.clone(), actual_value.clone()]));
@@ -644,11 +719,38 @@ impl UnitOfWork {
                     change_set.insert(prop.clone(), pair);
                     continue;
                 }
+                if is_change_tracking_notify {
+                    continue;
+                }
                 if util::isset(&mapping, "reference") && util::is_true(&mapping, "isInverseSide") {
                     continue;
                 }
+                // Persistent collection was exchanged with the "originally"
+                // created one. This can only mean it was cloned and replaced
+                // on another document.
+                let actual_value =
+                    &self.with_own_collection(actual_value, document, class, &prop_name)?;
                 if type_name == MANY {
-                    change_set.insert(prop.clone(), pair);
+                    change_set.insert(
+                        prop.clone(),
+                        Value::Array(PhpArray::list([org_value.clone(), actual_value.clone()])),
+                    );
+                    /* If original collection was exchanged with a non-empty value
+                     * and $set will be issued, there is no need to $unset it first
+                     */
+                    let strategy = util::string(&mapping, "strategy").unwrap_or_default();
+                    if class_metadata::uses_set(&strategy)
+                        && let Some(collection) = PersistentCollection::of(actual_value)
+                        && collection.is_dirty()?
+                    {
+                        continue;
+                    }
+                    if !identical(&org_value, actual_value)
+                        && PersistentCollection::of(&org_value).is_some()
+                        && let Value::Object(original) = &org_value
+                    {
+                        self.schedule_collection_deletion(original)?;
+                    }
                     continue;
                 }
                 if type_name == types::DATE {
@@ -684,22 +786,19 @@ impl UnitOfWork {
                         }
                     }
                     state.document_change_sets.insert(id, change_set);
-                    state.original_document_data.insert(id, actual_data.clone());
+                    state.original_document_data.insert(id, actual_data);
                 }
                 self.schedule_for_update(document)?;
             }
         } else {
+            self.lock()
+                .original_document_data
+                .insert(id, actual_data.clone());
             let mut change_set = PhpArray::new();
             for (prop, actual_value) in actual_data.iter() {
                 let prop_name = util::key_string(prop);
-                if let Some(collection) = PersistentCollection::of(actual_value)
-                    && !collection
-                        .get_owner()
-                        .is_some_and(|o| util::same(&o, document))
-                {
-                    let mapping = info.field_mapping(&prop_name).cloned().unwrap_or_default();
-                    collection.set_owner(document, mapping);
-                }
+                let actual_value =
+                    &self.with_own_collection(actual_value, document, class, &prop_name)?;
                 let mapping = info.field_mapping(&prop_name).cloned().unwrap_or_default();
                 if util::isset(&mapping, "reference") && util::is_true(&mapping, "isInverseSide") {
                     continue;
@@ -709,9 +808,7 @@ impl UnitOfWork {
                     Value::Array(PhpArray::list([Value::Null, actual_value.clone()])),
                 );
             }
-            let mut state = self.lock();
-            state.original_document_data.insert(id, actual_data.clone());
-            state.document_change_sets.insert(id, change_set);
+            self.lock().document_change_sets.insert(id, change_set);
         }
 
         for (field, mapping) in info.association_mappings {
@@ -729,7 +826,7 @@ impl UnitOfWork {
             let values: Vec<Object> = if util::string(&mapping, "type").as_deref() == Some(ONE) {
                 value.as_object().cloned().into_iter().collect()
             } else {
-                persistent_collection::elements_of(&class.accessor_value(document, &field)?)?
+                persistent_collection::loaded_elements_of(&value)?
                     .values()
                     .filter_map(Value::as_object)
                     .cloned()
@@ -744,13 +841,11 @@ impl UnitOfWork {
                     let mut state = self.lock();
                     let change_set = state.document_change_sets.entry(id).or_default();
                     if !util::not_empty(change_set, &field) {
-                        let current = actual_data
-                            .get(&Key::from(field.as_str()))
-                            .cloned()
-                            .unwrap_or_else(|| value.clone());
+                        // instance of $value is the same as it was previously
+                        // otherwise there would be change set already in place
                         change_set.insert(
                             field.as_str(),
-                            Value::Array(PhpArray::list([current.clone(), current])),
+                            Value::Array(PhpArray::list([value.clone(), value.clone()])),
                         );
                     }
                     drop(state);
@@ -842,29 +937,48 @@ impl UnitOfWork {
         let embedded = util::isset(assoc, "embedded");
         let strategy = util::string(assoc, "strategy");
         let many = util::string(assoc, "type").as_deref() == Some(MANY);
-        if let Some(collection) = PersistentCollection::of(value) {
-            if let Value::Object(object) = value {
+        if let Value::Object(object) = value
+            && object_is_lazy(object)
+        {
+            return Ok(());
+        }
+        if let Value::Object(object) = value
+            && let Some(collection) = PersistentCollection::from_object(object)
+            && collection.is_dirty()?
+            && let Some(owner) = collection.get_owner()
+            && (util::is_true(assoc, "isOwningSide") || embedded)
+        {
+            let top_or_existing_document = !is_new_parent || !class.is_embedded_document();
+            if top_or_existing_document || strategy.as_deref().is_some_and(class_metadata::uses_set)
+            {
+                self.schedule_collection_update(object)?;
+            }
+            let topmost_owner = oid(&self.get_owning_document(&owner)?);
+            {
                 let mut state = self.lock();
-                if !state
+                match state
                     .visited_collections
-                    .iter()
-                    .any(|c| util::same(c, object))
+                    .iter_mut()
+                    .find(|(id, _)| *id == topmost_owner)
                 {
-                    state.visited_collections.push(object.clone());
+                    Some((_, collections)) => collections.push(object.clone()),
+                    None => state
+                        .visited_collections
+                        .push((topmost_owner, vec![object.clone()])),
                 }
             }
-            if collection.is_dirty()
-                && (util::is_true(assoc, "isOwningSide") || embedded)
-                && (util::not_empty(assoc, "orphanRemoval") || embedded)
-            {
-                for orphan in collection.get_deleted_documents() {
+            if util::not_empty(assoc, "orphanRemoval") || embedded {
+                collection.initialize()?;
+                for orphan in collection.get_deleted_documents()? {
                     self.schedule_orphan_removal(&orphan);
                 }
             }
         }
-        let _ = is_new_parent;
+        // Look through the documents, and in any of their associations,
+        // for transient (new) documents, recursively. ("Persistence by reachability")
+        // Unwrap. Uninitialized collections will simply be empty.
         let entries: Vec<(Key, Value)> = if many {
-            persistent_collection::elements_of(value)?
+            persistent_collection::loaded_elements_of(value)?
                 .iter()
                 .map(|(k, v)| (k.clone(), v.clone()))
                 .collect()
@@ -918,15 +1032,10 @@ impl UnitOfWork {
                         if let Some(known_parent) = known_parent
                             && !util::same(&known_parent, parent_document)
                         {
-                            entry = clone_object(&entry)?;
+                            entry = util::clone_object(&entry)?;
                             if many {
-                                let collection_value =
-                                    class.accessor_value(parent_document, &field_name)?;
-                                if let Some(collection) =
-                                    PersistentCollection::of(&collection_value)
-                                {
-                                    collection.set(key, Value::Object(entry.clone()));
-                                }
+                                // must use unwrapped value to not trigger orphan removal
+                                set_unwrapped(value, &key, &entry)?;
                             } else {
                                 class.set_field_value(
                                     parent_document,
@@ -959,12 +1068,8 @@ impl UnitOfWork {
                     }
                 }
                 STATE_REMOVED => {
-                    if many
-                        && let Some(collection) = PersistentCollection::of(
-                            &class.accessor_value(parent_document, &field_name)?,
-                        )
-                    {
-                        collection.remove(&key);
+                    if many && let Value::Object(collection) = value {
+                        collection.offset_unset(&key.to_value()).transpose()?;
                     }
                 }
                 STATE_DETACHED => {
@@ -998,13 +1103,15 @@ impl UnitOfWork {
     }
 
     fn persist_new(&self, class: &Arc<ClassMetadata>, document: &Object) -> Result<(), Thrown> {
-        self.lifecycle(class, event::PRE_PERSIST, document)?;
+        self.lifecycle.pre_persist(class, document)?;
         let id = oid(document);
         let mut upsert = false;
         let info = class.read().clone();
         if info.identifier.is_some() {
             let mut id_value = class.get_identifier_value(document)?;
-            upsert = !info.is_embedded_document && !id_value.is_null();
+            upsert = !info.is_embedded_document
+                && info.time_series_options.is_none()
+                && !id_value.is_null();
             if info.generator_type == GENERATOR_TYPE_NONE && id_value.is_null() {
                 return Err(mongodb_exception::invalid_argument(format!(
                     "{} uses NONE identifier generation strategy but no identifier was provided when persisting.",
@@ -1273,7 +1380,24 @@ impl UnitOfWork {
             .push((id, document.clone()));
         state.objects.insert(oid(document), document.clone());
         drop(state);
+        if !object_is_lazy(document) {
+            self.listen_to(document)?;
+        }
         Ok(true)
+    }
+
+    /// `$document->addPropertyChangedListener($this)`, for a document that
+    /// implements `NotifyPropertyChanged`.
+    pub(crate) fn listen_to(&self, document: &Object) -> Result<(), Thrown> {
+        if document.instance_of(NOTIFY_PROPERTY_CHANGED) {
+            let listener = Value::Object(Arc::new(PropertyListener(self.dm.clone())));
+            object::invoke(
+                document,
+                "addPropertyChangedListener",
+                Call::with(&[listener]),
+            )?;
+        }
+        Ok(())
     }
 
     /// `getDocumentState($document, $assume)`.
@@ -1295,6 +1419,18 @@ impl UnitOfWork {
         let id = class.get_identifier_object(document)?;
         if id.is_null() {
             return Ok(STATE_NEW);
+        }
+        // Check for a version field, if available, to avoid a DB lookup.
+        let version_field = {
+            let info = class.read();
+            info.version_field.clone().filter(|_| info.is_versioned)
+        };
+        if let Some(field) = version_field {
+            return Ok(if class.get_field_value(document, &field)?.is_truthy() {
+                STATE_DETACHED
+            } else {
+                STATE_NEW
+            });
         }
         if self.try_get_by_id(&id, &class)?.is_some() {
             return Ok(STATE_DETACHED);
@@ -1408,6 +1544,9 @@ impl UnitOfWork {
                 }
             }
             STATE_NEW => {
+                if class.read().is_file {
+                    return Err(mongodb_exception::cannot_persist_grid_fs_file(class.name()));
+                }
                 if class.read().is_view {
                     return Ok(());
                 }
@@ -1452,7 +1591,7 @@ impl UnitOfWork {
                         if let Some(known_parent) = known_parent
                             && !util::same(&known_parent, document)
                         {
-                            object = clone_object(&object)?;
+                            object = util::clone_object(&object)?;
                             class.set_field_value(
                                 document,
                                 &field,
@@ -1469,15 +1608,10 @@ impl UnitOfWork {
                     self.do_persist(&object, visited)?;
                 }
                 _ => {
-                    if let Some(collection) = PersistentCollection::of(&related)
-                        && !collection
-                            .get_owner()
-                            .is_some_and(|o| util::same(&o, document))
-                    {
-                        collection.set_owner(document, mapping.clone());
-                    }
+                    let related = self.with_own_collection(&related, document, class, &field)?;
                     let strategy = util::string(&mapping, "strategy").unwrap_or_default();
-                    let elements = persistent_collection::elements_of(&related)?;
+                    // Unwrap so that foreach() does not initialize
+                    let elements = persistent_collection::loaded_elements_of(&related)?;
                     for (count, (key, value)) in elements.iter().enumerate() {
                         let Value::Object(mut object) = value.clone() else {
                             continue;
@@ -1488,10 +1622,8 @@ impl UnitOfWork {
                             if let Some(known_parent) = known_parent
                                 && !util::same(&known_parent, document)
                             {
-                                object = clone_object(&object)?;
-                                if let Some(collection) = PersistentCollection::of(&related) {
-                                    collection.set(key.clone(), Value::Object(object.clone()));
-                                }
+                                object = util::clone_object(&object)?;
+                                set_unwrapped(&related, key, &object)?;
                             }
                             let path_key = if class_metadata::is_list(&strategy) {
                                 count.to_string()
@@ -1531,7 +1663,9 @@ impl UnitOfWork {
             {
                 continue;
             }
-            let related = class.get_field_value(document, &field)?;
+            self.initialize_object(document)?;
+            let related = class.accessor_value(document, &field)?;
+            // If its a PersistentCollection initialization is intended! No unwrap!
             for object in related_objects(&related)? {
                 self.do_remove(&object, visited)?;
             }
@@ -1539,7 +1673,7 @@ impl UnitOfWork {
         match self.get_document_state(document, None)? {
             STATE_NEW | STATE_REMOVED => {}
             STATE_MANAGED => {
-                self.lifecycle(&class, event::PRE_REMOVE, document)?;
+                self.lifecycle.pre_remove(&class, document)?;
                 let view = class.read().is_view;
                 self.schedule_for_delete(document, view)?;
             }
@@ -1574,6 +1708,7 @@ impl UnitOfWork {
                 state.original_document_data.remove(&id);
                 state.parent_associations.remove(&id);
                 state.embedded_documents_registry.remove(&id);
+                state.has_scheduled_collections.remove(&id);
                 state.document_change_sets.remove(&id);
                 state.objects.remove(&id);
             }
@@ -1585,7 +1720,7 @@ impl UnitOfWork {
                 continue;
             }
             let related = class.accessor_value(document, &field)?;
-            for object in related_objects(&related)? {
+            for object in loaded_related_objects(&related)? {
                 self.do_detach(&object, visited)?;
             }
         }
@@ -1618,7 +1753,7 @@ impl UnitOfWork {
                 continue;
             }
             let related = class.accessor_value(document, &field)?;
-            for object in related_objects(&related)? {
+            for object in loaded_related_objects(&related)? {
                 self.do_refresh(&object, visited)?;
             }
         }
@@ -1633,8 +1768,12 @@ impl UnitOfWork {
             None => {
                 let mut state = self.lock();
                 let commits_in_progress = state.commits_in_progress;
+                let persisters = mem::take(&mut state.persisters);
+                let visited_collections = mem::take(&mut state.visited_collections);
                 *state = State::default();
                 state.commits_in_progress = commits_in_progress;
+                state.persisters = persisters;
+                state.visited_collections = visited_collections;
             }
             Some(name) => {
                 let documents: Vec<Object> = self
@@ -1665,6 +1804,334 @@ impl UnitOfWork {
     /// `unscheduleOrphanRemoval($document)`.
     pub fn unschedule_orphan_removal(&self, document: &Object) {
         self.lock().orphan_removals.remove(oid(document));
+    }
+
+    /// `fixPersistentCollectionOwnership($coll, $document, $class,
+    /// $propName)`: the value itself, unless it is the collection of another
+    /// document. Then the document gets a copy.
+    fn with_own_collection(
+        &self,
+        value: &Value,
+        document: &Object,
+        class: &ClassMetadata,
+        property: &str,
+    ) -> Result<Value, Thrown> {
+        let Some(collection) = PersistentCollection::of(value) else {
+            return Ok(value.clone());
+        };
+        let mapping = || {
+            class
+                .read()
+                .field_mapping(property)
+                .cloned()
+                .unwrap_or_default()
+        };
+        let Some(owner) = collection.get_owner() else {
+            // cloned
+            collection.set_owner(document, mapping());
+            return Ok(value.clone());
+        };
+        if util::same(&owner, document) {
+            return Ok(value.clone());
+        }
+        // no clone, we have to fix
+        // we have to do this otherwise the cols share state
+        collection.initialize()?;
+        let copy = collection.clone_collection()?;
+        copy.set_owner(document, mapping());
+        let copy = Value::Object(copy);
+        class.set_accessor_value(document, property, copy.clone())?;
+        if self.is_scheduled_for_update(document) {
+            self.set_original_document_property(document, property, copy.clone());
+        }
+        Ok(copy)
+    }
+
+    /// `scheduleCollectionDeletion($coll)`.
+    ///
+    /// # Errors
+    ///
+    /// When the collection's owner cannot be scheduled.
+    pub fn schedule_collection_deletion(&self, collection: &Object) -> Result<(), Thrown> {
+        let id = oid(collection);
+        {
+            let mut state = self.lock();
+            state.collection_updates.remove(id);
+            if state.collection_deletions.contains(id) {
+                return Ok(());
+            }
+            state.collection_deletions.insert(id, collection.clone());
+        }
+        self.schedule_collection_owner(collection)
+    }
+
+    /// `isCollectionScheduledForDeletion($coll)`.
+    pub fn is_collection_scheduled_for_deletion(&self, collection: &Value) -> bool {
+        collection
+            .as_object()
+            .is_some_and(|c| self.lock().collection_deletions.contains(oid(c)))
+    }
+
+    /// `unscheduleCollectionDeletion($coll)`.
+    ///
+    /// # Errors
+    ///
+    /// When the collection's topmost document is not known.
+    pub fn unschedule_collection_deletion(&self, collection: &Object) -> Result<(), Thrown> {
+        self.unschedule_collection(collection, |state| &mut state.collection_deletions)
+    }
+
+    /// `unscheduleCollectionUpdate($coll)`.
+    ///
+    /// # Errors
+    ///
+    /// When the collection's topmost document is not known.
+    pub fn unschedule_collection_update(&self, collection: &Object) -> Result<(), Thrown> {
+        self.unschedule_collection(collection, |state| &mut state.collection_updates)
+    }
+
+    fn unschedule_collection(
+        &self,
+        collection: &Object,
+        list: fn(&mut State) -> &mut Scheduled,
+    ) -> Result<(), Thrown> {
+        let Some(owner) =
+            PersistentCollection::from_object(collection).and_then(PersistentCollection::get_owner)
+        else {
+            return Ok(());
+        };
+        let id = oid(collection);
+        if !list(&mut self.lock()).contains(id) {
+            return Ok(());
+        }
+        let topmost_owner = oid(&self.get_owning_document(&owner)?);
+        let mut state = self.lock();
+        list(&mut state).remove(id);
+        if let Some(collections) = state.has_scheduled_collections.get_mut(&topmost_owner) {
+            collections.remove(id);
+        }
+        drop(state);
+        Ok(())
+    }
+
+    /// `scheduleCollectionUpdate($coll)`.
+    ///
+    /// # Errors
+    ///
+    /// When the collection's owner cannot be scheduled.
+    pub fn schedule_collection_update(&self, collection: &Object) -> Result<(), Thrown> {
+        let strategy = PersistentCollection::from_object(collection)
+            .and_then(|c| util::string(&c.get_mapping(), "strategy"))
+            .unwrap_or_default();
+        if class_metadata::uses_set(&strategy) {
+            /* There is no need to $unset collection if it will be $set later
+             * This is NOP if collection is not scheduled for deletion */
+            self.unschedule_collection_deletion(collection)?;
+        }
+        let id = oid(collection);
+        {
+            let mut state = self.lock();
+            if state.collection_updates.contains(id) {
+                return Ok(());
+            }
+            state.collection_updates.insert(id, collection.clone());
+        }
+        self.schedule_collection_owner(collection)
+    }
+
+    /// `isCollectionScheduledForUpdate($coll)`.
+    pub fn is_collection_scheduled_for_update(&self, collection: &Value) -> bool {
+        collection
+            .as_object()
+            .is_some_and(|c| self.lock().collection_updates.contains(oid(c)))
+    }
+
+    /// `getVisitedCollections($document)`.
+    pub fn get_visited_collections(&self, document: &Object) -> Vec<Object> {
+        let id = oid(document);
+        self.lock()
+            .visited_collections
+            .iter()
+            .find(|(owner, _)| *owner == id)
+            .map_or_default(|(_, collections)| collections.clone())
+    }
+
+    /// `getScheduledCollections($document)`.
+    pub fn get_scheduled_collections(&self, document: &Object) -> Vec<Object> {
+        self.lock()
+            .has_scheduled_collections
+            .get(&oid(document))
+            .map_or_default(Scheduled::objects)
+    }
+
+    /// `hasScheduledCollections($document)`.
+    pub fn has_scheduled_collections(&self, document: &Object) -> bool {
+        self.lock()
+            .has_scheduled_collections
+            .contains_key(&oid(document))
+    }
+
+    /// `scheduleCollectionOwner($coll)`: the topmost document gets an
+    /// update. A collection inside a collection with an atomic strategy is
+    /// written with that one.
+    fn schedule_collection_owner(&self, collection: &Object) -> Result<(), Thrown> {
+        let Some(owner) =
+            PersistentCollection::from_object(collection).and_then(PersistentCollection::get_owner)
+        else {
+            return Ok(());
+        };
+        let document = self.get_owning_document(&owner)?;
+        self.lock()
+            .has_scheduled_collections
+            .entry(oid(&document))
+            .or_default()
+            .insert(oid(collection), collection.clone());
+        if !util::same(&document, &owner) {
+            let mut parent = Some(owner);
+            let mut mapping = PhpArray::new();
+            while let Some((association, next, _)) =
+                parent.and_then(|p| self.get_parent_association(&p))
+            {
+                mapping = association;
+                parent = next;
+            }
+            let strategy = util::string(&mapping, "strategy").unwrap_or_default();
+            if class_metadata::is_atomic(&strategy) {
+                let field = util::string(&mapping, "fieldName").unwrap_or_default();
+                if let Value::Object(atomic) = self
+                    .metadata(&document)?
+                    .get_field_value(&document, &field)?
+                {
+                    self.schedule_collection_update(&atomic)?;
+                }
+                self.unschedule_collection_deletion(collection)?;
+                self.unschedule_collection_update(collection)?;
+            }
+        }
+        if self.is_document_scheduled(&document) {
+            return Ok(());
+        }
+        self.schedule_for_update(&document)
+    }
+
+    /// `loadCollection($collection)`: the elements of a persistent
+    /// collection, then `postCollectionLoad`.
+    ///
+    /// # Errors
+    ///
+    /// `PersistentCollectionException` for a collection without an owner;
+    /// what the query throws.
+    pub fn load_collection(&self, collection: &Object) -> Result<(), Thrown> {
+        let Some(persistent) = PersistentCollection::from_object(collection) else {
+            return Ok(());
+        };
+        let owner = persistent
+            .get_owner()
+            .ok_or_else(exception::owner_required_to_load_collection)?;
+        self.get_document_persister(owner.class())?
+            .load_collection(persistent)?;
+        self.lifecycle.post_collection_load(collection)
+    }
+
+    /// `lock($document, $lockMode, $lockVersion)`.
+    ///
+    /// # Errors
+    ///
+    /// `InvalidArgumentException` for a document that is not managed;
+    /// `LockException` when it does not have a version or has another one.
+    pub fn lock_document(
+        &self,
+        document: &Object,
+        lock_mode: i64,
+        lock_version: Option<&Value>,
+    ) -> Result<(), Thrown> {
+        if self.get_document_state(document, None)? != STATE_MANAGED {
+            return Err(mongodb_exception::invalid_argument(
+                "Document is not MANAGED.",
+            ));
+        }
+        let class = self.metadata(document)?;
+        match lock_mode {
+            lock_mode::OPTIMISTIC => {
+                let (versioned, field) = {
+                    let info = class.read();
+                    (
+                        info.is_versioned,
+                        info.version_field.clone().unwrap_or_default(),
+                    )
+                };
+                if !versioned {
+                    return Err(mongodb_exception::not_versioned(document.class()));
+                }
+                if let Some(expected) = lock_version {
+                    let actual = class.accessor_value(document, &field)?;
+                    if !identical(&actual, expected) {
+                        return Err(mongodb_exception::lock_failed_version_missmatch(
+                            document, expected, &actual,
+                        ));
+                    }
+                }
+                Ok(())
+            }
+            lock_mode::PESSIMISTIC_READ | lock_mode::PESSIMISTIC_WRITE => self
+                .get_document_persister(class.name())?
+                .lock(document, lock_mode),
+            _ => Ok(()),
+        }
+    }
+
+    /// `unlock($document)`.
+    ///
+    /// # Errors
+    ///
+    /// `InvalidArgumentException` for a document that is not managed.
+    pub fn unlock_document(&self, document: &Object) -> Result<(), Thrown> {
+        if self.get_document_state(document, None)? != STATE_MANAGED {
+            return Err(mongodb_exception::invalid_argument(
+                "Document is not MANAGED.",
+            ));
+        }
+        self.get_document_persister(document.class())?
+            .unlock(document)
+    }
+
+    /// `propertyChanged($sender, $propertyName, $oldValue, $newValue)`: what
+    /// a document with the `NOTIFY` change tracking tells.
+    ///
+    /// # Errors
+    ///
+    /// For a class without metadata.
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "what the guard gives is used to the end"
+    )]
+    pub fn property_changed(
+        &self,
+        sender: &Object,
+        property_name: &str,
+        old_value: Value,
+        new_value: Value,
+    ) -> Result<(), Thrown> {
+        let class = self.metadata(sender)?;
+        if class.read().field_mapping(property_name).is_none() {
+            return Ok(()); // ignore non-persistent fields
+        }
+        {
+            let mut state = self.lock();
+            let change_set = state.document_change_sets.entry(oid(sender)).or_default();
+            // Keep the original value of a field already in the change set:
+            // the listener reports the value before each change, not the
+            // persisted one.
+            let old_value = match util::get(change_set, property_name) {
+                Value::Array(pair) => pair.values().next().cloned().unwrap_or_default(),
+                _ => old_value,
+            };
+            change_set.insert(
+                property_name,
+                Value::Array(PhpArray::list([old_value, new_value])),
+            );
+        }
+        self.schedule_for_synchronization(sender)
     }
 
     /// `getOwningDocument($document)`: the top-level document an embedded
@@ -1699,7 +2166,7 @@ impl UnitOfWork {
         &self,
         class_name: &str,
         data: &PhpArray,
-        hints: Hints,
+        hints: &Hints,
         document: Option<Object>,
     ) -> Result<Object, Thrown> {
         let dm = self.dm()?;
@@ -1751,6 +2218,7 @@ impl UnitOfWork {
             if lazy && let Some(ghost) = DocumentObject::of(&*document) {
                 // Before the preLoad event, which sees an initialized document.
                 ghost.mark_lazy_object_as_initialized();
+                self.listen_to(&document)?;
             }
             if lazy || hints.refresh {
                 let hydrated = hydrator::hydrate(&dm, &document, &data, hints)?;
@@ -1890,56 +2358,57 @@ impl UnitOfWork {
         self.lock().deletions.objects()
     }
 
-    /// `hasScheduledCollections($document)`: collections are written with
-    /// their owner's change set here, so never.
-    #[expect(clippy::unused_self, reason = "an instance method upstream")]
-    pub const fn has_scheduled_collections(&self, _document: &Object) -> bool {
-        false
+    /// `getScheduledCollectionDeletions()`.
+    pub fn get_scheduled_collection_deletions(&self) -> Vec<Object> {
+        self.lock().collection_deletions.objects()
+    }
+
+    /// `getScheduledCollectionUpdates()`.
+    pub fn get_scheduled_collection_updates(&self) -> Vec<Object> {
+        self.lock().collection_updates.objects()
     }
 
     /// `initializeObject($obj)`: runs the initializer of a lazy document.
     #[expect(clippy::unused_self, reason = "an instance method upstream")]
     pub fn initialize_object(&self, object: &Object) -> Result<(), Thrown> {
+        if let Some(collection) = PersistentCollection::from_object(object) {
+            return collection.initialize();
+        }
         DocumentObject::of(&**object).map_or(Ok(()), DocumentObject::initialize)
     }
 
-    /// `isUninitializedObject($obj)`: whether it is a document that is still
-    /// lazy (a persistent collection never is).
+    /// `isUninitializedObject($obj)`: whether it is a document or a
+    /// persistent collection that is not loaded yet.
     #[expect(clippy::unused_self, reason = "an instance method upstream")]
     pub fn is_uninitialized_object(&self, object: &Value) -> bool {
-        object.as_object().is_some_and(object_is_lazy)
+        PersistentCollection::of(object).map_or_else(
+            || object.as_object().is_some_and(object_is_lazy),
+            |collection| !collection.is_initialized(),
+        )
+    }
+
+    /// `stripTransactionOptions($options)`: without those that only a
+    /// transaction has.
+    #[expect(clippy::unused_self, reason = "an instance method upstream")]
+    pub fn strip_transaction_options(&self, options: &PhpArray) -> PhpArray {
+        let mut options = options.clone();
+        for name in TRANSACTION_OPTIONS {
+            options.remove(&Key::from(name));
+        }
+        options
+    }
+
+    #[expect(clippy::unused_self, reason = "an instance method upstream")]
+    fn use_transaction(&self, dm: &DocumentManager, options: &PhpArray) -> bool {
+        match util::get(options, "withTransaction") {
+            Value::Null => dm.get_configuration().is_transactional_flush_enabled(),
+            flag => flag.is_truthy(),
+        }
     }
 }
 
 fn object_is_lazy(object: &Object) -> bool {
     DocumentObject::of(&**object).is_some_and(DocumentObject::is_uninitialized_lazy_object)
-}
-
-/// The embedded documents a document holds, one or many per field.
-fn embedded_values(class: &ClassMetadata, document: &Object) -> Result<Vec<Object>, Thrown> {
-    let mut values = Vec::new();
-    for (field, mapping) in class.association_mappings() {
-        if !util::isset(&mapping, "embedded") {
-            continue;
-        }
-        let value = class.accessor_value(document, &field)?;
-        if value.is_null() {
-            continue;
-        }
-        if util::string(&mapping, "type").as_deref() == Some(ONE) {
-            if let Value::Object(object) = value {
-                values.push(object);
-            }
-        } else {
-            values.extend(
-                persistent_collection::elements_of(&value)?
-                    .values()
-                    .filter_map(Value::as_object)
-                    .cloned(),
-            );
-        }
-    }
-    Ok(values)
 }
 
 /// `$a === $b`.
@@ -1968,23 +2437,175 @@ fn related_objects(value: &Value) -> Result<Vec<Object>, Thrown> {
     })
 }
 
-/// `clone $object`: a new instance of the class with the same property
-/// values (a shallow copy).
-fn clone_object(object: &Object) -> Result<Object, Thrown> {
-    let copy = ReflectionClass::new(object.class())?.new_instance_without_constructor()?;
-    let mut class = php_reflection::class_info(object.class());
-    let mut depth = 0;
-    while let Some(info) = class {
-        for property in info.properties() {
-            if let Some(Ok(value)) = php_reflection::read_property(&**object, property.name()) {
-                php_reflection::write_property(&*copy, property.name(), Some(value))?;
-            }
-        }
-        depth += 1;
-        class = info
-            .parent()
-            .filter(|_| depth < 64)
-            .and_then(php_reflection::class_info);
+/// [`related_objects`], without loading a collection.
+fn loaded_related_objects(value: &Value) -> Result<Vec<Object>, Thrown> {
+    match PersistentCollection::of(value) {
+        Some(collection) => Ok(collection
+            .unwrapped()?
+            .values()
+            .filter_map(Value::as_object)
+            .cloned()
+            .collect()),
+        None => related_objects(value),
     }
-    Ok(copy)
+}
+
+/// `$collection->unwrap()[$key] = $document`.
+fn set_unwrapped(collection: &Value, key: &Key, document: &Object) -> Result<(), Thrown> {
+    let inner = match PersistentCollection::of(collection) {
+        Some(collection) => collection.unwrap(),
+        None => match collection {
+            Value::Object(collection) => collection.clone(),
+            _ => return Ok(()),
+        },
+    };
+    inner
+        .offset_set(Some(&key.to_value()), Value::Object(document.clone()))
+        .transpose()?;
+    Ok(())
+}
+
+/// The persistent collection for a value that a document's field holds: it
+/// is dirty unless it is empty.
+///
+/// # Errors
+///
+/// What the collection, or its factory, throws.
+pub(crate) fn persistent_collection_for(
+    dm: &Arc<DocumentManager>,
+    mapping: &PhpArray,
+    owner: &Object,
+    value: &Value,
+) -> Result<Arc<PersistentCollection>, Thrown> {
+    let inner: Object = match value {
+        Value::Object(object) if object.instance_of(COLLECTION) => object.clone(),
+        other => ArrayCollectionObject::new(persistent_collection::elements_of(other)?),
+    };
+    let collection = dm
+        .get_configuration()
+        .get_persistent_collection_factory()
+        .create(dm, mapping, Some(inner))?;
+    collection.set_owner(owner, mapping.clone());
+    collection.set_dirty(!collection.unwrapped()?.is_empty());
+    Ok(collection)
+}
+
+/// `$options['session']`.
+fn session_of(options: &PhpArray) -> Option<Object> {
+    util::get(options, "session").as_object().cloned()
+}
+
+/// `getTransactionOptions($options)`.
+fn transaction_options(dm: &DocumentManager, options: &PhpArray) -> PhpArray {
+    let merged = PhpArray::merge(&[
+        &dm.get_configuration().get_default_commit_options(),
+        options,
+    ]);
+    let mut result = PhpArray::new();
+    for (key, value) in merged.iter() {
+        if TRANSACTION_OPTIONS.contains(&util::key_string(key).as_str()) {
+            result.insert(key.clone(), value.clone());
+        }
+    }
+    result
+}
+
+/// `withTransaction($session, $callback, $transactionOptions)`: it tries
+/// again after a transient error, at most two times in all.
+fn with_transaction(
+    session: &Session,
+    callback: impl Fn() -> Result<(), Thrown>,
+    options: &PhpArray,
+) -> Result<(), Thrown> {
+    /// `RuntimeException` of the driver, with this label.
+    fn has_label(error: &Thrown, label: &str) -> bool {
+        has_error_label(error, label)
+    }
+    const MAX_TIME_MS_EXPIRED: i64 = 50;
+    let mut attempts = 0;
+    'transaction: loop {
+        session.start_transaction(options)?;
+        attempts += 1;
+        let abort = attempts >= 2;
+        if let Err(error) = callback() {
+            if session.is_in_transaction() {
+                session.abort_transaction()?;
+            }
+            if has_label(&error, "TransientTransactionError") && !abort {
+                continue;
+            }
+            return Err(error);
+        }
+        if !session.is_in_transaction() {
+            // Assume callback intentionally ended the transaction
+            return Ok(());
+        }
+        loop {
+            let Err(error) = session.commit_transaction() else {
+                // Transaction was successful
+                return Ok(());
+            };
+            if error.code != MAX_TIME_MS_EXPIRED
+                && has_label(&error, "UnknownTransactionCommitResult")
+                && !abort
+            {
+                // Retry committing the transaction
+                continue;
+            }
+            if has_label(&error, "TransientTransactionError") && !abort {
+                // Restart the transaction, invoking the callback again
+                continue 'transaction;
+            }
+            return Err(error);
+        }
+    }
+}
+
+/// The unit of work as the `PropertyChangedListener` of a document.
+#[derive(Debug)]
+struct PropertyListener(Weak<DocumentManager>);
+
+impl PhpObject for PropertyListener {
+    fn class(&self) -> &str {
+        UnitOfWork::CLASS
+    }
+
+    fn properties(&self) -> PhpArray {
+        PhpArray::new()
+    }
+
+    fn instance_of(&self, class: &str) -> bool {
+        [
+            UnitOfWork::CLASS,
+            "Doctrine\\Persistence\\PropertyChangedListener",
+        ]
+        .iter()
+        .any(|known| known.eq_ignore_ascii_case(class))
+    }
+
+    fn methods(&self) -> Vec<String> {
+        vec!["propertyChanged".to_owned()]
+    }
+
+    fn call_method(&self, name: &str, arguments: &[Value]) -> Option<Result<Value, Thrown>> {
+        if !name.eq_ignore_ascii_case("propertyChanged") {
+            return None;
+        }
+        let argument = |i: usize| arguments.get(i).cloned().unwrap_or_default();
+        let (Some(dm), Value::Object(sender)) = (self.0.upgrade(), argument(0)) else {
+            return Some(Ok(Value::Null));
+        };
+        Some(
+            util::to_string(&argument(1))
+                .and_then(|property| {
+                    dm.get_unit_of_work().property_changed(
+                        &sender,
+                        &property.to_string_lossy(),
+                        argument(2),
+                        argument(3),
+                    )
+                })
+                .map(|()| Value::Null),
+        )
+    }
 }

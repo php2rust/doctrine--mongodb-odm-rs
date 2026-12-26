@@ -15,22 +15,26 @@
 use std::fmt;
 use std::sync::{Arc, RwLock, Weak};
 
-use php_value::{Thrown, Value, numeric};
-use php2rust_doctrine_persistence::mapping::driver::MappingDriver;
-use php2rust_doctrine_persistence::mapping::{
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value, numeric, ops};
+use php2rs_doctrine_persistence::mapping::driver::MappingDriver;
+use php2rs_doctrine_persistence::mapping::{
     AbstractClassMetadataFactory, ClassMetadataFactoryState, ReflectionService,
 };
+use php2rs_doctrine_persistence::php_reflection::ReflectionClass;
 
 use crate::document_manager::DocumentManager;
 use crate::event::{self, LoadClassMetadataEventArgs, OnClassMetadataNotFoundEventArgs};
-use crate::id::{IncrementGenerator, ObjectIdGenerator};
+use crate::id::{
+    self, AlnumGenerator, IdGenerator, IncrementGenerator, ObjectIdGenerator, SymfonyUuidGenerator,
+    UuidGenerator,
+};
 use crate::mapping::class_metadata::{
-    ClassMetadata, ClassMetadataInfo, GENERATOR_TYPE_ALNUM, GENERATOR_TYPE_AUTO,
+    self, ClassMetadata, ClassMetadataInfo, GENERATOR_TYPE_ALNUM, GENERATOR_TYPE_AUTO,
     GENERATOR_TYPE_CUSTOM, GENERATOR_TYPE_INCREMENT, GENERATOR_TYPE_NONE, GENERATOR_TYPE_UUID,
 };
 use crate::mapping::mapping_exception;
 use crate::poison::IgnorePoison;
-use crate::{mongodb_exception, util};
+use crate::{deprecation, mongodb_exception, types, util};
 
 /// `ClassMetadataFactory`.
 pub struct ClassMetadataFactory {
@@ -99,6 +103,16 @@ fn complete_id_generator_mapping(class: &mut ClassMetadataInfo) -> Result<(), Th
                 util::string(class.get_identifier_mapping()?, "type").unwrap_or_default();
             match type_name.as_str() {
                 "id" | "objectId" => class.id_generator = Some(Arc::new(ObjectIdGenerator)),
+                types::UUID => {
+                    let field = class.identifier.clone().unwrap_or_default();
+                    let Some(uuid_class) = class.property_type_name(&field) else {
+                        return Err(mapping_exception::auto_id_generator_needs_type(
+                            &class.name,
+                            &field,
+                        ));
+                    };
+                    class.id_generator = Some(Arc::new(SymfonyUuidGenerator::new(&uuid_class)?));
+                }
                 other => {
                     return Err(mapping_exception::unsupported_type_for_auto_generator(
                         &class.name,
@@ -122,29 +136,27 @@ fn complete_id_generator_mapping(class: &mut ClassMetadataInfo) -> Result<(), Th
             }
             class.id_generator = Some(Arc::new(generator));
         }
-        GENERATOR_TYPE_UUID | GENERATOR_TYPE_ALNUM => {
-            return Err(Thrown::new(
-                "Error",
-                format!(
-                    "The {} identifier generation strategy is not ported",
-                    if class.generator_type == GENERATOR_TYPE_UUID {
-                        "UUID"
-                    } else {
-                        "ALNUM"
-                    }
-                ),
-                0,
-            ));
+        GENERATOR_TYPE_UUID => {
+            let mut generator = UuidGenerator::default();
+            if util::isset(&options, "salt") {
+                generator.set_salt(util::lossy(&util::get(&options, "salt"))?);
+            }
+            class.id_generator = Some(Arc::new(generator));
+        }
+        GENERATOR_TYPE_ALNUM => {
+            let mut generator = AlnumGenerator::default();
+            if util::isset(&options, "pad") {
+                generator.set_pad(ops::to_int(&util::get(&options, "pad")));
+            }
+            if util::isset(&options, "chars") {
+                generator.set_chars(util::lossy(&util::get(&options, "chars"))?);
+            } else if util::isset(&options, "awkwardSafe") {
+                generator.set_awkward_safe_mode(util::get(&options, "awkwardSafe").is_truthy());
+            }
+            class.id_generator = Some(Arc::new(generator));
         }
         GENERATOR_TYPE_CUSTOM => {
-            if !util::not_empty(&options, "class") {
-                return Err(mapping_exception::missing_id_generator_class(&class.name));
-            }
-            return Err(Thrown::new(
-                "Error",
-                "The CUSTOM identifier generation strategy is not ported",
-                0,
-            ));
+            class.id_generator = Some(custom_generator(&class.name, options)?);
         }
         GENERATOR_TYPE_NONE => {}
         other => {
@@ -156,6 +168,38 @@ fn complete_id_generator_mapping(class: &mut ClassMetadataInfo) -> Result<(), Th
         }
     }
     Ok(())
+}
+
+/// The generator of the class in the option `class`, with the other
+/// options set.
+fn custom_generator(
+    class_name: &str,
+    mut options: PhpArray,
+) -> Result<Arc<dyn IdGenerator>, Thrown> {
+    if !util::not_empty(&options, "class") {
+        return Err(mapping_exception::missing_id_generator_class(class_name));
+    }
+    let generator_class = util::lossy(&util::get(&options, "class"))?;
+    options.remove(&Key::from("class"));
+    let Some(mut generator) = id::new_generator(&generator_class) else {
+        // Its name as the class declares it.
+        let reflection = ReflectionClass::new(&generator_class).map_err(|_| {
+            Thrown::new("Error", format!("Class \"{generator_class}\" not found"), 0)
+        })?;
+        return Err(mapping_exception::class_is_not_a_valid_generator(
+            reflection.get_name(),
+        ));
+    };
+    for (name, value) in options.iter() {
+        let name = util::key_string(name);
+        if !generator.set_option(&name, value)? {
+            return Err(mapping_exception::missing_generator_setter(
+                generator.class(),
+                &name,
+            ));
+        }
+    }
+    Ok(Arc::from(generator))
 }
 
 impl AbstractClassMetadataFactory for ClassMetadataFactory {
@@ -209,6 +253,7 @@ impl AbstractClassMetadataFactory for ClassMetadataFactory {
             && !info.is_view
     }
 
+    #[expect(clippy::too_many_lines, reason = "upstream's method, step by step")]
     fn do_load_metadata(
         &self,
         class: &Arc<ClassMetadata>,
@@ -257,7 +302,13 @@ impl AbstractClassMetadataFactory for ClassMetadataFactory {
             for index in &parent.indexes {
                 info.add_index(&util::array(index, "keys"), util::array(index, "options"));
             }
-            info.shard_key = parent.shard_key.clone();
+            // setInheritedShardKey()
+            if parent.is_sharded() {
+                info.set_shard_key(
+                    &util::array(&parent.shard_key, "keys"),
+                    util::array(&parent.shard_key, "options"),
+                )?;
+            }
             info.identifier.clone_from(&parent.identifier);
             info.is_versioned = parent.is_versioned;
             info.version_field.clone_from(&parent.version_field);
@@ -270,6 +321,13 @@ impl AbstractClassMetadataFactory for ClassMetadataFactory {
             info.write_concern = parent.write_concern.clone();
             if parent.is_mapped_superclass {
                 info.set_custom_repository_class(parent.custom_repository_class_name.as_deref());
+            }
+            if parent.is_file {
+                info.is_file = true;
+                info.set_bucket_name(parent.bucket_name.as_deref().unwrap_or_default());
+                if parent.chunk_size_bytes.is_some() {
+                    info.chunk_size_bytes = parent.chunk_size_bytes;
+                }
             }
         }
 
@@ -315,6 +373,27 @@ impl AbstractClassMetadataFactory for ClassMetadataFactory {
         dm.get_event_manager()
             .dispatch_event(event::LOAD_CLASS_METADATA, Some(&args))
             .map_err(event::listener_error)?;
+        let (notify, inheritance_type) = {
+            let info = class.read();
+            (info.is_change_tracking_notify(), info.inheritance_type)
+        };
+        let name = class.name();
+        if notify {
+            deprecation::trigger(
+                "2.4",
+                &format!(
+                    "NOTIFY tracking policy used in class \"{name}\" is deprecated. Please use DEFERRED_EXPLICIT instead."
+                ),
+            )?;
+        }
+        if inheritance_type == class_metadata::INHERITANCE_TYPE_COLLECTION_PER_CLASS {
+            deprecation::trigger(
+                "2.17",
+                &format!(
+                    "COLLECTION_PER_CLASS inheritance type used in class \"{name}\" is deprecated with no replacement. Remove the InheritanceType attribute/annotation: each class is already mapped to its own collection."
+                ),
+            )?;
+        }
         Ok(())
     }
 

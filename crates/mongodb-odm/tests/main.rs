@@ -14,50 +14,42 @@
 )]
 
 mod array_collection;
-mod class_metadata_test_util;
 mod documents;
+#[allow(
+    clippy::pedantic,
+    clippy::nursery,
+    clippy::absolute_paths,
+    clippy::type_complexity,
+    clippy::redundant_closure_call,
+    clippy::disallowed_methods,
+    clippy::should_implement_trait,
+    clippy::wrong_self_convention,
+    reason = "PHP's functions and classes for the converted tests, with PHP's names and signatures"
+)]
+mod php;
 mod support;
+#[allow(
+    unused,
+    clippy::all,
+    clippy::pedantic,
+    clippy::nursery,
+    clippy::restriction,
+    reason = "converted from upstream's PHP line by line"
+)]
+mod upstream;
 
 mod document_manager_test;
 mod document_repository_test;
 mod foundry_documents_test;
-mod hydrator_test;
 mod lazy_ghosts_test;
-mod persistent_collection_test;
 mod schema_manager_test;
-mod unit_of_work_test;
 
 mod functional {
-    mod custom_field_name_test;
-    mod databases_test;
-    mod embedded_id_test;
-    mod functional_test;
-    mod has_lifecycle_callbacks_test;
-    mod identifiers_test;
-    mod indexes_test;
-    mod inheritance_test;
-    mod lifecycle_test;
-    mod pre_persist_test;
-    mod read_only_object_identifier_reference_test;
-    mod read_only_properties_test;
     mod references_test;
     mod remove_test;
-    mod target_document_test;
-    mod ticket {
-        mod gh1346_test;
-        mod gh1775_test;
-        mod gh1990_test;
-        mod gh936_test;
-        mod modm81_test;
-    }
-    mod typed_properties_test;
-    mod upsert_test;
 }
 mod mapping {
-    mod class_metadata_test;
-    mod property_accessors {
-        mod read_only_accessor_test;
-    }
+    mod simplified_xml_driver_test;
 }
 mod proxy {
     mod factory {
@@ -67,6 +59,7 @@ mod proxy {
 mod tools {
     mod console {
         mod command {
+            mod commands_test;
             mod schema;
         }
     }

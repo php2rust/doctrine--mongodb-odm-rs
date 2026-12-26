@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<doctrine-mongo-mapping xmlns="http://doctrine-project.org/schemas/odm/doctrine-mongo-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/odm/doctrine-mongo-mapping
+                  http://doctrine-project.org/schemas/odm/doctrine-mongo-mapping.xsd">
+
+    <document name="Doctrine\ODM\MongoDB\Tests\Mapping\AbstractMappingDriverUser" collection="cms_users" write-concern="1" read-only="true">
+        <discriminator-field name="discr" />
+        <discriminator-map>
+            <discriminator-mapping value="default" class="Doctrine\ODM\MongoDB\Tests\Mapping\AbstractMappingDriverUser" />
+        </discriminator-map>
+        <default-discriminator-value value="default" />
+        <read-preference mode="primaryPreferred">
+            <tag-set>
+                <tag name="dc" value="east"/>
+            </tag-set>
+            <tag-set>
+                <tag name="dc" value="west"/>
+            </tag-set>
+            <tag-set />
+        </read-preference>
+        <id field-name="identifier" />
+        <field field-name="version" version="true" type="int" />
+        <field field-name="lock" lock="true" type="int" />
+        <field field-name="name" name="username" type="string" />
+        <field field-name="email" type="string" unique="true" drop-dups="true" order="desc" />
+        <field field-name="mysqlProfileId" type="int" unique="true" drop-dups="true" order="desc" />
+        <field field-name="createdAt" type="date" />
+        <field field-name="roles" type="collection" />
+        <field field-name="embedding" type="collection" />
+        <indexes>
+            <index unique="true">
+                <key name="username" order="desc" />
+            </index>
+            <index>
+                <key name="createdAt" order="asc" />
+                <option name="expireAfterSeconds" value="3600" />
+            </index>
+            <index>
+                <key name="lock" order="asc" />
+                <partial-filter-expression>
+                    <field name="version" value="1" operator="gt" />
+                    <field name="discr" operator="eq" value="default" />
+                </partial-filter-expression>
+            </index>
+        </indexes>
+        <search-indexes>
+            <search-index dynamic="true" analyzer="lucene.standard" searchAnalyzer="lucene.standard" storedSource="true" />
+            <search-index name="usernameAndPhoneNumbers">
+                <field name="username" type="string">
+                    <multi name="english" type="string" analyzer="lucene.english" />
+                    <multi name="french" type="string" analyzer="lucene.french" />
+                </field>
+                <field name="username" type="autocomplete" />
+                <field name="embedded_phone_number" type="embeddedDocuments" dynamic="true" />
+                <stored-source type="include">
+                    <field name="username" />
+                </stored-source>
+                <synonym name="mySynonyms" analyzer="lucene.english" sourceCollection="synonyms" />
+            </search-index>
+        </search-indexes>
+        <vector-search-indexes>
+            <vector-search-index name="embeddingIndex">
+                <vector-field path="embedding" numDimensions="1536" similarity="euclidean" quantization="scalar" hnswMaxEdges="16" hnswNumEdgeCandidates="200" />
+                <filter-field path="name" />
+                <filter-field path="email" />
+            </vector-search-index>
+            <vector-search-index name="autoEmbedIndex">
+                <auto-embed-field path="content" modality="text" model="voyage-4" />
+                <filter-field path="name" />
+            </vector-search-index>
+        </vector-search-indexes>
+        <reference-one target-document="Doctrine\ODM\MongoDB\Tests\Mapping\Address" field="address">
+            <cascade>
+                <remove />
+            </cascade>
+        </reference-one>
+        <reference-many collection-class="Doctrine\ODM\MongoDB\Tests\Mapping\PhonenumberCollection" field="phonenumbers">
+            <cascade>
+                <persist />
+            </cascade>
+            <discriminator-field name="discr" />
+            <discriminator-map>
+                <discriminator-mapping value="home" class="Doctrine\ODM\MongoDB\Tests\Mapping\HomePhonenumber" />
+                <discriminator-mapping value="work" class="Doctrine\ODM\MongoDB\Tests\Mapping\WorkPhonenumber" />
+            </discriminator-map>
+            <default-discriminator-value value="home" />
+        </reference-many>
+        <reference-many target-document="Doctrine\ODM\MongoDB\Tests\Mapping\Group" field="groups">
+            <cascade>
+                <all />
+            </cascade>
+        </reference-many>
+        <reference-many target-document="Doctrine\ODM\MongoDB\Tests\Mapping\Phonenumber" field-name="morePhoneNumbers" field="more_phone_numbers">
+        </reference-many>
+        <embed-one target-document="Doctrine\ODM\MongoDB\Tests\Mapping\Phonenumber" field-name="embeddedPhonenumber" field="embedded_phone_number">
+        </embed-one>
+        <embed-many collection-class="Doctrine\ODM\MongoDB\Tests\Mapping\PhonenumberCollection" field="otherPhonenumbers">
+            <discriminator-field name="discr" />
+            <discriminator-map>
+                <discriminator-mapping value="home" class="Doctrine\ODM\MongoDB\Tests\Mapping\HomePhonenumber" />
+                <discriminator-mapping value="work" class="Doctrine\ODM\MongoDB\Tests\Mapping\WorkPhonenumber" />
+            </discriminator-map>
+            <default-discriminator-value value="home" />
+        </embed-many>
+        <lifecycle-callbacks>
+            <lifecycle-callback method="doStuffOnPrePersist" type="prePersist" />
+            <lifecycle-callback method="doOtherStuffOnPrePersistToo" type="prePersist" />
+            <lifecycle-callback method="doStuffOnPostPersist" type="postPersist" />
+        </lifecycle-callbacks>
+        <shard-key>
+            <key name="name" order="asc"/>
+            <option name="unique" value="true"/>
+            <option name="numInitialChunks" value="4096"/>
+        </shard-key>
+    </document>
+</doctrine-mongo-mapping>

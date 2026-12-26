@@ -1,9 +1,8 @@
 //! `Doctrine\ODM\MongoDB\SchemaManager`: creates and drops the collections,
 //! indexes and databases of the mapped documents.
 //!
-//! No document maps a search index in this port: creating them does
-//! nothing, deleting them drops those the server has. Validators, sharding, `GridFS` buckets, views, time
-//! series and encrypted collections are not ported.
+//! The search indexes, the validators and the sharding are in modules of
+//! their own.
 //!
 //! Upstream: doctrine/mongodb-odm src/SchemaManager.php
 
@@ -15,14 +14,22 @@
 use std::collections::HashSet;
 use std::sync::{Arc, Weak};
 
-use php_value::object::StdClass;
-use php_value::{Key, PhpArray, Thrown, Value, compare, php_array};
-use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
-use php2rust_mongodb::model::IndexInfo;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value, compare, php_array};
+use php2rs_doctrine_persistence::mapping::AbstractClassMetadataFactory;
+use php2rs_mongodb_mongodb::Collection;
+use php2rs_mongodb_mongodb::model::IndexInfo;
 
-use crate::document_manager::{DocumentManager, client_type_map};
-use crate::mapping::class_metadata::{ClassMetadata, INHERITANCE_TYPE_SINGLE_COLLECTION};
+use crate::document_manager::DocumentManager;
+use crate::mapping::class_metadata::{
+    ClassMetadata, INHERITANCE_TYPE_SINGLE_COLLECTION, TimeSeries,
+};
+use crate::mapping::class_metadata_properties::granularity_case;
+use crate::utility::EncryptedFieldsMapGenerator;
 use crate::{hydrator, mongodb_exception, util};
+
+mod search_indexes;
+mod sharding;
+mod validators;
 
 /// `SchemaManager::ALLOWED_MISSING_INDEX_OPTIONS`.
 const ALLOWED_MISSING_INDEX_OPTIONS: [&str; 10] = [
@@ -189,6 +196,75 @@ fn skipped(class: &ClassMetadata, with_view: bool) -> bool {
         || info.is_embedded_document
         || info.is_query_result_document
         || (with_view && info.is_view)
+}
+
+/// The options of a time series collection; the `null` ones are left out.
+fn time_series_options(options: &TimeSeries) -> PhpArray {
+    let mut result = php_array! { "timeField" => options.time_field.as_str() };
+    if let Some(meta_field) = &options.meta_field {
+        result.insert("metaField", meta_field.as_str().into());
+    }
+    if let Some(granularity) = &options.granularity {
+        result.insert("granularity", granularity_case(granularity));
+    }
+    if let Some(seconds) = options.bucket_max_span_seconds {
+        result.insert("bucketMaxSpanSeconds", Value::Int(seconds));
+    }
+    if let Some(seconds) = options.bucket_rounding_seconds {
+        result.insert("bucketRoundingSeconds", Value::Int(seconds));
+    }
+    result
+}
+
+/// `getDocumentBucket($class)->getChunksCollection()`.
+fn chunks_collection(dm: &DocumentManager, class_name: &str) -> Result<Collection, Thrown> {
+    let bucket = dm.get_document_bucket(class_name)?;
+    dm.get_document_database(class_name)?.get_collection(
+        &format!("{}.chunks", bucket.bucket_name()),
+        &PhpArray::new(),
+    )
+}
+
+/// `ensureGridFSIndexes($class, $maxTimeMs, $writeConcern, $background)`.
+fn ensure_grid_fs_indexes(
+    dm: &DocumentManager,
+    class: &ClassMetadata,
+    max_time_ms: Option<i64>,
+    write_concern: Option<&Value>,
+    background: bool,
+) -> Result<(), Thrown> {
+    let is = |index: &IndexInfo, keys: &PhpArray| {
+        Value::Array(index.key()).identical(&Value::Array(keys.clone()))
+    };
+    let chunks = chunks_collection(dm, class.name())?;
+    // GRIDFS_FILE_COLLECTION_INDEX
+    let keys = php_array! { "files_id" => 1, "n" => 1 };
+    if !chunks
+        .list_indexes(&PhpArray::new())?
+        .iter()
+        .any(|index| index.is_unique() && is(index, &keys))
+    {
+        let options = php_array! { "unique" => true, "background" => background };
+        chunks.create_index(
+            &keys.into(),
+            &write_options(max_time_ms, write_concern, options),
+        )?;
+    }
+    let files = dm.get_document_collection(class.name())?;
+    // GRIDFS_CHUNKS_COLLECTION_INDEX
+    let keys = php_array! { "filename" => 1, "uploadDate" => 1 };
+    if !files
+        .list_indexes(&PhpArray::new())?
+        .iter()
+        .any(|index| is(index, &keys))
+    {
+        let options = php_array! { "background" => background };
+        files.create_index(
+            &keys.into(),
+            &write_options(max_time_ms, write_concern, options),
+        )?;
+    }
+    Ok(())
 }
 
 impl SchemaManager {
@@ -409,6 +485,9 @@ impl SchemaManager {
                 "Cannot create document indexes for mapped super classes, embedded documents or query result documents.",
             ));
         }
+        if class.read().is_file {
+            ensure_grid_fs_indexes(&dm, &class, max_time_ms, write_concern, background)?;
+        }
         let indexes = self.get_document_indexes(document_name)?;
         if indexes.is_empty() {
             return Ok(());
@@ -501,24 +580,65 @@ impl SchemaManager {
                 "Cannot create document collection for mapped super classes, embedded documents or query result documents.",
             ));
         }
-        let (collection, capped, size, max) = {
-            let info = class.read();
-            (
-                info.collection.clone(),
-                info.collection_capped,
-                info.collection_size,
-                info.collection_max,
-            )
+        let database = dm.get_document_database(document_name)?;
+        let write = |options| write_options(max_time_ms, write_concern, options);
+        let info = class.read().clone();
+        if info.is_view {
+            let root_class = info.root_class.as_deref().unwrap_or_default();
+            let builder = dm.create_aggregation_builder(root_class)?;
+            let repository = dm.get_repository(class.name())?;
+            repository.call("createViewAggregation", &[(&builder).into()])?;
+            database.command(
+                &Value::Array(php_array! {
+                    "create" => info.collection.as_str(),
+                    "viewOn" => dm.get_document_collection(root_class)?.collection_name(),
+                    "pipeline" => PhpArray::list(builder.get_pipeline()?),
+                }),
+                &write(PhpArray::new()),
+            )?;
+            return Ok(());
+        }
+        if info.is_file {
+            let bucket = info.get_bucket_name().unwrap_or_default();
+            for part in ["files", "chunks"] {
+                database.create_collection(&format!("{bucket}.{part}"), &write(PhpArray::new()))?;
+            }
+            return Ok(());
+        }
+        let mut options = php_array! {
+            "capped" => info.collection_capped,
+            "size" => info.collection_size.map_or(Value::Null, Value::Int),
+            "max" => info.collection_max.map_or(Value::Null, Value::Int),
         };
-        let mut options = PhpArray::new();
-        options.insert("capped", Value::Bool(capped));
-        options.insert("size", size.map_or(Value::Null, Value::Int));
-        options.insert("max", max.map_or(Value::Null, Value::Int));
-        dm.get_document_database(document_name)?.create_collection(
-            &collection,
-            &write_options(max_time_ms, write_concern, options),
-        )?;
-        Ok(())
+        if !info.validator.is_null() {
+            options.insert("validator", info.validator.clone());
+            options.insert("validationAction", info.validation_action.as_str().into());
+            options.insert("validationLevel", info.validation_level.as_str().into());
+        }
+        if let Some(time_series) = &info.time_series_options {
+            options.insert("timeseries", time_series_options(time_series).into());
+            if let Some(seconds) = time_series.expire_after_seconds.filter(|s| *s != 0) {
+                options.insert("expireAfterSeconds", Value::Int(seconds));
+            }
+        }
+        // Encryption is enabled only if the KMS provider is set and at least
+        // one field is encrypted.
+        let configuration = dm.get_configuration();
+        if let Some(kms_provider) = configuration.get_default_kms_provider()
+            && let Some(fields) = EncryptedFieldsMapGenerator::new(&**dm.get_metadata_factory())
+                .get_encrypted_fields_for_class(class.name())?
+        {
+            options.insert("encryptedFields", fields.into());
+            database.create_encrypted_collection(
+                &info.collection,
+                &*dm.get_client_encryption()?,
+                &kms_provider,
+                configuration.get_default_master_key()?.as_ref(),
+                &write(options),
+            )?;
+            return Ok(());
+        }
+        database.create_collection(&info.collection, &write(options))
     }
 
     /// `dropCollections($maxTimeMs, $writeConcern)`.
@@ -550,8 +670,12 @@ impl SchemaManager {
                 "Cannot delete document indexes for mapped super classes, embedded documents or query result documents.",
             ));
         }
-        dm.get_document_collection(document_name)?
-            .drop(&write_options(max_time_ms, write_concern, PhpArray::new()))
+        let options = write_options(max_time_ms, write_concern, PhpArray::new());
+        dm.get_document_collection(document_name)?.drop(&options)?;
+        if class.read().is_file {
+            chunks_collection(&dm, document_name)?.drop(&options)?;
+        }
+        Ok(())
     }
 
     /// `dropDatabases($maxTimeMs, $writeConcern)`.
@@ -585,100 +709,5 @@ impl SchemaManager {
         }
         dm.get_document_database(document_name)?
             .drop(&write_options(max_time_ms, write_concern, PhpArray::new()))
-    }
-
-    /// `createSearchIndexes()`.
-    pub fn create_search_indexes(&self) -> Result<(), Thrown> {
-        for class in self.all_metadata()? {
-            if skipped(&class, true) {
-                continue;
-            }
-            self.create_document_search_indexes(class.name())?;
-        }
-        Ok(())
-    }
-
-    /// `createDocumentSearchIndexes($documentName)`: the port maps no
-    /// search index, so `prepareSearchIndexes()` is always empty.
-    pub fn create_document_search_indexes(&self, document_name: &str) -> Result<(), Thrown> {
-        if skipped(&*self.dm()?.get_class_metadata(document_name)?, true) {
-            return Err(mongodb_exception::invalid_argument(
-                "Cannot create search indexes for mapped super classes, embedded documents, query result documents, or views.",
-            ));
-        }
-        Ok(())
-    }
-
-    /// `deleteSearchIndexes()`.
-    pub fn delete_search_indexes(&self) -> Result<(), Thrown> {
-        for class in self.all_metadata()? {
-            if skipped(&class, true) {
-                continue;
-            }
-            self.delete_document_search_indexes(class.name())?;
-        }
-        Ok(())
-    }
-
-    /// `deleteDocumentSearchIndexes($documentName)`: a server without
-    /// search indexes has none to remove.
-    pub fn delete_document_search_indexes(&self, document_name: &str) -> Result<(), Thrown> {
-        let dm = self.dm()?;
-        if skipped(&*dm.get_class_metadata(document_name)?, true) {
-            return Err(mongodb_exception::invalid_argument(
-                "Cannot delete search indexes for mapped super classes, embedded documents, query result documents, or views.",
-            ));
-        }
-        let collection = dm.get_document_collection(document_name)?;
-        let stage = php_array! { "$listSearchIndexes" => StdClass::object(PhpArray::new()) };
-        let listed = collection.aggregate(
-            &PhpArray::list([Value::Array(stage)]),
-            &php_array! { "typeMap" => client_type_map() },
-        );
-        let indexes = match listed.and_then(|cursor| cursor.to_array()) {
-            Ok(indexes) => indexes,
-            Err(e) if is_search_index_command_exception(&e) => return Ok(()),
-            Err(e) => return Err(e),
-        };
-        let database = dm.get_document_database(document_name)?;
-        for index in indexes {
-            let Value::Array(index) = index else { continue };
-            database.command(
-                &Value::Array(php_array! {
-                    "dropSearchIndex" => collection.collection_name(),
-                    "name" => util::get(&index, "name"),
-                }),
-                &PhpArray::new(),
-            )?;
-        }
-        Ok(())
-    }
-}
-
-/// `isSearchIndexCommandException($e)`: the server does not support search
-/// indexes.
-fn is_search_index_command_exception(e: &Thrown) -> bool {
-    let message = e.message.to_string_lossy();
-    match e.code {
-        115 | 31_082 | 6_047_401 | 7_501_001 => true,
-        59 => [
-            "createSearchIndexes",
-            "updateSearchIndex",
-            "dropSearchIndex",
-        ]
-        .iter()
-        .any(|command| {
-            ["command", "cmd"].iter().any(|word| {
-                message == format!("no such {word}: '{command}'")
-                    || message == format!("no such {word}: {command}")
-            })
-        }),
-        40_324 => ["listSearchIndexes", "search", "searchMeta", "vectorSearch"]
-            .iter()
-            .any(|stage| {
-                message == format!("Unrecognized pipeline stage name: '${stage}'")
-                    || message == format!("Unrecognized pipeline stage name: ${stage}")
-            }),
-        _ => false,
     }
 }

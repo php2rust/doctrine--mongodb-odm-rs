@@ -2,10 +2,6 @@
 //! from the mapping attributes (declared with
 //! [`attributes::register_attributes`]).
 //!
-//! Not ported: search and vector search indexes, schema validation,
-//! encryption, views, `GridFS` files, shard keys and time series, and the
-//! deprecated `Indexes` attribute.
-//!
 //! Upstream: doctrine/mongodb-odm src/Mapping/Driver/AttributeDriver.php src/Mapping/Driver/AttributeReader.php
 
 #![expect(
@@ -16,21 +12,22 @@
 use std::fmt;
 use std::sync::Arc;
 
-use php_value::{Key, PhpArray, Thrown, Value};
-use php2rust_doctrine_persistence::mapping::ClassMetadata as PersistenceClassMetadata;
-use php2rust_doctrine_persistence::mapping::driver::{
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value, php_array};
+use php2rs_doctrine_persistence::mapping::ClassMetadata as PersistenceClassMetadata;
+use php2rs_doctrine_persistence::mapping::driver::{
     ClassLocator, ColocatedMappingDriver, MappingDriver,
 };
-use php2rust_doctrine_persistence::php_reflection::{self, ClassInfo, ReflectionProperty};
+use php2rs_doctrine_persistence::php_reflection::{self, ClassInfo, ReflectionProperty};
+use php2rs_mongodb_mongodb::php2rs_ext_mongodb::bson::{Document, TypeMap};
 
-use crate::mapping::attributes::{self, Index, MappingAttribute};
+use crate::mapping::attributes::{self, Index, MappingAttribute, SearchIndex, Validation};
 use crate::mapping::class_metadata::{
     CHANGETRACKING_DEFERRED_EXPLICIT, CHANGETRACKING_DEFERRED_IMPLICIT, CHANGETRACKING_NOTIFY,
     ClassMetadata, ClassMetadataInfo, INHERITANCE_TYPE_COLLECTION_PER_CLASS, INHERITANCE_TYPE_NONE,
     INHERITANCE_TYPE_SINGLE_COLLECTION,
 };
 use crate::mapping::mapping_exception;
-use crate::util;
+use crate::{deprecation, util};
 
 /// `AttributeDriver`.
 pub struct AttributeDriver {
@@ -98,6 +95,26 @@ impl AttributeDriver {
             }
             match attribute {
                 MappingAttribute::Index(index) => add_index(metadata, index, PhpArray::new()),
+                MappingAttribute::Indexes(indexes) => {
+                    deprecation::trigger(
+                        "2.2",
+                        &format!(
+                            "The \"@Indexes\" attribute used in class \"{class_name}\" is deprecated. Specify all \"@Index\" and \"@UniqueIndex\" attributes on the class."
+                        ),
+                    )?;
+                    for index in indexes {
+                        add_index(metadata, index, PhpArray::new());
+                    }
+                }
+                MappingAttribute::SearchIndex(index) => add_search_index(metadata, index)?,
+                MappingAttribute::VectorSearchIndex(index) => {
+                    let definition = php_array! { "fields" => index.fields.clone() };
+                    metadata.add_search_index(definition, index.name.as_deref(), "vectorSearch")?;
+                }
+                MappingAttribute::Validation(validation) => {
+                    set_validation(class_name, metadata, validation)?;
+                }
+                MappingAttribute::Encrypt(_) => metadata.is_encrypted = true,
                 MappingAttribute::InheritanceType(value) => {
                     metadata.inheritance_type = match value.as_str() {
                         "NONE" => INHERITANCE_TYPE_NONE,
@@ -113,7 +130,7 @@ impl AttributeDriver {
                     metadata.set_discriminator_map(value)?;
                 }
                 MappingAttribute::DiscriminatorValue(value) => {
-                    metadata.set_discriminator_value(value);
+                    metadata.set_discriminator_value(value)?;
                 }
                 MappingAttribute::ChangeTrackingPolicy(value) => {
                     metadata.change_tracking_policy = match value.as_str() {
@@ -162,7 +179,56 @@ impl AttributeDriver {
                 if !document.write_concern.is_null() {
                     metadata.write_concern = document.write_concern.clone();
                 }
+                indexes_parameter("Document", class_name, &document.indexes)?;
+                for index in &document.indexes {
+                    add_index(metadata, index, PhpArray::new());
+                }
                 if document.read_only {
+                    metadata.is_read_only = true;
+                }
+            }
+            MappingAttribute::View(view) => {
+                let Some(root_class) = view.root_class.as_deref().filter(|c| !c.is_empty()) else {
+                    return Err(mapping_exception::view_without_root_class(class_name));
+                };
+                if !php_reflection::class_exists(root_class) {
+                    return Err(mapping_exception::view_root_class_not_found(
+                        class_name, root_class,
+                    ));
+                }
+                metadata.mark_view_of(root_class);
+                if let Some(db) = &view.db {
+                    metadata.db = Some(db.clone());
+                }
+                if let Some(name) = &view.view {
+                    metadata.set_collection(&Value::from(name.as_str()))?;
+                }
+                if let Some(repository_class) = &view.repository_class {
+                    metadata.set_custom_repository_class(Some(repository_class));
+                }
+            }
+            MappingAttribute::File(file) => {
+                metadata.is_file = true;
+                if file.chunk_size_bytes.is_some() {
+                    metadata.chunk_size_bytes = file.chunk_size_bytes;
+                }
+                if let Some(db) = &file.db {
+                    metadata.db = Some(db.clone());
+                }
+                if let Some(bucket_name) = &file.bucket_name {
+                    metadata.set_bucket_name(bucket_name);
+                }
+                if let Some(repository_class) = &file.repository_class {
+                    metadata.set_custom_repository_class(Some(repository_class));
+                }
+                if !file.write_concern.is_null() {
+                    metadata.write_concern = file.write_concern.clone();
+                }
+                indexes_parameter("File", class_name, &file.indexes)?;
+                for index in &file.indexes {
+                    add_index(metadata, index, PhpArray::new());
+                }
+                if file.read_only {
                     metadata.is_read_only = true;
                 }
             }
@@ -187,6 +253,19 @@ impl AttributeDriver {
                 match attribute {
                     MappingAttribute::Field(field) => field_attribute = Some(field),
                     MappingAttribute::Index(index) => indexes.push(index),
+                    MappingAttribute::Indexes(list) => {
+                        deprecation::trigger(
+                            "2.2",
+                            &format!(
+                                "The \"@Indexes\" attribute used in property \"{}\" of class \"{class_name}\" is deprecated. Specify all \"@Index\" and \"@UniqueIndex\" attributes on the class.",
+                                property.get_name()
+                            ),
+                        )?;
+                        indexes.extend(list);
+                    }
+                    MappingAttribute::Encrypt(encrypt) => {
+                        mapping.insert("encrypt", Value::Array(encrypt.to_array()?));
+                    }
                     MappingAttribute::AlsoLoad(also_load) => {
                         let fields = match also_load.value {
                             Value::Array(fields) => fields,
@@ -222,6 +301,26 @@ impl AttributeDriver {
                 let mut keys = PhpArray::new();
                 keys.insert(util::to_string(&name)?, order);
                 add_index(metadata, &index, keys);
+            }
+        }
+
+        for attribute in &class_attributes {
+            if let MappingAttribute::ShardKey(shard_key) = attribute {
+                let mut options = PhpArray::new();
+                if let Some(unique) = shard_key.unique {
+                    options.insert("unique", Value::Bool(unique));
+                }
+                if let Some(chunks) = shard_key.num_initial_chunks {
+                    options.insert("numInitialChunks", Value::Int(chunks));
+                }
+                metadata.set_shard_key(&shard_key.keys, options)?;
+                break;
+            }
+        }
+        for attribute in &class_attributes {
+            if let MappingAttribute::TimeSeries(options) = attribute {
+                metadata.mark_as_time_series(options.clone())?;
+                break;
             }
         }
 
@@ -261,6 +360,61 @@ fn undefined_constant(prefix: &str, name: &str) -> Thrown {
         ),
         0,
     )
+}
+
+/// `addSearchIndex($class, $index)`.
+fn add_search_index(metadata: &mut ClassMetadataInfo, index: &SearchIndex) -> Result<(), Thrown> {
+    let mut mappings = PhpArray::new();
+    if let Some(dynamic) = index.dynamic {
+        mappings.insert("dynamic", Value::Bool(dynamic));
+    }
+    if let Some(fields) = &index.fields {
+        mappings.insert("fields", Value::Array(fields.clone()));
+    }
+    let mut definition = PhpArray::new();
+    if !mappings.is_empty() {
+        definition.insert("mappings", Value::Array(mappings));
+    }
+    for (key, value) in [
+        ("analyzer", util::nullable(index.analyzer.as_deref())),
+        (
+            "searchAnalyzer",
+            util::nullable(index.search_analyzer.as_deref()),
+        ),
+        ("analyzers", util::nullable(index.analyzers.clone())),
+        ("storedSource", index.stored_source.clone()),
+        ("synonyms", util::nullable(index.synonyms.clone())),
+    ] {
+        if !value.is_null() {
+            definition.insert(key, value);
+        }
+    }
+    metadata.add_search_index(definition, index.name.as_deref(), "search")
+}
+
+fn set_validation(
+    class_name: &str,
+    metadata: &mut ClassMetadataInfo,
+    validation: &Validation,
+) -> Result<(), Thrown> {
+    if let Some(validator) = &validation.validator {
+        let document = Document::from_json(validator.as_bytes()).map_err(|error| {
+            mapping_exception::schema_validation_error(
+                error.code,
+                &error.message.to_string_lossy(),
+                class_name,
+                "validator",
+            )
+        })?;
+        metadata.validator = document.to_php(&TypeMap::from_value(None)?)?;
+    }
+    if let Some(action) = &validation.action {
+        metadata.validation_action.clone_from(action);
+    }
+    if let Some(level) = &validation.level {
+        metadata.validation_level.clone_from(level);
+    }
+    Ok(())
 }
 
 /// `addIndex($class, $index, $keys)`.
@@ -363,4 +517,17 @@ impl MappingDriver for AttributeDriver {
     fn is_transient(&self, class_name: &str) -> Result<bool, Thrown> {
         Ok(Self::is_transient_class(class_name))
     }
+}
+
+/// The deprecation of the parameter `indexes` of `#[Document]` and `#[File]`.
+fn indexes_parameter(attribute: &str, class_name: &str, indexes: &[Index]) -> Result<(), Thrown> {
+    if indexes.is_empty() {
+        return Ok(());
+    }
+    deprecation::trigger(
+        "2.2",
+        &format!(
+            "The \"indexes\" parameter in the \"Doctrine\\ODM\\MongoDB\\Mapping\\Attribute\\{attribute}\" attribute for class \"{class_name}\" is deprecated. Specify all \"@Index\" and \"@UniqueIndex\" attributes on the class."
+        ),
+    )
 }

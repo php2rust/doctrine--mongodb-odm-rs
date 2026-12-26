@@ -6,21 +6,20 @@
 //!
 //! Upstream: doctrine/mongodb-odm tests/Tests/BaseTestCase.php
 
-use std::any::{Any, type_name};
+use std::cell::RefCell;
 use std::env;
 use std::fmt::Debug;
-use std::sync::Arc;
+use std::sync::{Arc, RwLockReadGuard};
 
-use php_value::{Key, Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_mongodb_odm::mapping::attribute_driver::AttributeDriver;
-use php2rust_doctrine_mongodb_odm::mapping::attributes::{self, ClassAttributes};
-use php2rust_doctrine_mongodb_odm::{Configuration, DocumentManager, ProxyFactory, object};
-use php2rust_doctrine_persistence::mapping::driver::ClassNames;
-use php2rust_doctrine_persistence::php_reflection::{
-    self, ClassInfo, PropertyInfo, ReflectionClass,
-};
-use php2rust_mongodb::Client;
-use php2rust_mongodb::ext_mongodb::bson::ObjectId;
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_mongodb_odm::mapping::attribute_driver::AttributeDriver;
+use php2rs_doctrine_mongodb_odm::mapping::attributes::{self, ClassAttributes};
+use php2rs_doctrine_mongodb_odm::{Configuration, DocumentManager, ProxyFactory, object};
+use php2rs_doctrine_persistence::mapping::driver::ClassNames;
+use php2rs_doctrine_persistence::php_reflection::{self, ClassInfo, PropertyInfo, ReflectionClass};
+use php2rs_mongodb_mongodb::Client;
+
+use crate::php::test_case::shared_types;
 
 /// `DOCTRINE_MONGODB_SERVER`, when set.
 pub fn server() -> Option<String> {
@@ -46,6 +45,37 @@ pub struct TestCase {
     /// `$this->dm`.
     pub dm: Arc<DocumentManager>,
     database: String,
+    _types: SharedTypes,
+}
+
+/// The mapping types as they are: no converted test that changes them runs
+/// at the same time. A thread locks them once, however many it holds.
+struct SharedTypes;
+
+thread_local! {
+    static TYPES_LOCK: RefCell<(usize, Option<RwLockReadGuard<'static, ()>>)> =
+        const { RefCell::new((0, None)) };
+}
+
+impl SharedTypes {
+    fn lock() -> Self {
+        TYPES_LOCK.with_borrow_mut(|(count, guard)| {
+            *count += 1;
+            guard.get_or_insert_with(shared_types);
+        });
+        Self
+    }
+}
+
+impl Drop for SharedTypes {
+    fn drop(&mut self) {
+        TYPES_LOCK.with_borrow_mut(|(count, guard)| {
+            *count -= 1;
+            if *count == 0 {
+                *guard = None;
+            }
+        });
+    }
 }
 
 impl TestCase {
@@ -56,10 +86,20 @@ impl TestCase {
         let database = format!("odm_{}", test.replace("::", "_"))
             .chars()
             .filter(|c| c.is_ascii_alphanumeric() || *c == '_')
-            .take(60)
+            .take(40)
             .collect::<String>();
+        // Names cut to the same start still differ.
+        let hash = test.bytes().fold(5381_u32, |hash, byte| {
+            hash.wrapping_mul(33) ^ u32::from(byte)
+        });
+        let database = format!("{database}_{hash:08x}");
+        let types = SharedTypes::lock();
         let dm = create_test_document_manager(&database, classes);
-        Self { dm, database }
+        Self {
+            dm,
+            database,
+            _types: types,
+        }
     }
 }
 
@@ -223,11 +263,6 @@ pub fn assert_same(expected: &Object, actual: &Object) {
     );
 }
 
-/// `assertInstanceOf($class, $value)` for a class that is a Rust type.
-pub fn assert_instance_of<T: Any>(value: &dyn Any) {
-    assert!(value.is::<T>(), "not a {}", type_name::<T>());
-}
-
 /// The class of a thrown exception and its message.
 pub fn thrown(result: Result<impl Debug, Thrown>) -> (String, String) {
     let error = result.expect_err("an exception");
@@ -244,9 +279,4 @@ pub fn count(value: &Value) -> usize {
         }
         _ => panic!("{value:?} is not countable"),
     }
-}
-
-/// `(string) new ObjectId()`.
-pub fn new_object_id() -> String {
-    ObjectId::generate().to_hex()
 }

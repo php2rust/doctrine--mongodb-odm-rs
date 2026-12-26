@@ -15,11 +15,10 @@
 
 use std::sync::{Arc, Mutex, Weak};
 
-use php_value::{Object, PhpArray, PhpObject, Thrown, Value};
-use php2rust_doctrine_persistence::php_reflection::ReflectionProperty;
+use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject, Thrown, Value};
+use php2rs_doctrine_persistence::php_reflection::ReflectionProperty;
 
 use crate::document_manager::DocumentManager;
-use crate::event::{self, DocumentNotFoundEventArgs};
 use crate::mapping::class_metadata::ClassMetadata;
 use crate::mongodb_exception;
 use crate::object::DocumentObject;
@@ -108,7 +107,7 @@ impl ProxyFactory {
             .load(
                 &identifier_criteria(metadata, identifier),
                 Some(document.clone()),
-                Hints::default(),
+                &Hints::default(),
                 None,
             )?;
         Ok(document)
@@ -171,17 +170,18 @@ fn load(
         .load(
             &identifier_criteria(&metadata, identifier),
             Some(object.clone()),
-            Hints::default(),
+            &Hints::default(),
             None,
         )?;
+    dm.get_unit_of_work().listen_to(object)?;
     if original.is_some() {
         return Ok(());
     }
-    let args = DocumentNotFoundEventArgs::new(object.clone(), dm.clone(), identifier.clone());
-    dm.get_event_manager()
-        .dispatch_event(event::DOCUMENT_NOT_FOUND, Some(&args))
-        .map_err(event::listener_error)?;
-    if args.is_exception_disabled() {
+    if dm
+        .get_unit_of_work()
+        .get_lifecycle_event_manager()
+        .document_not_found(object, identifier)?
+    {
         return Ok(());
     }
     Err(mongodb_exception::document_not_found(

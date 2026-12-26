@@ -5,20 +5,14 @@
 //! `decimal128` and `uuid` cases, types that are not ported. The tests
 //! without the `test` prefix here run the other cases.
 
-use php_value::compare::loose_equals;
-use php_value::datetime::{DateTime, DateTimeImmutable, date_default_timezone_get};
-use php_value::object::StdClass;
-use php_value::{PhpArray, Value, php_array};
-use php2rust_doctrine_mongodb_odm::types;
-use php2rust_doctrine_persistence::php_reflection::ClassInfo;
-use php2rust_mongodb::ext_mongodb::bson::{
+use php2rs_compatibility_tools::value::compare::loose_equals;
+use php2rs_compatibility_tools::value::datetime::{DateTimeImmutable, date_default_timezone_get};
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_doctrine_mongodb_odm::types;
+use php2rs_mongodb_mongodb::php2rs_ext_mongodb::bson::{
     Binary, Int64, MaxKey, MinKey, ObjectId, Timestamp, UtcDateTime,
 };
-
-use crate::support::{declare_class_info, new_object, thrown};
-
-/// `(new class () {})::class`.
-const ANONYMOUS_CLASS: &str = "class@anonymous\0/TypeTest.php:196$0";
 
 fn now() -> i64 {
     DateTimeImmutable::now(date_default_timezone_get()).timestamp()
@@ -228,109 +222,4 @@ fn conversion_is_idempotent() {
             &ty.convert_to_database_value(&test).unwrap(),
         );
     }
-}
-
-/// The date with its microseconds cut to milliseconds.
-const fn milliseconds(date: &DateTimeImmutable) -> (i64, u32) {
-    (date.timestamp(), date.microsecond() / 1000 * 1000)
-}
-
-fn date_parts(value: &Value) -> (String, i64, u32) {
-    let object = value.as_object().expect("a date object");
-    let date = types::date_of(&**object).expect("a date");
-    (
-        object.class().to_owned(),
-        date.timestamp(),
-        date.microsecond(),
-    )
-}
-
-#[test]
-fn testConvertDatePreservesMilliseconds() {
-    let date = DateTimeImmutable::now(date_default_timezone_get());
-    let expected = milliseconds(&date);
-    let ty = types::get_type(types::DATE).unwrap();
-    let converted = ty
-        .convert_to_php_value(
-            &ty.convert_to_database_value(&DateTime::object(date))
-                .unwrap(),
-        )
-        .unwrap();
-    assert_eq!(
-        ("DateTime".to_owned(), expected.0, expected.1),
-        date_parts(&converted)
-    );
-}
-
-#[test]
-fn testConvertDateImmutablePreservesMilliseconds() {
-    let date = DateTimeImmutable::now(date_default_timezone_get());
-    let expected = milliseconds(&date);
-    let ty = types::get_type(types::DATE_IMMUTABLE).unwrap();
-    let converted = ty
-        .convert_to_php_value(&ty.convert_to_database_value(&date.object()).unwrap())
-        .unwrap();
-    assert_eq!(
-        ("DateTimeImmutable".to_owned(), expected.0, expected.1),
-        date_parts(&converted)
-    );
-}
-
-#[test]
-fn testConvertImmutableDate() {
-    let date = DateTimeImmutable::now(date_default_timezone_get()).object();
-    let converted = types::convert_php_to_database_value(&date).unwrap();
-    assert!(
-        converted
-            .as_object()
-            .is_some_and(|o| o.downcast_ref::<UtcDateTime>().is_some())
-    );
-}
-
-#[test]
-fn testGetTypeFromPHPVariable() {
-    declare_class_info(ClassInfo::anonymous(ANONYMOUS_CLASS));
-    let cases: Vec<(&str, Option<&str>, Value)> = vec![
-        ("null", None, Value::Null),
-        ("bool", Some(types::BOOL), Value::Bool(true)),
-        ("int", Some(types::INT), Value::Int(1)),
-        ("float", Some(types::FLOAT), Value::Float(3.14)),
-        ("string", Some(types::STRING), Value::from("ohai")),
-        (
-            "DateTime",
-            Some(types::DATE),
-            DateTime::object(DateTimeImmutable::now(date_default_timezone_get())),
-        ),
-        (
-            "DateTimeImmutable",
-            Some(types::DATE_IMMUTABLE),
-            DateTimeImmutable::now(date_default_timezone_get()).object(),
-        ),
-        (
-            "unknown object",
-            None,
-            Value::Object(new_object(ANONYMOUS_CLASS)),
-        ),
-    ];
-    for (case, expected, variable) in cases {
-        let ty = types::get_type_from_php_variable(&variable);
-        match expected {
-            None => assert!(ty.is_none(), "{case}"),
-            Some(expected) => {
-                let ty = ty.unwrap_or_else(|| panic!("{case}: Type is null"));
-                assert_eq!(
-                    types::get_type(expected).unwrap().class(),
-                    ty.class(),
-                    "{case}"
-                );
-            }
-        }
-    }
-}
-
-#[test]
-fn testInvalidType() {
-    let (class, message) = thrown(types::get_type("foo"));
-    assert_eq!("Doctrine\\ODM\\MongoDB\\Types\\InvalidTypeException", class);
-    assert_eq!("Invalid type specified: \"foo\"", message);
 }

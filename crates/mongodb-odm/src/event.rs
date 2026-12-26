@@ -5,7 +5,7 @@
 //! `&dyn EventArgs`; a listener downcasts them (`(args as &dyn
 //! Any).downcast_ref::<LifecycleEventArgs>()`).
 //!
-//! Upstream: doctrine/mongodb-odm src/Events.php src/Event/LifecycleEventArgs.php src/Event/PreUpdateEventArgs.php src/Event/LoadClassMetadataEventArgs.php src/Event/ManagerEventArgs.php src/Event/PreFlushEventArgs.php src/Event/OnFlushEventArgs.php src/Event/PostFlushEventArgs.php src/Event/OnClearEventArgs.php src/Event/PreLoadEventArgs.php src/Event/DocumentNotFoundEventArgs.php src/Event/OnClassMetadataNotFoundEventArgs.php
+//! Upstream: doctrine/mongodb-odm src/Events.php src/Event/LifecycleEventArgs.php src/Event/PreUpdateEventArgs.php src/Event/LoadClassMetadataEventArgs.php src/Event/ManagerEventArgs.php src/Event/PreFlushEventArgs.php src/Event/OnFlushEventArgs.php src/Event/PostFlushEventArgs.php src/Event/OnClearEventArgs.php src/Event/PreLoadEventArgs.php src/Event/PostCollectionLoadEventArgs.php src/Event/DocumentNotFoundEventArgs.php src/Event/OnClassMetadataNotFoundEventArgs.php
 
 #![expect(
     clippy::disallowed_types,
@@ -15,11 +15,13 @@
 use std::fmt;
 use std::sync::{Arc, Mutex};
 
-use php_value::{Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_event_manager::EventArgs;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_event_manager::EventArgs;
+use php2rs_mongodb_mongodb::php2rs_ext_mongodb::driver::Session;
 
 use crate::document_manager::DocumentManager;
 use crate::mapping::class_metadata::ClassMetadata;
+use crate::persistent_collection::PersistentCollection;
 use crate::poison::IgnorePoison;
 use crate::{mongodb_exception, util};
 
@@ -61,6 +63,7 @@ pub const POST_COLLECTION_LOAD: &str = "postCollectionLoad";
 pub struct LifecycleEventArgs {
     document: Object,
     dm: Arc<DocumentManager>,
+    session: Option<Object>,
 }
 
 impl fmt::Debug for LifecycleEventArgs {
@@ -74,7 +77,30 @@ impl fmt::Debug for LifecycleEventArgs {
 impl LifecycleEventArgs {
     /// `new LifecycleEventArgs($document, $dm)`.
     pub const fn new(document: Object, dm: Arc<DocumentManager>) -> Self {
-        Self { document, dm }
+        Self {
+            document,
+            dm,
+            session: None,
+        }
+    }
+
+    /// The arguments of an event of a transactional flush (`$session`).
+    #[must_use]
+    pub fn with_session(mut self, session: Option<Object>) -> Self {
+        self.session = session;
+        self
+    }
+
+    /// `$session`: of the transaction in progress.
+    pub fn session(&self) -> Option<&Session> {
+        self.session
+            .as_ref()
+            .and_then(|session| session.downcast_ref::<Session>())
+    }
+
+    /// `isInTransaction()`.
+    pub fn is_in_transaction(&self) -> bool {
+        self.session().is_some_and(Session::is_in_transaction)
     }
 
     /// `getDocument()`.
@@ -96,9 +122,10 @@ impl LifecycleEventArgs {
 impl EventArgs for LifecycleEventArgs {}
 
 /// `PreUpdateEventArgs`: a lifecycle event with the document's change set.
+#[derive(Clone)]
 pub struct PreUpdateEventArgs {
     base: LifecycleEventArgs,
-    change_set: Mutex<PhpArray>,
+    change_set: Arc<Mutex<PhpArray>>,
 }
 
 impl fmt::Debug for PreUpdateEventArgs {
@@ -112,11 +139,18 @@ impl fmt::Debug for PreUpdateEventArgs {
 
 impl PreUpdateEventArgs {
     /// `new PreUpdateEventArgs($document, $dm, $changeSet)`.
-    pub const fn new(document: Object, dm: Arc<DocumentManager>, change_set: PhpArray) -> Self {
+    pub fn new(document: Object, dm: Arc<DocumentManager>, change_set: PhpArray) -> Self {
         Self {
             base: LifecycleEventArgs::new(document, dm),
-            change_set: Mutex::new(change_set),
+            change_set: Arc::new(Mutex::new(change_set)),
         }
+    }
+
+    /// The arguments of an event of a transactional flush (`$session`).
+    #[must_use]
+    pub fn with_session(mut self, session: Option<Object>) -> Self {
+        self.base = self.base.with_session(session);
+        self
     }
 
     /// The `LifecycleEventArgs` part.
@@ -195,9 +229,10 @@ impl EventArgs for PreUpdateEventArgs {}
 
 /// `PreLoadEventArgs`: a lifecycle event with the document's data, which
 /// listeners may change before hydration.
+#[derive(Clone)]
 pub struct PreLoadEventArgs {
     base: LifecycleEventArgs,
-    data: Mutex<PhpArray>,
+    data: Arc<Mutex<PhpArray>>,
 }
 
 impl fmt::Debug for PreLoadEventArgs {
@@ -210,10 +245,10 @@ impl fmt::Debug for PreLoadEventArgs {
 
 impl PreLoadEventArgs {
     /// `new PreLoadEventArgs($document, $dm, $data)`.
-    pub const fn new(document: Object, dm: Arc<DocumentManager>, data: PhpArray) -> Self {
+    pub fn new(document: Object, dm: Arc<DocumentManager>, data: PhpArray) -> Self {
         Self {
             base: LifecycleEventArgs::new(document, dm),
-            data: Mutex::new(data),
+            data: Arc::new(Mutex::new(data)),
         }
     }
 
@@ -261,6 +296,48 @@ impl ManagerEventArgs {
 }
 
 impl EventArgs for ManagerEventArgs {}
+
+/// `PostCollectionLoadEventArgs`: the collection that was loaded.
+#[derive(Clone)]
+pub struct PostCollectionLoadEventArgs {
+    collection: Object,
+    base: ManagerEventArgs,
+}
+
+impl fmt::Debug for PostCollectionLoadEventArgs {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("PostCollectionLoadEventArgs")
+            .field("collection", &self.collection.class())
+            .finish_non_exhaustive()
+    }
+}
+
+impl PostCollectionLoadEventArgs {
+    /// `getCollection()`, as the PHP object.
+    pub const fn get_collection_object(&self) -> &Object {
+        &self.collection
+    }
+
+    /// `new PostCollectionLoadEventArgs($collection, $dm)`.
+    pub fn new(collection: Object, dm: Arc<DocumentManager>) -> Self {
+        Self {
+            collection,
+            base: ManagerEventArgs::new(dm),
+        }
+    }
+
+    /// `getCollection()`.
+    pub fn get_collection(&self) -> Option<&PersistentCollection> {
+        PersistentCollection::from_object(&self.collection)
+    }
+
+    /// `getDocumentManager()`.
+    pub const fn get_document_manager(&self) -> &Arc<DocumentManager> {
+        self.base.get_document_manager()
+    }
+}
+
+impl EventArgs for PostCollectionLoadEventArgs {}
 
 /// `OnClearEventArgs`: the document manager and the class cleared (always
 /// `null` since 2.0: `clear()` clears everything).
@@ -338,10 +415,11 @@ impl EventArgs for LoadClassMetadataEventArgs {}
 
 /// `DocumentNotFoundEventArgs`: a reference whose document is missing;
 /// a listener may disable the exception.
+#[derive(Clone)]
 pub struct DocumentNotFoundEventArgs {
     base: LifecycleEventArgs,
     identifier: Value,
-    disable_exception: Mutex<bool>,
+    disable_exception: Arc<Mutex<bool>>,
 }
 
 impl fmt::Debug for DocumentNotFoundEventArgs {
@@ -354,11 +432,11 @@ impl fmt::Debug for DocumentNotFoundEventArgs {
 
 impl DocumentNotFoundEventArgs {
     /// `new DocumentNotFoundEventArgs($document, $dm, $identifier)`.
-    pub const fn new(document: Object, dm: Arc<DocumentManager>, identifier: Value) -> Self {
+    pub fn new(document: Object, dm: Arc<DocumentManager>, identifier: Value) -> Self {
         Self {
             base: LifecycleEventArgs::new(document, dm),
             identifier,
-            disable_exception: Mutex::new(false),
+            disable_exception: Arc::new(Mutex::new(false)),
         }
     }
 
@@ -387,10 +465,11 @@ impl EventArgs for DocumentNotFoundEventArgs {}
 
 /// `OnClassMetadataNotFoundEventArgs`: a class without metadata; a
 /// listener may provide it.
+#[derive(Clone)]
 pub struct OnClassMetadataNotFoundEventArgs {
     class_name: String,
     dm: Arc<DocumentManager>,
-    found_metadata: Mutex<Option<Arc<ClassMetadata>>>,
+    found_metadata: Arc<Mutex<Option<Arc<ClassMetadata>>>>,
 }
 
 impl fmt::Debug for OnClassMetadataNotFoundEventArgs {
@@ -407,7 +486,7 @@ impl OnClassMetadataNotFoundEventArgs {
         Self {
             class_name: class_name.to_owned(),
             dm,
-            found_metadata: Mutex::new(None),
+            found_metadata: Arc::new(Mutex::new(None)),
         }
     }
 
@@ -436,7 +515,7 @@ impl EventArgs for OnClassMetadataNotFoundEventArgs {}
 
 /// A listener's error as a `Thrown`: the `Thrown` it raised, or an
 /// `Exception` with its message.
-pub fn listener_error(error: php2rust_doctrine_event_manager::ListenerError) -> Thrown {
+pub fn listener_error(error: php2rs_doctrine_event_manager::ListenerError) -> Thrown {
     match error.downcast::<Thrown>() {
         Ok(thrown) => *thrown,
         Err(other) => Thrown::new("Exception", other.to_string(), 0),

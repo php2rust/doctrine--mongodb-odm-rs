@@ -9,8 +9,10 @@
 
 use std::sync::Once;
 
-use php_value::{Thrown, Value, json};
-use php2rust_doctrine_persistence::php_reflection::{self, ClassInfo};
+use php2rs_compatibility_tools::value::{Object, Thrown, Value, json, ops};
+use php2rs_doctrine_persistence::php_reflection::{self, ClassInfo};
+
+use crate::array_collection;
 
 /// `Doctrine\ODM\MongoDB\MongoDBException`.
 pub const MONGODB_EXCEPTION: &str = "Doctrine\\ODM\\MongoDB\\MongoDBException";
@@ -28,7 +30,8 @@ pub const MAPPING_EXCEPTION: &str = "Doctrine\\ODM\\MongoDB\\Mapping\\MappingExc
 pub const INVALID_TYPE_EXCEPTION: &str = "Doctrine\\ODM\\MongoDB\\Types\\InvalidTypeException";
 
 /// Registers the ODM's exception classes (and PHP's SPL exceptions they
-/// extend) with persistence's class table, once.
+/// extend) with persistence's class table, once,
+/// and the interface of the collections.
 pub fn register_classes() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
@@ -51,15 +54,21 @@ pub fn register_classes() {
                 "Exception",
             ),
             (INVALID_TYPE_EXCEPTION, "InvalidArgumentException"),
+            (
+                "Doctrine\\ODM\\MongoDB\\PersistentCollection\\PersistentCollectionException",
+                MONGODB_EXCEPTION,
+            ),
         ] {
             if !php_reflection::class_exists(class) {
                 php_reflection::register_class(ClassInfo::class(class).extends(parent));
             }
         }
+        array_collection::register();
     });
 }
 
-fn new(message: impl Into<String>) -> Thrown {
+/// `new MongoDBException($message)`.
+pub(crate) fn new(message: impl Into<String>) -> Thrown {
     Thrown::new(MONGODB_EXCEPTION, message.into(), 0)
 }
 
@@ -156,9 +165,142 @@ pub fn document_not_found(class_name: &str, identifier: &Value) -> Thrown {
     )
 }
 
-/// `LockException::lockFailed()`.
-pub fn lock_failed() -> Thrown {
-    Thrown::new(LOCK_EXCEPTION, "A lock failed on a document.", 0)
+/// `LockException::lockFailed()`: the exception has the document in its
+/// `document` property (`getDocument()`).
+pub fn lock_failed(document: Option<&Object>) -> Thrown {
+    lock("A lock failed on a document.", document)
+}
+
+fn lock(message: impl Into<String>, document: Option<&Object>) -> Thrown {
+    register_classes();
+    Thrown::new(LOCK_EXCEPTION, message.into(), 0).with_property(
+        "document",
+        document.map_or(Value::Null, |document| Value::Object(document.clone())),
+    )
+}
+
+fn text(value: &Value) -> String {
+    ops::to_string(value).map_or_default(|text| text.to_string_lossy().into_owned())
+}
+
+/// `LockException::lockFailedVersionMissmatch()`.
+pub fn lock_failed_version_missmatch(
+    document: &Object,
+    expected: &Value,
+    actual: &Value,
+) -> Thrown {
+    lock(
+        format!(
+            "The optimistic lock failed, version {} was expected, but is actually {}",
+            text(expected),
+            text(actual)
+        ),
+        Some(document),
+    )
+}
+
+/// `LockException::notVersioned()`.
+pub fn not_versioned(document_name: &str) -> Thrown {
+    lock(format!("Document {document_name} is not versioned."), None)
+}
+
+/// `MongoDBException::unknownDocumentNamespace()`.
+pub fn unknown_document_namespace(alias: &str) -> Thrown {
+    new(format!("Unknown Document namespace alias '{alias}'."))
+}
+
+/// `MongoDBException::invalidGridFSRepository()`.
+pub fn invalid_grid_fs_repository(class_name: &str) -> Thrown {
+    new(format!(
+        "Invalid repository class '{class_name}'. It must be a Doctrine\\ODM\\MongoDB\\Repository\\GridFSRepository."
+    ))
+}
+
+/// `MongoDBException::invalidClassMetadataFactory()`.
+pub fn invalid_class_metadata_factory(class_name: &str) -> Thrown {
+    new(format!(
+        "Invalid class metadata factory class '{class_name}'. It must be a Doctrine\\ODM\\MongoDB\\Mapping\\ClassMetadataFactoryInterface."
+    ))
+}
+
+/// `MongoDBException::shardKeyFieldCannotBeChanged()`.
+pub fn shard_key_field_cannot_be_changed(field: &str, class_name: &str) -> Thrown {
+    new(format!(
+        "Shard key field \"{field}\" in class \"{class_name}\" cannot be changed."
+    ))
+}
+
+/// `MongoDBException::shardKeyFieldMissing()`.
+pub fn shard_key_field_missing(field: &str, class_name: &str) -> Thrown {
+    new(format!(
+        "Shard key field \"{field}\" in class \"{class_name}\" is missing."
+    ))
+}
+
+/// `MongoDBException::failedToEnableSharding()`.
+pub fn failed_to_enable_sharding(db_name: &str, error_message: &str) -> Thrown {
+    new(format!(
+        "Failed to enable sharding for database \"{db_name}\". Error from MongoDB: {error_message}"
+    ))
+}
+
+/// `MongoDBException::failedToEnsureDocumentSharding()`.
+pub fn failed_to_ensure_document_sharding(class_name: &str, error_message: &str) -> Thrown {
+    new(format!(
+        "Failed to ensure sharding for document \"{class_name}\". Error from MongoDB: {error_message}"
+    ))
+}
+
+/// `MongoDBException::documentBucketOnlyAvailableForGridFSFiles()`.
+pub fn document_bucket_only_available_for_grid_fs_files(class_name: &str) -> Thrown {
+    new(format!(
+        "Cannot fetch document bucket for document \"{class_name}\"."
+    ))
+}
+
+/// `MongoDBException::cannotPersistGridFSFile()`.
+pub fn cannot_persist_grid_fs_file(class_name: &str) -> Thrown {
+    new(format!(
+        "Cannot persist GridFS file for class \"{class_name}\" through UnitOfWork."
+    ))
+}
+
+/// `MongoDBException::cannotReadGridFSSourceFile()`.
+pub fn cannot_read_grid_fs_source_file(filename: &str) -> Thrown {
+    new(format!(
+        "Cannot open file \"{filename}\" for uploading to GridFS."
+    ))
+}
+
+/// `MongoDBException::invalidTypeMap()`.
+pub fn invalid_type_map(part: &str, expected_type: &str) -> Thrown {
+    new(format!(
+        "Invalid typemap provided. Type \"{expected_type}\" is required for \"{part}\"."
+    ))
+}
+
+/// `MongoDBException::transactionalSessionMismatch()`.
+pub fn transactional_session_mismatch() -> Thrown {
+    new(
+        "The transactional operation cannot be executed because it was started in a different session.",
+    )
+}
+
+/// `HydratorException::associationItemTypeMismatch()`.
+pub fn association_item_type_mismatch(
+    class_name: &str,
+    field_name: &str,
+    key: &str,
+    expected_type: &str,
+    actual_type: &str,
+) -> Thrown {
+    Thrown::new(
+        HYDRATOR_EXCEPTION,
+        format!(
+            "Expected association item with key \"{key}\" for field \"{field_name}\" in document of type \"{class_name}\" to be of type \"{expected_type}\", \"{actual_type}\" received."
+        ),
+        0,
+    )
 }
 
 /// `HydratorException::associationTypeMismatch()`.
@@ -220,4 +362,57 @@ pub fn no_metadata_driver_configured() -> Thrown {
         "No metadata driver was configured. Please set a metadata driver implementation in your configuration.",
         0,
     )
+}
+
+fn configuration(message: impl Into<String>) -> Thrown {
+    register_classes();
+    Thrown::new(CONFIGURATION_EXCEPTION, message.into(), 0)
+}
+
+/// `ConfigurationException::persistentCollectionDirMissing()`.
+pub fn persistent_collection_dir_missing() -> Thrown {
+    configuration(
+        "Cannot instantiate a PersistentCollectionGenerator. Please set a target directory first!",
+    )
+}
+
+/// `ConfigurationException::persistentCollectionNamespaceMissing()`.
+pub fn persistent_collection_namespace_missing() -> Thrown {
+    configuration(
+        "Cannot instantiate a PersistentCollectionGenerator. Please set a namespace first!",
+    )
+}
+
+/// `ConfigurationException::proxyDirMissing()`.
+pub fn proxy_dir_missing() -> Thrown {
+    configuration("No proxy directory was configured. Please set a target directory first!")
+}
+
+/// `ConfigurationException::clientEncryptionOptionsNotSet()`.
+pub fn client_encryption_options_not_set() -> Thrown {
+    configuration("MongoDB client encryption options are not set in configuration")
+}
+
+/// `ConfigurationException::kmsProviderTypeRequired()`.
+pub fn kms_provider_type_required() -> Thrown {
+    configuration("The KMS provider \"type\" is required")
+}
+
+/// `ConfigurationException::kmsProviderTypeMustBeString()`.
+pub fn kms_provider_type_must_be_string() -> Thrown {
+    configuration("The KMS provider \"type\" must be a non-empty string")
+}
+
+/// `ConfigurationException::kmsProvidersOptionMustUseSetter()`.
+pub fn kms_providers_option_must_use_setter() -> Thrown {
+    configuration(
+        "The \"kmsProviders\" encryption option must be set using the \"setKmsProvider()\" method",
+    )
+}
+
+/// `ConfigurationException::masterKeyRequired()`.
+pub fn master_key_required(provider: &str) -> Thrown {
+    configuration(format!(
+        "The \"masterKey\" configuration is required for the KMS provider \"{provider}\""
+    ))
 }
