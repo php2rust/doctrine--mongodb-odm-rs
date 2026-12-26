@@ -58,12 +58,12 @@ fn providePipeline(_: &Case, _: &[Value]) -> R {
     yielded.pair("Array", array! { "pipeline" => array![array! { "$set" => array! { "foo" => "bar" } }, array! { "$unset" => array!["bar"] }] });
 
     yielded.pair("Builder", array! { "pipeline" => closure(|a| {
-let builder = param(a, 0);
-builder.call("set", &[])?.call("field", args!["foo"])?.call("expression", args!["bar"])?.call("unset", args!["bar"])?;
+        let builder = param(a, 0);
+        builder.call("set", &[])?.call("field", args!["foo"])?.call("expression", args!["bar"])?.call("unset", args!["bar"])?;
 
 
-Ok(builder.clone())
-}) });
+        Ok(builder.clone())
+    }) });
     Ok(yielded.finish())
 }
 

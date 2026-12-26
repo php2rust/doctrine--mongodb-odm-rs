@@ -602,9 +602,9 @@ fn testDocumentNotFoundExceptionWithArrayId() {
             .call("find", args![get_class(args![test])?, test.get("id")?])?;
         assert_true(base::isLazyObject(this, args![test.get("referenceOne")?])?);
         expect_exception(DOCUMENT_NOT_FOUND_EXCEPTION).message(format!("The \"Doctrine\\ODM\\MongoDB\\Tests\\Functional\\DocumentWithArrayId\" document with identifier {{\"identifier\":2}} could not be found.")).thrown_by(|| {
-this.uow().call("initializeObject", args![test.get("referenceOne")?])?;
-Ok(())
-})?;
+            this.uow().call("initializeObject", args![test.get("referenceOne")?])?;
+            Ok(())
+        })?;
         Ok(())
     });
 }
@@ -684,9 +684,9 @@ fn testDocumentNotFoundExceptionWithMongoBinDataId() {
                 .call("find", args![get_class(args![test])?, test.get("id")?])?;
             assert_true(base::isLazyObject(this, args![test.get("referenceOne")?])?);
             expect_exception(DOCUMENT_NOT_FOUND_EXCEPTION).message(format!("The \"Doctrine\\ODM\\MongoDB\\Tests\\Functional\\DocumentWithMongoBinDataId\" document with identifier \"testbindata\" could not be found.")).thrown_by(|| {
-this.uow().call("initializeObject", args![test.get("referenceOne")?])?;
-Ok(())
-})?;
+                this.uow().call("initializeObject", args![test.get("referenceOne")?])?;
+                Ok(())
+            })?;
             Ok(())
         },
     );

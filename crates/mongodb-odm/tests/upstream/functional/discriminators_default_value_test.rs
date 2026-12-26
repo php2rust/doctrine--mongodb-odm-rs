@@ -112,12 +112,12 @@ pub fn declare() {
         ))
         .declare();
     class(CHILD_DOCUMENT_WITH_DISCRIMINATOR).extends(CHILD_DOCUMENT)
-.attribute("Document", named! { collection: "discriminator_child" })
-.attribute("InheritanceType", named! { value: "SINGLE_COLLECTION" })
-.attribute("DiscriminatorField", named! { value: "discriminator" })
-.attribute("DiscriminatorMap", named! { value: array! { "simple" => CHILD_DOCUMENT_WITH_DISCRIMINATOR_SIMPLE, "complex" => CHILD_DOCUMENT_WITH_DISCRIMINATOR_COMPLEX } })
-.attribute("DefaultDiscriminatorValue", named! { value: "simple" })
-.declare();
+        .attribute("Document", named! { collection: "discriminator_child" })
+        .attribute("InheritanceType", named! { value: "SINGLE_COLLECTION" })
+        .attribute("DiscriminatorField", named! { value: "discriminator" })
+        .attribute("DiscriminatorMap", named! { value: array! { "simple" => CHILD_DOCUMENT_WITH_DISCRIMINATOR_SIMPLE, "complex" => CHILD_DOCUMENT_WITH_DISCRIMINATOR_COMPLEX } })
+        .attribute("DefaultDiscriminatorValue", named! { value: "simple" })
+        .declare();
     class(CHILD_DOCUMENT_WITH_DISCRIMINATOR_SIMPLE)
         .extends(CHILD_DOCUMENT_WITH_DISCRIMINATOR)
         .attribute("Document", named! { collection: "discriminator_child" })

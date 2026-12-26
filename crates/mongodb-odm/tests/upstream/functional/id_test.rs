@@ -104,17 +104,17 @@ pub fn declare() {
         .method("getName", |this, _| this.get("name"))
         .declare();
     class(ALNUM_CHARS_USER)
-.attribute("Document", named! {})
-.property(property("id")
-.attribute("Id", named! { strategy: "alnum", options: array! { "chars" => "zyxwvutsrqponmlkjihgfedcba" } }))
-.property(property("name")
-.attribute("Field", named! { name: "t", r#type: "string" }))
-.method("__construct", |this, a| {
-let name = param(a, 0);
-this.set("name", &name)?;
-Ok(Value::Null)
-})
-.declare();
+        .attribute("Document", named! {})
+        .property(property("id")
+            .attribute("Id", named! { strategy: "alnum", options: array! { "chars" => "zyxwvutsrqponmlkjihgfedcba" } }))
+        .property(property("name")
+            .attribute("Field", named! { name: "t", r#type: "string" }))
+        .method("__construct", |this, a| {
+        let name = param(a, 0);
+        this.set("name", &name)?;
+        Ok(Value::Null)
+    })
+        .declare();
     class(CUSTOM_ID_USER)
         .attribute("Document", named! {})
         .property(property("id").attribute("Id", named! { strategy: "none", nullable: true }))
@@ -614,9 +614,9 @@ fn getTestBinIdsData(_: &Case, _: &[Value]) -> R {
 fn testStrategyNoneAndNoIdThrowsException() {
     run(&TEST, "testStrategyNoneAndNoIdThrowsException", |this| {
         expect_exception(INVALID_ARGUMENT_EXCEPTION).message(format!("Doctrine\\ODM\\MongoDB\\Tests\\Functional\\CustomIdUser uses NONE identifier generation strategy but no identifier was provided when persisting.")).thrown_by(|| {
-this.dm().call("persist", args![new(CUSTOM_ID_USER, args!["Maciej"])?])?;
-Ok(())
-})?;
+            this.dm().call("persist", args![new(CUSTOM_ID_USER, args!["Maciej"])?])?;
+            Ok(())
+        })?;
         Ok(())
     });
 }
@@ -630,9 +630,9 @@ fn testStrategyAutoWithNotValidIdThrowsException() {
             let user = new(TEST_ID_TYPES_ID_AUTO_USER, &[])?;
             user.set("id", 1)?;
             expect_exception(INVALID_ARGUMENT_EXCEPTION).message(format!("Doctrine\\ODM\\MongoDB\\Tests\\Functional\\TestIdTypesIdAutoUser uses AUTO identifier generation strategy but provided identifier is not a valid ObjectId.")).thrown_by(|| {
-this.dm().call("persist", args![user])?;
-Ok(())
-})?;
+                this.dm().call("persist", args![user])?;
+                Ok(())
+            })?;
             Ok(())
         },
     );

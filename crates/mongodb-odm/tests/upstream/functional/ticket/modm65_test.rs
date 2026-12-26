@@ -9,12 +9,12 @@ const MODM65_SOCIAL_NETWORK_USER: &str =
 /// The classes of the file.
 pub fn declare() {
     class(MODM65_USER)
-.attribute("Document", named! { collection: "modm65_users" })
-.property(property("id")
-.attribute("Id", named! {}))
-.property(property("socialNetworkUser")
-.attribute("EmbedOne", named! { discriminatorField: "php", discriminatorMap: array! { "fbu" => MODM65_SOCIAL_NETWORK_USER }, name: "snu" }))
-.declare();
+        .attribute("Document", named! { collection: "modm65_users" })
+        .property(property("id")
+            .attribute("Id", named! {}))
+        .property(property("socialNetworkUser")
+            .attribute("EmbedOne", named! { discriminatorField: "php", discriminatorMap: array! { "fbu" => MODM65_SOCIAL_NETWORK_USER }, name: "snu" }))
+        .declare();
     class(MODM65_SOCIAL_NETWORK_USER)
         .attribute("EmbeddedDocument", named! {})
         .property(property("firstName").attribute("Field", named! { name: "fN", r#type: "string" }))

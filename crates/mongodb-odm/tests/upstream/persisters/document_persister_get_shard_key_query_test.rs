@@ -17,19 +17,19 @@ const USER: &str = "Documents\\User";
 /// The classes of the file.
 pub fn declare() {
     class(SHARDED_BY_SCALARS)
-.attribute("Document", named! {})
-.attribute("ShardKey", named! { keys: array! { "int" => "asc", "string" => "asc", "bool" => "asc", "float" => "asc" } })
-.property(property("id")
-.attribute("Id", named! {}))
-.property(property("int")
-.attribute("Field", named! { r#type: "int" }))
-.property(property("string")
-.attribute("Field", named! { r#type: "string" }))
-.property(property("bool")
-.attribute("Field", named! { r#type: "bool" }))
-.property(property("float")
-.attribute("Field", named! { r#type: "float" }))
-.declare();
+        .attribute("Document", named! {})
+        .attribute("ShardKey", named! { keys: array! { "int" => "asc", "string" => "asc", "bool" => "asc", "float" => "asc" } })
+        .property(property("id")
+            .attribute("Id", named! {}))
+        .property(property("int")
+            .attribute("Field", named! { r#type: "int" }))
+        .property(property("string")
+            .attribute("Field", named! { r#type: "string" }))
+        .property(property("bool")
+            .attribute("Field", named! { r#type: "bool" }))
+        .property(property("float")
+            .attribute("Field", named! { r#type: "float" }))
+        .declare();
     class(SHARDED_BY_OBJECTS)
         .attribute("Document", named! {})
         .attribute(

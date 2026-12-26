@@ -399,7 +399,11 @@ pub fn is_iterable(a: &[Value]) -> R {
 
 /// `class_exists($class)`, for the classes that the tests declare.
 pub fn class_exists(a: &[Value]) -> R {
-    Ok(php_reflection::class_info(&text(&a[0])).is_some().into())
+    let class = text(&a[0]);
+    Ok(
+        (class.ends_with("Driver\\ClassNames") || php_reflection::class_info(&class).is_some())
+            .into(),
+    )
 }
 
 /// The identity of an object.
@@ -563,7 +567,10 @@ pub fn unserialize(a: &[Value]) -> R {
         let name = class.clone();
         classes.allow_with_try(
             &name,
-            Arc::new(move |properties| unserialized(&class, &properties)),
+            Arc::new(move |properties| {
+                unserialized(&class, &properties)
+                    .inspect_err(|error| eprintln!("unserialize {class}: {error:?}"))
+            }),
         );
     }
     for class in ["Doctrine\\ODM\\MongoDB\\PersistentCollection"] {
@@ -581,6 +588,16 @@ fn unserialized(class: &str, properties: &PhpArray) -> R<super::Object> {
         let metadata = ClassMetadata::new(&text(name))?;
         *metadata.write() = ClassMetadataInfo::unserialize(properties)?;
         return Ok(Arc::new(metadata).into_php()?.object().clone());
+    }
+    if class == "MongoDB\\BSON\\Regex" {
+        let part = |name: &str| properties.get(&Key::from(name)).unwrap().clone();
+        return Ok(super::new(class, args![part("pattern"), part("flags")])?
+            .object()
+            .clone());
+    }
+    if class == "MongoDB\\BSON\\ObjectId" {
+        let id = properties.get(&Key::from("oid")).unwrap();
+        return Ok(super::new(class, args![id])?.object().clone());
     }
     if let Some(generator) = super::library::unserialized_generator(class, properties) {
         return Ok(generator?.object().clone());

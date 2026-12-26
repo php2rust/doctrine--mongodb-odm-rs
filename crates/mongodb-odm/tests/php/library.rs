@@ -675,6 +675,13 @@ pub fn new(class: &str, a: &[Value]) -> Option<R> {
         let elements = a.first().map_or_else(|| Ok(Vec::new()), Php::each);
         return Some(elements.and_then(|elements| Iter::new(elements, false, None).into_php()));
     }
+    if let Some(object) = super::console::new(class, a) {
+        return Some(object);
+    }
+    if class == "Doctrine\\Persistence\\Mapping\\Driver\\ClassNames" {
+        let names = PhpArray::from_iter([("classNames", a[0].clone())]);
+        return Some(Ok(Value::new_object(GenericObject::new(class, names))));
+    }
     if let Some(constraint) = super::assertions::new_constraint(class, a) {
         return Some(constraint);
     }

@@ -99,9 +99,9 @@ pub fn provideArrayExpressionOperators(this: &Case, _: &[Value]) -> R {
     yielded.pair("lastN", array! { "expected" => array! { "$lastN" => array! { "input" => "$array", "n" => "$n" } }, "operator" => "lastN", "args" => array!["$array", "$n"] });
 
     yielded.pair("map", array! { "expected" => array! { "$map" => array! { "input" => "$quizzes", "as" => "grade", "in" => array! { "$add" => array!["$$grade", 2] } } }, "operator" => "map", "args" => closure(|a| {
-let expr = param(a, 0);
-Ok(array!["$quizzes", "grade", expr.call("add", args!["$$grade", 2])?])
-}) });
+        let expr = param(a, 0);
+        Ok(array!["$quizzes", "grade", expr.call("add", args!["$$grade", 2])?])
+    }) });
 
     yielded.pair("maxN", array! { "expected" => array! { "$maxN" => array! { "input" => "$array", "n" => "$n" } }, "operator" => "maxN", "args" => array!["$array", "$n"] });
 
@@ -112,9 +112,9 @@ Ok(array!["$quizzes", "grade", expr.call("add", args!["$$grade", 2])?])
     yielded.pair("rangeWithStep", array! { "expected" => array! { "$range" => array!["$start", "$end", 5] }, "operator" => "range", "args" => array!["$start", "$end", 5] });
 
     yielded.pair("reduce", array! { "expected" => array! { "$reduce" => array! { "input" => "$array", "initialValue" => array! { "sum" => 0, "product" => 1 }, "in" => array! { "$add" => array!["$$value.sum", "$$this"], "$multiply" => array!["$$value.product", "$$this"] } } }, "operator" => "reduce", "args" => closure(|a| {
-let expr = param(a, 0);
-Ok(array!["$array", array! { "sum" => 0, "product" => 1 }, expr.call("add", args!["$$value.sum", "$$this"])?.call("multiply", args!["$$value.product", "$$this"])?])
-}) });
+        let expr = param(a, 0);
+        Ok(array!["$array", array! { "sum" => 0, "product" => 1 }, expr.call("add", args!["$$value.sum", "$$this"])?.call("multiply", args!["$$value.product", "$$this"])?])
+    }) });
 
     yielded.pair("reverseArray", array! { "expected" => array! { "$reverseArray" => "$array" }, "operator" => "reverseArray", "args" => array!["$array"] });
 
@@ -163,9 +163,9 @@ pub fn provideComparisonExpressionOperators(_: &Case, _: &[Value]) -> R {
 pub fn provideConditionalExpressionOperators(_: &Case, _: &[Value]) -> R {
     let mut yielded = Yielded::new();
     yielded.pair("cond", array! { "expected" => array! { "$cond" => array! { "if" => array! { "$gte" => array!["$field", 5] }, "then" => "$field", "else" => "$otherField" } }, "operator" => "cond", "args" => closure(|a| {
-let expr = param(a, 0);
-Ok(array![expr.call("gte", args!["$field", 5])?, "$field", "$otherField"])
-}) });
+        let expr = param(a, 0);
+        Ok(array![expr.call("gte", args!["$field", 5])?, "$field", "$otherField"])
+    }) });
 
     yielded.pair("ifNull", array! { "expected" => array! { "$ifNull" => array!["$field", "$otherField"] }, "operator" => "ifNull", "args" => array!["$field", "$otherField"] });
     Ok(yielded.finish())
@@ -330,9 +330,9 @@ pub fn provideGroupAccumulatorExpressionOperators(_: &Case, _: &[Value]) -> R {
 pub fn provideMiscExpressionOperators(_: &Case, _: &[Value]) -> R {
     let mut yielded = Yielded::new();
     yielded.pair("let", array! { "expected" => array! { "$let" => array! { "vars" => array! { "total" => array! { "$add" => array!["$price", "$tax"] }, "discounted" => array! { "$cond" => array! { "if" => "$applyDiscount", "then" => 0.9, "else" => 1 } } }, "in" => array! { "$multiply" => array!["$$total", "$$discounted"] } } }, "operator" => "let", "args" => closure(|a| {
-let expr = param(a, 0);
-Ok(array![expr.call("expr", &[])?.call("field", args!["total"])?.call("add", args!["$price", "$tax"])?.call("field", args!["discounted"])?.call("cond", args!["$applyDiscount", 0.9, 1])?, expr.call("expr", &[])?.call("multiply", args!["$$total", "$$discounted"])?])
-}) });
+        let expr = param(a, 0);
+        Ok(array![expr.call("expr", &[])?.call("field", args!["total"])?.call("add", args!["$price", "$tax"])?.call("field", args!["discounted"])?.call("cond", args!["$applyDiscount", 0.9, 1])?, expr.call("expr", &[])?.call("multiply", args!["$$total", "$$discounted"])?])
+    }) });
 
     yielded.pair("literal", array! { "expected" => array! { "$literal" => "$field" }, "operator" => "literal", "args" => array!["$field"] });
 

@@ -88,9 +88,9 @@ fn testEmbedOneDocumentWithMissingIdentifier() {
             new(DEFAULT_ID_STRATEGY_NONE_EMBEDDED_DOCUMENT, &[])?,
         )?;
         expect_exception(INVALID_ARGUMENT_EXCEPTION).message(format!("Doctrine\\ODM\\MongoDB\\Tests\\Functional\\DefaultIdStrategyNoneEmbeddedDocument uses NONE identifier generation strategy but no identifier was provided when persisting.")).thrown_by(|| {
-this.dm().call("persist", args![user])?;
-Ok(())
-})?;
+            this.dm().call("persist", args![user])?;
+            Ok(())
+        })?;
         Ok(())
     });
 }
@@ -107,9 +107,9 @@ fn testEmbedManyDocumentWithMissingIdentifier() {
                 new(DEFAULT_ID_STRATEGY_NONE_EMBEDDED_DOCUMENT, &[])?,
             )?;
             expect_exception(INVALID_ARGUMENT_EXCEPTION).message(format!("Doctrine\\ODM\\MongoDB\\Tests\\Functional\\DefaultIdStrategyNoneEmbeddedDocument uses NONE identifier generation strategy but no identifier was provided when persisting.")).thrown_by(|| {
-this.dm().call("persist", args![user])?;
-Ok(())
-})?;
+                this.dm().call("persist", args![user])?;
+                Ok(())
+            })?;
             Ok(())
         },
     );

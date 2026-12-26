@@ -3,7 +3,6 @@
 //!
 //! Upstream: none
 
-use php2rs_compatibility_tools::value::compare::loose_equals;
 use php2rs_compatibility_tools::value::datetime::{
     DateTimeImmutable, TimeZone, date_default_timezone_get,
 };
@@ -48,18 +47,6 @@ pub fn create_from_format(format: &str, text: &str) -> DateTimeImmutable {
 pub fn format_u(date: &Value) -> String {
     let object = date.as_object().expect("a date");
     types::date_of(&**object).expect("a date").format("U.u")
-}
-
-/// `assertEquals()` of two `UTCDateTime` objects.
-pub fn assert_utc(expected: &Value, actual: &Value) {
-    let millis = |value: &Value| {
-        value
-            .as_object()
-            .and_then(|o| o.downcast_ref::<UtcDateTime>())
-            .copied()
-    };
-    assert!(millis(actual).is_some(), "{actual:?} is not a UTCDateTime");
-    assert!(loose_equals(expected, actual), "{expected:?} != {actual:?}");
 }
 
 /// `provideDatabaseToPHPValues()`: the input and the date it gives, the

@@ -24,17 +24,17 @@ pub fn declare() {
         ))
         .declare();
     class(GH426_FIELD)
-.attribute("Document", named! {})
-.property(property("id")
-.attribute("Id", named! {}))
-.property(property("form")
-.attribute("ReferenceOne", named! { inversedBy: "fields", discriminatorMap: array! { "f" => GH426_FORM }, discriminatorField: "type", cascade: array!["all"] }))
-.method("__construct", |this, a| {
-let form = param(a, 0);
-this.set("form", &form)?;
-Ok(Value::Null)
-})
-.declare();
+        .attribute("Document", named! {})
+        .property(property("id")
+            .attribute("Id", named! {}))
+        .property(property("form")
+            .attribute("ReferenceOne", named! { inversedBy: "fields", discriminatorMap: array! { "f" => GH426_FORM }, discriminatorField: "type", cascade: array!["all"] }))
+        .method("__construct", |this, a| {
+        let form = param(a, 0);
+        this.set("form", &form)?;
+        Ok(Value::Null)
+    })
+        .declare();
 }
 
 const TEST: TestClass = TestClass {

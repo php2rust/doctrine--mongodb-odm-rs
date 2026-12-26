@@ -26,13 +26,13 @@ const GH1962_BAR_SUPERCLASS_WITHOUT_DISCRIMINATOR_MAP: &str =
 /// The classes of the file.
 pub fn declare() {
     class(GH1962_SUPERCLASS)
-.attribute("MappedSuperclass", named! {})
-.attribute("DiscriminatorField", named! { value: "type" })
-.attribute("InheritanceType", named! { value: "SINGLE_COLLECTION" })
-.attribute("DiscriminatorMap", named! { value: array! { "foo" => GH1962_FOO_DOCUMENT, "bar" => GH1962_BAR_DOCUMENT, "baz" => GH1962_BAZ_DOCUMENT } })
-.property(property("id")
-.attribute("Id", named! {}))
-.declare();
+        .attribute("MappedSuperclass", named! {})
+        .attribute("DiscriminatorField", named! { value: "type" })
+        .attribute("InheritanceType", named! { value: "SINGLE_COLLECTION" })
+        .attribute("DiscriminatorMap", named! { value: array! { "foo" => GH1962_FOO_DOCUMENT, "bar" => GH1962_BAR_DOCUMENT, "baz" => GH1962_BAZ_DOCUMENT } })
+        .property(property("id")
+            .attribute("Id", named! {}))
+        .declare();
     class(GH1962_FOO_DOCUMENT)
         .extends(GH1962_SUPERCLASS)
         .attribute("Document", named! {})

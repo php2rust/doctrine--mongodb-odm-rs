@@ -64,29 +64,29 @@ pub fn declare() {
         })
         .declare();
     class(GH2002_REFERENCE_WITH_DISCRIMINATOR_FIELD)
-.attribute("Document", named! {})
-.property(property("id")
-.attribute("Id", named! {}))
-.property(property("parentDocument")
-.attribute("ReferenceOne", named! { targetDocument: GH2002_DOCUMENT_A, discriminatorField: "referencedClass", cascade: "all" }))
-.method("__construct", |this, a| {
-let parent_document = param(a, 0);
-this.set("parentDocument", &parent_document)?;
-Ok(Value::Null)
-})
-.declare();
+        .attribute("Document", named! {})
+        .property(property("id")
+            .attribute("Id", named! {}))
+        .property(property("parentDocument")
+            .attribute("ReferenceOne", named! { targetDocument: GH2002_DOCUMENT_A, discriminatorField: "referencedClass", cascade: "all" }))
+        .method("__construct", |this, a| {
+        let parent_document = param(a, 0);
+        this.set("parentDocument", &parent_document)?;
+        Ok(Value::Null)
+    })
+        .declare();
     class(GH2002_REFERENCE_WITH_PARTIAL_DISCRIMINATOR_MAP)
-.attribute("Document", named! {})
-.property(property("id")
-.attribute("Id", named! {}))
-.property(property("parentDocument")
-.attribute("ReferenceOne", named! { discriminatorField: "referencedClass", discriminatorMap: array! { "B" => GH2002_DOCUMENT_B }, cascade: "all" }))
-.method("__construct", |this, a| {
-let parent_document = param(a, 0);
-this.set("parentDocument", &parent_document)?;
-Ok(Value::Null)
-})
-.declare();
+        .attribute("Document", named! {})
+        .property(property("id")
+            .attribute("Id", named! {}))
+        .property(property("parentDocument")
+            .attribute("ReferenceOne", named! { discriminatorField: "referencedClass", discriminatorMap: array! { "B" => GH2002_DOCUMENT_B }, cascade: "all" }))
+        .method("__construct", |this, a| {
+        let parent_document = param(a, 0);
+        this.set("parentDocument", &parent_document)?;
+        Ok(Value::Null)
+    })
+        .declare();
     class(GH2002_DOCUMENT_WITH_DISCRIMINATOR_MAP_A)
         .attribute("Document", named! {})
         .attribute("InheritanceType", named! { value: "SINGLE_COLLECTION" })

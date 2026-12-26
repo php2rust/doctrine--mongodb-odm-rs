@@ -268,9 +268,9 @@ fn testCannotCreateDbRefWithoutId() {
     run(&TEST, "testCannotCreateDbRefWithoutId", |this| {
         let d = new(USER, &[])?;
         expect_exception(RUNTIME_EXCEPTION).message(format!("Cannot create a DBRef for class Documents\\User without an identifier. Have you forgotten to persist/merge the document first?")).thrown_by(|| {
-this.dm().call("createReference", args![d, array! { "storeAs" => CLASS_METADATA_REFERENCE_STORE_AS_DB_REF }])?;
-Ok(())
-})?;
+            this.dm().call("createReference", args![d, array! { "storeAs" => CLASS_METADATA_REFERENCE_STORE_AS_DB_REF }])?;
+            Ok(())
+        })?;
         Ok(())
     });
 }
@@ -299,9 +299,9 @@ fn testDisriminatedSimpleReferenceFails() {
             .dm()
             .call("getClassMetadata", args![get_class(args![d])?])?;
         expect_exception(MAPPING_EXCEPTION).message(format!("Identifier reference must not target document using Single Collection Inheritance, Documents\\Tournament\\Participant targeted.")).thrown_by(|| {
-this.dm().call("createReference", args![r_value, class_value.get("associationMappings")?.at("ref")?])?;
-Ok(())
-})?;
+            this.dm().call("createReference", args![r_value, class_value.get("associationMappings")?.at("ref")?])?;
+            Ok(())
+        })?;
         Ok(())
     });
 }

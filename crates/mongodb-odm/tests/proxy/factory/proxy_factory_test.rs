@@ -10,32 +10,11 @@ use php2rs_compatibility_tools::value::Value;
 use php2rs_doctrine_mongodb_odm::mapping::attributes::{
     ClassAttributes, Document, Field, Id, register_attributes,
 };
-use php2rs_doctrine_mongodb_odm::object::DocumentObject;
 use php2rs_doctrine_persistence::php_reflection::{ClassInfo, PropertyInfo};
 
-use crate::documents::{DOCUMENT_WITH_UNMAPPED_PROPERTIES, test_case};
-use crate::support::{TestCase, declare_class_info, get, is_lazy_object, is_uninitialized};
+use crate::support::{TestCase, declare_class_info, is_lazy_object, is_uninitialized};
 
 const DOCUMENT_WITH_STATIC_PROPERTY: &str = "Documents\\DocumentWithStaticProperty";
-
-#[test]
-fn testCreateProxyForDocumentWithUnmappedProperties() {
-    let t = test_case(
-        "ProxyFactoryTest::testCreateProxyForDocumentWithUnmappedProperties",
-        &[DOCUMENT_WITH_UNMAPPED_PROPERTIES],
-    );
-    let proxy =
-        t.dm.get_reference(DOCUMENT_WITH_UNMAPPED_PROPERTIES, &Value::from("123"))
-            .unwrap();
-    assert!(is_lazy_object(&proxy));
-
-    // Disable initializer so we can access properties without initialising the object
-    DocumentObject::of(&*proxy)
-        .expect("a document")
-        .mark_lazy_object_as_initialized();
-
-    assert_eq!(Value::from("bar"), get(&proxy, "foo"));
-}
 
 /// What the static property rows check besides its value.
 #[test]

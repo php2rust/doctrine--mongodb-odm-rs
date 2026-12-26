@@ -269,9 +269,11 @@ fn native_static(class: &str, name: &str, a: &[Value]) -> Option<R> {
         return Some(answer);
     }
     Some(match (class, name) {
-        ("DateTime" | "DateTimeImmutable", "createFromFormat") if text(&a[0]) == "U.u" => {
+        ("DateTime" | "DateTimeImmutable", "createFromFormat")
+            if ["U", "U.u"].contains(&&*text(&a[0])) =>
+        {
             let time = text(&a[1]);
-            let (seconds, micros) = time.split_once('.').unwrap();
+            let (seconds, micros) = time.split_once('.').unwrap_or((&time, ""));
             let date = DateTimeImmutable::from_timestamp(
                 seconds.parse().unwrap(),
                 format!("{micros:0<6}").parse().unwrap(),
@@ -284,15 +286,9 @@ fn native_static(class: &str, name: &str, a: &[Value]) -> Option<R> {
             })
         }
         ("DateTime" | "DateTimeImmutable", "createFromFormat") => {
-            let date = if text(&a[0]) == "U" {
-                let time = format!("@{}", text(&a[1]));
-                date_create::date_create(time.as_bytes(), None)
-                    .unwrap()
-                    .ok()
-            } else {
+            let date =
                 date_create::create_from_format(&bytes(&a[0]), &bytes(&a[1]), zone(a.get(2)))
-                    .unwrap()
-            };
+                    .unwrap();
             Ok(match date {
                 Some(date) if class == "DateTime" => DateTime::object(date),
                 Some(date) => date.object(),

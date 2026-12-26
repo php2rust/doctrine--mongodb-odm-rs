@@ -6,7 +6,6 @@
 //!
 //! Upstream: doctrine/mongodb-odm tests/Tests/BaseTestCase.php
 
-use std::any::{Any, type_name};
 use std::env;
 use std::fmt::Debug;
 use std::sync::Arc;
@@ -18,7 +17,6 @@ use php2rs_doctrine_mongodb_odm::{Configuration, DocumentManager, ProxyFactory, 
 use php2rs_doctrine_persistence::mapping::driver::ClassNames;
 use php2rs_doctrine_persistence::php_reflection::{self, ClassInfo, PropertyInfo, ReflectionClass};
 use php2rs_mongodb_mongodb::Client;
-use php2rs_mongodb_mongodb::php2rs_ext_mongodb::bson::ObjectId;
 
 /// `DOCTRINE_MONGODB_SERVER`, when set.
 pub fn server() -> Option<String> {
@@ -226,11 +224,6 @@ pub fn assert_same(expected: &Object, actual: &Object) {
     );
 }
 
-/// `assertInstanceOf($class, $value)` for a class that is a Rust type.
-pub fn assert_instance_of<T: Any>(value: &dyn Any) {
-    assert!(value.is::<T>(), "not a {}", type_name::<T>());
-}
-
 /// The class of a thrown exception and its message.
 pub fn thrown(result: Result<impl Debug, Thrown>) -> (String, String) {
     let error = result.expect_err("an exception");
@@ -247,9 +240,4 @@ pub fn count(value: &Value) -> usize {
         }
         _ => panic!("{value:?} is not countable"),
     }
-}
-
-/// `(string) new ObjectId()`.
-pub fn new_object_id() -> String {
-    ObjectId::generate().to_hex()
 }

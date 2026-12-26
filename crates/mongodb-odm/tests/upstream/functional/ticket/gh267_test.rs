@@ -49,31 +49,31 @@ pub fn declare() {
         .method("getCompany", |this, _| this.get("company"))
         .declare();
     class(GH267_COMPANY)
-.attribute("Document", named! { collection: "companies" })
-.attribute("InheritanceType", named! { value: "SINGLE_COLLECTION" })
-.attribute("DiscriminatorField", named! { value: "type" })
-.attribute("DiscriminatorMap", named! { value: array! { "seller" => GH267_SELLER_COMPANY, "buyer" => GH267_BUYER_COMPANY } })
-.property(property("id").protected()
-.attribute("Id", named! {}))
-.property(property("users").protected()
-.attribute("ReferenceMany", named! { targetDocument: GH267_USER, mappedBy: "company" }))
-.method("setId", |this, a| {
-let id = param(a, 0);
-this.set("id", &id)?;
-Ok(Value::Null)
-})
-.method("getId", |this, _| {
-this.get("id")
-})
-.method("setUsers", |this, a| {
-let users = param(a, 0);
-this.set("users", &users)?;
-Ok(Value::Null)
-})
-.method("getUsers", |this, _| {
-this.get("users")
-})
-.declare();
+        .attribute("Document", named! { collection: "companies" })
+        .attribute("InheritanceType", named! { value: "SINGLE_COLLECTION" })
+        .attribute("DiscriminatorField", named! { value: "type" })
+        .attribute("DiscriminatorMap", named! { value: array! { "seller" => GH267_SELLER_COMPANY, "buyer" => GH267_BUYER_COMPANY } })
+        .property(property("id").protected()
+            .attribute("Id", named! {}))
+        .property(property("users").protected()
+            .attribute("ReferenceMany", named! { targetDocument: GH267_USER, mappedBy: "company" }))
+        .method("setId", |this, a| {
+        let id = param(a, 0);
+        this.set("id", &id)?;
+        Ok(Value::Null)
+    })
+        .method("getId", |this, _| {
+        this.get("id")
+    })
+        .method("setUsers", |this, a| {
+        let users = param(a, 0);
+        this.set("users", &users)?;
+        Ok(Value::Null)
+    })
+        .method("getUsers", |this, _| {
+        this.get("users")
+    })
+        .declare();
     class(GH267_BUYER_COMPANY)
         .extends(GH267_COMPANY)
         .attribute("Document", named! { collection: "companies" })

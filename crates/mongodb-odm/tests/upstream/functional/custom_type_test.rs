@@ -18,16 +18,16 @@ const EXCEPTION: &str = "Exception";
 /// The classes of the file.
 pub fn declare() {
     class(DATE_COLLECTION_TYPE).extends(TYPE)
-.method("closureToPHP", |_, _| {
-sprintf(args!["\n            $type = \\%s::getType($typeIdentifier);\n            $return = $type->convertToPHPValue($value);", TYPE])
-})
-// Method called by PersistenceBuilder
+        .method("closureToPHP", |_, _| {
+        sprintf(args!["\n            $type = \\%s::getType($typeIdentifier);\n            $return = $type->convertToPHPValue($value);", TYPE])
+    })
+    // Method called by PersistenceBuilder
 
-.method("convertToDatabaseValue", |_, a| {
-let mut value = param(a, 0);
-if value.is_null() {
-return Ok(Value::Null);
-}
+        .method("convertToDatabaseValue", |_, a| {
+        let mut value = param(a, 0);
+        if value.is_null() {
+            return Ok(Value::Null);
+        }
 
 
 if !is_array(args![value])?.is_truthy() {
@@ -49,7 +49,7 @@ converter.call("convertToDatabaseValue", args![date_value])
 
 Ok(value.clone())
 })
-.method("convertToPHPValue", |_, a| {
+        .method("convertToPHPValue", |_, a| {
 let mut value = param(a, 0);
 if value.is_null() {
 return Ok(Value::Null);
@@ -77,12 +77,12 @@ Ok(value.clone())
 })
 // Method never called
 
-.method("closureToMongo", |_, _| {
+        .method("closureToMongo", |_, _| {
 
 // todo: microseconds o.O
 Ok("$return = array_map(function($v) { if ($v instanceof \\MongoDB\\BSON\\UTCDateTime) { $v = $v->getTimestamp(); } else if (is_string($v)) { $v = strtotime($v); } return new \\MongoDB\\BSON\\UTCDateTime($v); }, $value);".to_value())
 })
-.declare();
+        .declare();
     class(CUSTOM_TYPE_EXCEPTION).extends(EXCEPTION).declare();
     class(COUNTRY)
         .attribute("Document", named! {})
@@ -111,10 +111,10 @@ Ok("$return = array_map(function($v) { if ($v instanceof \\MongoDB\\BSON\\UTCDat
         })
         .declare();
     class(LANGUAGE_TYPE).extends(TYPE)
-.method("closureToPHP", |_, _| {
+        .method("closureToPHP", |_, _| {
 sprintf(args!["\n            $type = \\%s::getType($typeIdentifier);\n            $return = $type->convertToPHPValue($value);", TYPE])
 })
-.method("convertToDatabaseValue", |_, a| {
+        .method("convertToDatabaseValue", |_, a| {
 let value = param(a, 0);
 if value.is_null() {
 return Ok(Value::Null);
@@ -126,7 +126,7 @@ return Ok(Value::Null);
 
 Ok(array! { "name" => value.get("name")?, "code" => value.get("code")? })
 })
-.method("convertToPHPValue", |_, a| {
+        .method("convertToPHPValue", |_, a| {
 let value = param(a, 0);
 if value.is_null() {
 return Ok(Value::Null);
@@ -138,7 +138,7 @@ return Ok(Value::Null);
 
 new(LANGUAGE, args![value.at("name")?, value.at("code")?])
 })
-.declare();
+        .declare();
     class(CUSTOM_TYPE_WITHOUT_CLOSURE_TO_PHP)
         .extends(TYPE)
         .declare();

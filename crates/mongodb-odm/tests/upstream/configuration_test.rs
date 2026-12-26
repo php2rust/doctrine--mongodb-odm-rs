@@ -38,9 +38,9 @@ fn testConflictingLazyObjectSettings() {
             let c = new(CONFIGURATION, &[])?;
             c.call("setUseNativeLazyObject", args![true])?;
             expect_exception(LOGIC_EXCEPTION).message("Cannot enable or disable LazyGhostObject when native lazy objects are enabled.").thrown_by(|| {
-c.call("setUseLazyGhostObject", args![flag])?;
-Ok(())
-})?;
+                c.call("setUseLazyGhostObject", args![flag])?;
+                Ok(())
+            })?;
             Ok(())
         },
     );

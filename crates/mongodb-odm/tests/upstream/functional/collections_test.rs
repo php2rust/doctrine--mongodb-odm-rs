@@ -13,12 +13,12 @@ const COLLECTION_TEST_CAPPED: &str =
 /// The classes of the file.
 pub fn declare() {
     class(COLLECTION_TEST_CAPPED)
-.attribute("Document", named! { collection: array! { "name" => "CollectionTestCapped", "capped" => true, "size" => 1000, "max" => 1 } })
-.property(property("id")
-.attribute("Id", named! {}))
-.property(property("username")
-.attribute("Field", named! { r#type: "string" }))
-.declare();
+        .attribute("Document", named! { collection: array! { "name" => "CollectionTestCapped", "capped" => true, "size" => 1000, "max" => 1 } })
+        .property(property("id")
+            .attribute("Id", named! {}))
+        .property(property("username")
+            .attribute("Field", named! { r#type: "string" }))
+        .declare();
     class(COLLECTION_TEST_BASIC)
         .attribute("Document", named! {})
         .property(property("id").attribute("Id", named! {}))

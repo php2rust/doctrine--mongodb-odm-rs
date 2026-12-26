@@ -15,6 +15,7 @@ use std::sync::{Arc, OnceLock};
 
 use php2rs_compatibility_tools::value::object::StdClass;
 use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value, php_array};
+use php2rs_doctrine_persistence::cache::CacheItemPool;
 use php2rs_doctrine_persistence::mapping::driver::MappingDriver;
 use php2rs_mongodb_mongodb::php2rs_ext_mongodb::driver::WriteConcern;
 
@@ -66,6 +67,7 @@ pub struct Configuration {
     repository_factory: Option<Arc<dyn RepositoryFactory>>,
     document_namespaces: Vec<(String, String)>,
     filters: Vec<(String, FilterClass)>,
+    metadata_cache: Option<Arc<dyn CacheItemPool>>,
     persistent_collection_factory: OnceLock<Arc<dyn PersistentCollectionFactory>>,
     persistent_collection_generator: OnceLock<Arc<dyn PersistentCollectionGenerator>>,
     kms_provider: Option<PhpArray>,
@@ -379,6 +381,16 @@ impl Configuration {
         self.default_grid_fs_repository_class_name
             .as_deref()
             .unwrap_or(DocumentRepository::DEFAULT_GRID_FS_CLASS)
+    }
+
+    /// `setMetadataCache($cache)`.
+    pub fn set_metadata_cache(&mut self, cache: Arc<dyn CacheItemPool>) {
+        self.metadata_cache = Some(cache);
+    }
+
+    /// `getMetadataCache()`.
+    pub fn get_metadata_cache(&self) -> Option<Arc<dyn CacheItemPool>> {
+        self.metadata_cache.clone()
     }
 
     /// `setPersistentCollectionFactory($persistentCollectionFactory)`.

@@ -9,13 +9,13 @@ const GH2157_SECOND_TYPE: &str = "Doctrine\\ODM\\ODM\\Tests\\Functional\\Ticket\
 /// The classes of the file.
 pub fn declare() {
     class(GH2157_ABSTRACT).is_abstract()
-.attribute("Document", named! { collection: "documents" })
-.attribute("InheritanceType", named! { value: "SINGLE_COLLECTION" })
-.attribute("DiscriminatorField", named! { value: "type" })
-.attribute("DiscriminatorMap", named! { value: array! { "firsttype" => GH2157_FIRST_TYPE, "secondtype" => GH2157_SECOND_TYPE } })
-.property(property("id").protected()
-.attribute("Id", named! {}))
-.declare();
+        .attribute("Document", named! { collection: "documents" })
+        .attribute("InheritanceType", named! { value: "SINGLE_COLLECTION" })
+        .attribute("DiscriminatorField", named! { value: "type" })
+        .attribute("DiscriminatorMap", named! { value: array! { "firsttype" => GH2157_FIRST_TYPE, "secondtype" => GH2157_SECOND_TYPE } })
+        .property(property("id").protected()
+            .attribute("Id", named! {}))
+        .declare();
     class(GH2157_FIRST_TYPE)
         .extends(GH2157_ABSTRACT)
         .attribute("Document", named! {})

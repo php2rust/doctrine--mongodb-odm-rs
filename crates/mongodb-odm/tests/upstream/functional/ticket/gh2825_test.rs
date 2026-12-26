@@ -13,67 +13,67 @@ const ARRAY_COLLECTION: &str = "Doctrine\\Common\\Collections\\ArrayCollection";
 /// The classes of the file.
 pub fn declare() {
     class(GH2825_DOCUMENT)
-.attribute("Document", named! {})
-.property(typed_property("id", "string|null")
-.attribute("Id", named! {}))
-.property(typed_property("name", "string")
-.attribute("Field", named! {}))
-.property(typed_property("embedded", "Doctrine\\ODM\\MongoDB\\Tests\\Functional\\Ticket\\GH2825Embedded|null").default(Value::Null)
-.attribute("EmbedOne", named! { targetDocument: GH2825_EMBEDDED }))
-.property(typed_property("referenceStoreAsId", "Doctrine\\ODM\\MongoDB\\Tests\\Functional\\Ticket\\GH2825Document|null").default(Value::Null)
-.attribute("ReferenceOne", named! { targetDocument: GH2825_DOCUMENT, storeAs: CLASS_METADATA_REFERENCE_STORE_AS_ID }))
-.property(typed_property("referenceStoreAsRef", "Doctrine\\ODM\\MongoDB\\Tests\\Functional\\Ticket\\GH2825Document|null").default(Value::Null)
-.attribute("ReferenceOne", named! { targetDocument: GH2825_DOCUMENT, storeAs: CLASS_METADATA_REFERENCE_STORE_AS_REF }))
-.property(typed_property("referenceStoreAsDbRef", "Doctrine\\ODM\\MongoDB\\Tests\\Functional\\Ticket\\GH2825Document|null").default(Value::Null)
-.attribute("ReferenceOne", named! { targetDocument: GH2825_DOCUMENT, storeAs: CLASS_METADATA_REFERENCE_STORE_AS_DB_REF }))
-.property(typed_property("embeddedDocuments", "Doctrine\\Common\\Collections\\Collection")
-.attribute("EmbedMany", named! { targetDocument: GH2825_EMBEDDED }))
-.property(typed_property("referencedDocumentsStoreAsId", "Doctrine\\Common\\Collections\\Collection")
-.attribute("ReferenceMany", named! { targetDocument: GH2825_DOCUMENT, storeAs: CLASS_METADATA_REFERENCE_STORE_AS_ID }))
-.property(typed_property("referencedDocumentsStoreAsRef", "Doctrine\\Common\\Collections\\Collection")
-.attribute("ReferenceMany", named! { targetDocument: GH2825_DOCUMENT, storeAs: CLASS_METADATA_REFERENCE_STORE_AS_REF }))
-.property(typed_property("referencedDocumentsStoreAsDbRef", "Doctrine\\Common\\Collections\\Collection")
-.attribute("ReferenceMany", named! { targetDocument: GH2825_DOCUMENT, storeAs: CLASS_METADATA_REFERENCE_STORE_AS_DB_REF }))
-.method("__construct", |this, a| {
-let name = param(a, 0);
-this.set("name", &name)?;
-this.set("embeddedDocuments", new(ARRAY_COLLECTION, &[])?)?;
-this.set("referencedDocumentsStoreAsId", new(ARRAY_COLLECTION, &[])?)?;
-this.set("referencedDocumentsStoreAsRef", new(ARRAY_COLLECTION, &[])?)?;
-this.set("referencedDocumentsStoreAsDbRef", new(ARRAY_COLLECTION, &[])?)?;
-Ok(Value::Null)
-})
-.declare();
+        .attribute("Document", named! {})
+        .property(typed_property("id", "string|null")
+            .attribute("Id", named! {}))
+        .property(typed_property("name", "string")
+            .attribute("Field", named! {}))
+        .property(typed_property("embedded", "Doctrine\\ODM\\MongoDB\\Tests\\Functional\\Ticket\\GH2825Embedded|null").default(Value::Null)
+            .attribute("EmbedOne", named! { targetDocument: GH2825_EMBEDDED }))
+        .property(typed_property("referenceStoreAsId", "Doctrine\\ODM\\MongoDB\\Tests\\Functional\\Ticket\\GH2825Document|null").default(Value::Null)
+            .attribute("ReferenceOne", named! { targetDocument: GH2825_DOCUMENT, storeAs: CLASS_METADATA_REFERENCE_STORE_AS_ID }))
+        .property(typed_property("referenceStoreAsRef", "Doctrine\\ODM\\MongoDB\\Tests\\Functional\\Ticket\\GH2825Document|null").default(Value::Null)
+            .attribute("ReferenceOne", named! { targetDocument: GH2825_DOCUMENT, storeAs: CLASS_METADATA_REFERENCE_STORE_AS_REF }))
+        .property(typed_property("referenceStoreAsDbRef", "Doctrine\\ODM\\MongoDB\\Tests\\Functional\\Ticket\\GH2825Document|null").default(Value::Null)
+            .attribute("ReferenceOne", named! { targetDocument: GH2825_DOCUMENT, storeAs: CLASS_METADATA_REFERENCE_STORE_AS_DB_REF }))
+        .property(typed_property("embeddedDocuments", "Doctrine\\Common\\Collections\\Collection")
+            .attribute("EmbedMany", named! { targetDocument: GH2825_EMBEDDED }))
+        .property(typed_property("referencedDocumentsStoreAsId", "Doctrine\\Common\\Collections\\Collection")
+            .attribute("ReferenceMany", named! { targetDocument: GH2825_DOCUMENT, storeAs: CLASS_METADATA_REFERENCE_STORE_AS_ID }))
+        .property(typed_property("referencedDocumentsStoreAsRef", "Doctrine\\Common\\Collections\\Collection")
+            .attribute("ReferenceMany", named! { targetDocument: GH2825_DOCUMENT, storeAs: CLASS_METADATA_REFERENCE_STORE_AS_REF }))
+        .property(typed_property("referencedDocumentsStoreAsDbRef", "Doctrine\\Common\\Collections\\Collection")
+            .attribute("ReferenceMany", named! { targetDocument: GH2825_DOCUMENT, storeAs: CLASS_METADATA_REFERENCE_STORE_AS_DB_REF }))
+        .method("__construct", |this, a| {
+        let name = param(a, 0);
+        this.set("name", &name)?;
+        this.set("embeddedDocuments", new(ARRAY_COLLECTION, &[])?)?;
+        this.set("referencedDocumentsStoreAsId", new(ARRAY_COLLECTION, &[])?)?;
+        this.set("referencedDocumentsStoreAsRef", new(ARRAY_COLLECTION, &[])?)?;
+        this.set("referencedDocumentsStoreAsDbRef", new(ARRAY_COLLECTION, &[])?)?;
+        Ok(Value::Null)
+    })
+        .declare();
     class(GH2825_EMBEDDED)
-.attribute("EmbeddedDocument", named! {})
-.property(typed_property("property", "string")
-.attribute("Field", named! { name: "renamed" }))
-.property(typed_property("embedded", "Doctrine\\ODM\\MongoDB\\Tests\\Functional\\Ticket\\GH2825Embedded")
-.attribute("EmbedOne", named! { targetDocument: GH2825_EMBEDDED }))
-.property(typed_property("referenceStoreAsId", "Doctrine\\ODM\\MongoDB\\Tests\\Functional\\Ticket\\GH2825Document|null").default(Value::Null)
-.attribute("ReferenceOne", named! { targetDocument: GH2825_DOCUMENT, storeAs: CLASS_METADATA_REFERENCE_STORE_AS_ID }))
-.property(typed_property("referenceStoreAsRef", "Doctrine\\ODM\\MongoDB\\Tests\\Functional\\Ticket\\GH2825Document|null").default(Value::Null)
-.attribute("ReferenceOne", named! { targetDocument: GH2825_DOCUMENT, storeAs: CLASS_METADATA_REFERENCE_STORE_AS_REF }))
-.property(typed_property("referenceStoreAsDbRef", "Doctrine\\ODM\\MongoDB\\Tests\\Functional\\Ticket\\GH2825Document|null").default(Value::Null)
-.attribute("ReferenceOne", named! { targetDocument: GH2825_DOCUMENT, storeAs: CLASS_METADATA_REFERENCE_STORE_AS_DB_REF }))
-.property(typed_property("embeddedDocuments", "Doctrine\\Common\\Collections\\Collection")
-.attribute("EmbedMany", named! { targetDocument: GH2825_EMBEDDED }))
-.property(typed_property("referencedDocumentsStoreAsId", "Doctrine\\Common\\Collections\\Collection")
-.attribute("ReferenceMany", named! { targetDocument: GH2825_DOCUMENT, storeAs: CLASS_METADATA_REFERENCE_STORE_AS_ID }))
-.property(typed_property("referencedDocumentsStoreAsRef", "Doctrine\\Common\\Collections\\Collection")
-.attribute("ReferenceMany", named! { targetDocument: GH2825_DOCUMENT, storeAs: CLASS_METADATA_REFERENCE_STORE_AS_REF }))
-.property(typed_property("referencedDocumentsStoreAsDbRef", "Doctrine\\Common\\Collections\\Collection")
-.attribute("ReferenceMany", named! { targetDocument: GH2825_DOCUMENT, storeAs: CLASS_METADATA_REFERENCE_STORE_AS_DB_REF }))
-.method("__construct", |this, a| {
-let property_value = param(a, 0);
-this.set("property", &property_value)?;
-this.set("embeddedDocuments", new(ARRAY_COLLECTION, &[])?)?;
-this.set("referencedDocumentsStoreAsId", new(ARRAY_COLLECTION, &[])?)?;
-this.set("referencedDocumentsStoreAsRef", new(ARRAY_COLLECTION, &[])?)?;
-this.set("referencedDocumentsStoreAsDbRef", new(ARRAY_COLLECTION, &[])?)?;
-Ok(Value::Null)
-})
-.declare();
+        .attribute("EmbeddedDocument", named! {})
+        .property(typed_property("property", "string")
+            .attribute("Field", named! { name: "renamed" }))
+        .property(typed_property("embedded", "Doctrine\\ODM\\MongoDB\\Tests\\Functional\\Ticket\\GH2825Embedded")
+            .attribute("EmbedOne", named! { targetDocument: GH2825_EMBEDDED }))
+        .property(typed_property("referenceStoreAsId", "Doctrine\\ODM\\MongoDB\\Tests\\Functional\\Ticket\\GH2825Document|null").default(Value::Null)
+            .attribute("ReferenceOne", named! { targetDocument: GH2825_DOCUMENT, storeAs: CLASS_METADATA_REFERENCE_STORE_AS_ID }))
+        .property(typed_property("referenceStoreAsRef", "Doctrine\\ODM\\MongoDB\\Tests\\Functional\\Ticket\\GH2825Document|null").default(Value::Null)
+            .attribute("ReferenceOne", named! { targetDocument: GH2825_DOCUMENT, storeAs: CLASS_METADATA_REFERENCE_STORE_AS_REF }))
+        .property(typed_property("referenceStoreAsDbRef", "Doctrine\\ODM\\MongoDB\\Tests\\Functional\\Ticket\\GH2825Document|null").default(Value::Null)
+            .attribute("ReferenceOne", named! { targetDocument: GH2825_DOCUMENT, storeAs: CLASS_METADATA_REFERENCE_STORE_AS_DB_REF }))
+        .property(typed_property("embeddedDocuments", "Doctrine\\Common\\Collections\\Collection")
+            .attribute("EmbedMany", named! { targetDocument: GH2825_EMBEDDED }))
+        .property(typed_property("referencedDocumentsStoreAsId", "Doctrine\\Common\\Collections\\Collection")
+            .attribute("ReferenceMany", named! { targetDocument: GH2825_DOCUMENT, storeAs: CLASS_METADATA_REFERENCE_STORE_AS_ID }))
+        .property(typed_property("referencedDocumentsStoreAsRef", "Doctrine\\Common\\Collections\\Collection")
+            .attribute("ReferenceMany", named! { targetDocument: GH2825_DOCUMENT, storeAs: CLASS_METADATA_REFERENCE_STORE_AS_REF }))
+        .property(typed_property("referencedDocumentsStoreAsDbRef", "Doctrine\\Common\\Collections\\Collection")
+            .attribute("ReferenceMany", named! { targetDocument: GH2825_DOCUMENT, storeAs: CLASS_METADATA_REFERENCE_STORE_AS_DB_REF }))
+        .method("__construct", |this, a| {
+        let property_value = param(a, 0);
+        this.set("property", &property_value)?;
+        this.set("embeddedDocuments", new(ARRAY_COLLECTION, &[])?)?;
+        this.set("referencedDocumentsStoreAsId", new(ARRAY_COLLECTION, &[])?)?;
+        this.set("referencedDocumentsStoreAsRef", new(ARRAY_COLLECTION, &[])?)?;
+        this.set("referencedDocumentsStoreAsDbRef", new(ARRAY_COLLECTION, &[])?)?;
+        Ok(Value::Null)
+    })
+        .declare();
 }
 
 const TEST: TestClass = TestClass {

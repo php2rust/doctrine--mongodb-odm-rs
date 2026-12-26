@@ -160,9 +160,9 @@ fn testEmbedOneWithWrongType() {
     run(&TEST, "testEmbedOneWithWrongType", |this| {
         let user = new(HYDRATION_CLOSURE_USER, &[])?;
         expect_exception(HYDRATOR_EXCEPTION).message(format!("Expected association for field \"embedOne\" in document of type \"{}\" to be of type \"array\", \"string\" received.", HYDRATION_CLOSURE_USER)).thrown_by(|| {
-this.dm().call("getHydratorFactory", &[])?.call("hydrate", args![user, array! { "_id" => 1, "embedOne" => "jon" }])?;
-Ok(())
-})?;
+            this.dm().call("getHydratorFactory", &[])?.call("hydrate", args![user, array! { "_id" => 1, "embedOne" => "jon" }])?;
+            Ok(())
+        })?;
         Ok(())
     });
 }
@@ -172,9 +172,9 @@ fn testEmbedManyWithWrongType() {
     run(&TEST, "testEmbedManyWithWrongType", |this| {
         let user = new(HYDRATION_CLOSURE_USER, &[])?;
         expect_exception(HYDRATOR_EXCEPTION).message(format!("Expected association for field \"embedMany\" in document of type \"{}\" to be of type \"array\", \"string\" received.", HYDRATION_CLOSURE_USER)).thrown_by(|| {
-this.dm().call("getHydratorFactory", &[])?.call("hydrate", args![user, array! { "_id" => 1, "embedMany" => "jon" }])?;
-Ok(())
-})?;
+            this.dm().call("getHydratorFactory", &[])?.call("hydrate", args![user, array! { "_id" => 1, "embedMany" => "jon" }])?;
+            Ok(())
+        })?;
         Ok(())
     });
 }
@@ -191,9 +191,9 @@ fn testEmbedManyWithWrongElementType() {
 
         assert_instance_of(PERSISTENT_COLLECTION_INTERFACE, user.get("embedMany")?);
         expect_exception(HYDRATOR_EXCEPTION).message(format!("Expected association item with key \"0\" for field \"embedMany\" in document of type \"{}\" to be of type \"array\", \"string\" received.", HYDRATION_CLOSURE_USER)).thrown_by(|| {
-user.get("embedMany")?.call("initialize", &[])?;
-Ok(())
-})?;
+            user.get("embedMany")?.call("initialize", &[])?;
+            Ok(())
+        })?;
         Ok(())
     });
 }
@@ -203,9 +203,9 @@ fn testReferenceOneWithWrongType() {
     run(&TEST, "testReferenceOneWithWrongType", |this| {
         let user = new(HYDRATION_CLOSURE_USER, &[])?;
         expect_exception(HYDRATOR_EXCEPTION).message(format!("Expected association for field \"referenceOne\" in document of type \"{}\" to be of type \"array\", \"string\" received.", HYDRATION_CLOSURE_USER)).thrown_by(|| {
-this.dm().call("getHydratorFactory", &[])?.call("hydrate", args![user, array! { "_id" => 1, "referenceOne" => "jon" }])?;
-Ok(())
-})?;
+            this.dm().call("getHydratorFactory", &[])?.call("hydrate", args![user, array! { "_id" => 1, "referenceOne" => "jon" }])?;
+            Ok(())
+        })?;
         Ok(())
     });
 }
@@ -215,9 +215,9 @@ fn testReferenceManyWithWrongType() {
     run(&TEST, "testReferenceManyWithWrongType", |this| {
         let user = new(HYDRATION_CLOSURE_USER, &[])?;
         expect_exception(HYDRATOR_EXCEPTION).message(format!("Expected association for field \"referenceMany\" in document of type \"{}\" to be of type \"array\", \"string\" received.", HYDRATION_CLOSURE_USER)).thrown_by(|| {
-this.dm().call("getHydratorFactory", &[])?.call("hydrate", args![user, array! { "_id" => 1, "referenceMany" => "jon" }])?;
-Ok(())
-})?;
+            this.dm().call("getHydratorFactory", &[])?.call("hydrate", args![user, array! { "_id" => 1, "referenceMany" => "jon" }])?;
+            Ok(())
+        })?;
         Ok(())
     });
 }
@@ -237,9 +237,9 @@ fn testReferenceManyWithWrongElementType() {
 
         assert_instance_of(PERSISTENT_COLLECTION_INTERFACE, user.get("referenceMany")?);
         expect_exception(HYDRATOR_EXCEPTION).message(format!("Expected association item with key \"0\" for field \"referenceMany\" in document of type \"{}\" to be of type \"array\", \"string\" received.", HYDRATION_CLOSURE_USER)).thrown_by(|| {
-user.get("referenceMany")?.call("initialize", &[])?;
-Ok(())
-})?;
+            user.get("referenceMany")?.call("initialize", &[])?;
+            Ok(())
+        })?;
         Ok(())
     });
 }

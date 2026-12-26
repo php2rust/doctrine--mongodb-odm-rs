@@ -19,10 +19,10 @@ pub fn declare() {
         ))
         .declare();
     class(GH1428_EMBEDDED_DOCUMENT)
-.attribute("EmbeddedDocument", named! {})
-.property(property("nestedEmbedded")
-.attribute("EmbedOne", named! { targetDocument: GH1428_NESTED_EMBEDDED_DOCUMENT, name: "shortNameThatDoesntExist" }))
-.declare();
+        .attribute("EmbeddedDocument", named! {})
+        .property(property("nestedEmbedded")
+            .attribute("EmbedOne", named! { targetDocument: GH1428_NESTED_EMBEDDED_DOCUMENT, name: "shortNameThatDoesntExist" }))
+        .declare();
     class(GH1428_NESTED_EMBEDDED_DOCUMENT)
         .attribute("EmbeddedDocument", named! {})
         .declare();

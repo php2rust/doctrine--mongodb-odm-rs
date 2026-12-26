@@ -197,9 +197,9 @@ fn testReferencesThrowsSpecializedExceptionForDiscriminatedDocuments() {
             let f = new(FEATURE, args!["Smarter references"])?;
             this.dm().call("persist", args![f])?;
             expect_exception(MAPPING_EXCEPTION).message(format!("No mapping found for field 'nope' in class 'Doctrine\\ODM\\MongoDB\\Tests\\Query\\ParentClass' nor its descendants.")).thrown_by(|| {
-this.dm().call("createQueryBuilder", args![PARENT_CLASS])?.call("field", args!["nope"])?.call("references", args![f])?.call("getQuery", &[])?;
-Ok(())
-})?;
+                this.dm().call("createQueryBuilder", args![PARENT_CLASS])?.call("field", args!["nope"])?.call("references", args![f])?.call("getQuery", &[])?;
+                Ok(())
+            })?;
             Ok(())
         },
     );
@@ -214,9 +214,9 @@ fn testReferencesThrowsSpecializedExceptionForConflictingMappings() {
             let f = new(FEATURE, args!["Smarter references"])?;
             this.dm().call("persist", args![f])?;
             expect_exception(MAPPING_EXCEPTION).message(format!("Reference mapping for field 'conflict' in class 'Doctrine\\ODM\\MongoDB\\Tests\\Query\\ChildA' conflicts with one mapped in class 'Doctrine\\ODM\\MongoDB\\Tests\\Query\\ChildB'.")).thrown_by(|| {
-this.dm().call("createQueryBuilder", args![PARENT_CLASS])?.call("field", args!["conflict"])?.call("references", args![f])?.call("getQuery", &[])?;
-Ok(())
-})?;
+                this.dm().call("createQueryBuilder", args![PARENT_CLASS])?.call("field", args!["conflict"])?.call("references", args![f])?.call("getQuery", &[])?;
+                Ok(())
+            })?;
             Ok(())
         },
     );
@@ -283,9 +283,9 @@ fn testIncludesReferenceToThrowsSpecializedExceptionForDiscriminatedDocuments() 
             let f = new(FEATURE, args!["Smarter references"])?;
             this.dm().call("persist", args![f])?;
             expect_exception(MAPPING_EXCEPTION).message(format!("No mapping found for field 'nope' in class 'Doctrine\\ODM\\MongoDB\\Tests\\Query\\ParentClass' nor its descendants.")).thrown_by(|| {
-this.dm().call("createQueryBuilder", args![PARENT_CLASS])?.call("field", args!["nope"])?.call("includesReferenceTo", args![f])?.call("getQuery", &[])?;
-Ok(())
-})?;
+                this.dm().call("createQueryBuilder", args![PARENT_CLASS])?.call("field", args!["nope"])?.call("includesReferenceTo", args![f])?.call("getQuery", &[])?;
+                Ok(())
+            })?;
             Ok(())
         },
     );
@@ -300,9 +300,9 @@ fn testIncludesReferenceToThrowsSpecializedExceptionForConflictingMappings() {
             let f = new(FEATURE, args!["Smarter references"])?;
             this.dm().call("persist", args![f])?;
             expect_exception(MAPPING_EXCEPTION).message(format!("Reference mapping for field 'conflictMany' in class 'Doctrine\\ODM\\MongoDB\\Tests\\Query\\ChildA' conflicts with one mapped in class 'Doctrine\\ODM\\MongoDB\\Tests\\Query\\ChildB'.")).thrown_by(|| {
-this.dm().call("createQueryBuilder", args![PARENT_CLASS])?.call("field", args!["conflictMany"])?.call("includesReferenceTo", args![f])?.call("getQuery", &[])?;
-Ok(())
-})?;
+                this.dm().call("createQueryBuilder", args![PARENT_CLASS])?.call("field", args!["conflictMany"])?.call("includesReferenceTo", args![f])?.call("getQuery", &[])?;
+                Ok(())
+            })?;
             Ok(())
         },
     );
@@ -724,9 +724,18 @@ fn testProxiedExprMethods() {
             // Upstream puts a mock into the builder; here the method of a real
             // expression gives what the builder must have.
             let method = param(a, 0);
-            let args_value = spread(&param_or(a, 1, array![]))?;
+            let mut args_value = spread(&param_or(a, 1, array![]))?;
             let qb = getTestQueryBuilder(this, &[])?;
-            let expr = createExpr(this, &[])?;
+            for argument in &mut args_value {
+                if argument.is("Doctrine\\ODM\\MongoDB\\Query\\Expr") {
+                    // Upstream's has no class, which only a mock accepts.
+                    *argument = qb
+                        .call("expr", &[])?
+                        .call("field", args!["name"])?
+                        .call("equals", args![1])?;
+                }
+            }
+            let expr = getTestQueryBuilder(this, &[])?.call("expr", &[])?;
             for target in [&qb, &expr] {
                 if !identical(&method, "field") {
                     target.call("field", args!["fieldName"])?;
@@ -738,14 +747,8 @@ fn testProxiedExprMethods() {
             expr.call(&text(&method), &args_value)?;
 
             assert_same(&qb, qb.call(&text(&method), &args_value)?);
-            assert_equals(
-                expr.call("getQuery", &[])?,
-                qb.call("debug", args!["query"])?,
-            );
-            assert_equals(
-                expr.call("getNewObj", &[])?,
-                qb.call("debug", args!["newObj"])?,
-            );
+            assert_equals(expr.call("getQuery", &[])?, qb.call("getQueryArray", &[])?);
+            assert_equals(expr.call("getNewObj", &[])?, qb.call("getNewObj", &[])?);
             Ok(())
         },
     );

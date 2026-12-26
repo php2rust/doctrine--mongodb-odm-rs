@@ -16,6 +16,7 @@ pub mod assertions;
 pub mod bases;
 pub mod child_classes;
 pub mod classes;
+pub mod console;
 pub mod exceptions;
 pub mod functions;
 pub mod library;

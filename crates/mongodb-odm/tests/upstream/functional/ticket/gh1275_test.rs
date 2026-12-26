@@ -40,47 +40,47 @@ pub fn declare() {
         })
         .declare();
     class(CONTAINER)
-.attribute("Document", named! { collection: "container" })
-.property(property("id")
-.attribute("Id", named! {}))
-.property(property("items")
-.attribute("ReferenceMany", named! { targetDocument: ITEM, cascade: array!["refresh", "persist"], orphanRemoval: true, strategy: "atomicSet" }))
-.property(property("firstItem")
-.attribute("ReferenceOne", named! { targetDocument: ITEM, cascade: array!["refresh"] }))
-.property(property("addToSet")
-.attribute("EmbedMany", named! { targetDocument: ELEMENT, strategy: "addToSet" }))
-.property(property("set")
-.attribute("EmbedMany", named! { targetDocument: ELEMENT, strategy: "set" }))
-.property(property("setArray")
-.attribute("EmbedMany", named! { targetDocument: ELEMENT, strategy: "setArray" }))
-.property(property("pushAll")
-.attribute("EmbedMany", named! { targetDocument: ELEMENT, strategy: "pushAll" }))
-.property(property("atomicSet")
-.attribute("EmbedMany", named! { targetDocument: ELEMENT, strategy: "atomicSet" }))
-.property(property("atomicSetArray")
-.attribute("EmbedMany", named! { targetDocument: ELEMENT, strategy: "atomicSetArray" }))
-.method("__construct", |this, _| {
-this.set("items", new(ARRAY_COLLECTION, &[])?)?;
-this.set("addToSet", new(ARRAY_COLLECTION, &[])?)?;
-this.set("set", new(ARRAY_COLLECTION, &[])?)?;
-this.set("setArray", new(ARRAY_COLLECTION, &[])?)?;
-this.set("pushAll", new(ARRAY_COLLECTION, &[])?)?;
-this.set("atomicSet", new(ARRAY_COLLECTION, &[])?)?;
-this.set("atomicSetArray", new(ARRAY_COLLECTION, &[])?)?;
-Ok(Value::Null)
-})
-.method("add", |this, a| {
-let item = param(a, 0);
-this.get("items")?.call("add", args![item])?;
-if !identical(this.get("items")?.call("count", &[])?, 1) {
-return Ok(Value::Null);
-}
+        .attribute("Document", named! { collection: "container" })
+        .property(property("id")
+            .attribute("Id", named! {}))
+        .property(property("items")
+            .attribute("ReferenceMany", named! { targetDocument: ITEM, cascade: array!["refresh", "persist"], orphanRemoval: true, strategy: "atomicSet" }))
+        .property(property("firstItem")
+            .attribute("ReferenceOne", named! { targetDocument: ITEM, cascade: array!["refresh"] }))
+        .property(property("addToSet")
+            .attribute("EmbedMany", named! { targetDocument: ELEMENT, strategy: "addToSet" }))
+        .property(property("set")
+            .attribute("EmbedMany", named! { targetDocument: ELEMENT, strategy: "set" }))
+        .property(property("setArray")
+            .attribute("EmbedMany", named! { targetDocument: ELEMENT, strategy: "setArray" }))
+        .property(property("pushAll")
+            .attribute("EmbedMany", named! { targetDocument: ELEMENT, strategy: "pushAll" }))
+        .property(property("atomicSet")
+            .attribute("EmbedMany", named! { targetDocument: ELEMENT, strategy: "atomicSet" }))
+        .property(property("atomicSetArray")
+            .attribute("EmbedMany", named! { targetDocument: ELEMENT, strategy: "atomicSetArray" }))
+        .method("__construct", |this, _| {
+        this.set("items", new(ARRAY_COLLECTION, &[])?)?;
+        this.set("addToSet", new(ARRAY_COLLECTION, &[])?)?;
+        this.set("set", new(ARRAY_COLLECTION, &[])?)?;
+        this.set("setArray", new(ARRAY_COLLECTION, &[])?)?;
+        this.set("pushAll", new(ARRAY_COLLECTION, &[])?)?;
+        this.set("atomicSet", new(ARRAY_COLLECTION, &[])?)?;
+        this.set("atomicSetArray", new(ARRAY_COLLECTION, &[])?)?;
+        Ok(Value::Null)
+    })
+        .method("add", |this, a| {
+        let item = param(a, 0);
+        this.get("items")?.call("add", args![item])?;
+        if !identical(this.get("items")?.call("count", &[])?, 1) {
+            return Ok(Value::Null);
+        }
 
 
 this.set("firstItem", &item)?;
 Ok(Value::Null)
 })
-.method("flip", |this, a| {
+        .method("flip", |this, a| {
 let a_value = param(a, 0);
 let b = param(a, 1);
 let item_a = this.get("items")?.call("get", args![a_value])?;
@@ -91,7 +91,7 @@ this.get("items")?.call("set", args![b, item_a])?;
 this.get("items")?.call("set", args![a_value, item_b])?;
 Ok(Value::Null)
 })
-.method("move", |this, a| {
+        .method("move", |this, a| {
 let item = param(a, 0);
 let move_value = param(a, 1);
 let mut index = Value::Null;
@@ -136,7 +136,7 @@ index = ops::add(&index.clone(), &Value::Int(1))?;
 this.get("items")?.call("set", args![new_position, item])?;
 Ok(Value::Null)
 })
-.declare();
+        .declare();
 }
 
 const TEST: TestClass = TestClass {

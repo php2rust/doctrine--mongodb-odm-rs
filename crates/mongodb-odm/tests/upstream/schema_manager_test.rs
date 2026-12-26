@@ -722,16 +722,16 @@ fn testCreateDocumentSearchIndexes() {
         for (collection_name, collection) in this.get("documentCollections")?.each()? {
             if identical(&collection_name, &expected_collection_name) {
                 this.get("documentCollections")?.at("CmsArticle")?.call("expects", args![mocks::once()])?.call("method", args!["createSearchIndexes"])?.call("with", args![constraint("anything", &[])])?.call("willReturnCallback", args![{
-let this = this.clone();
-closure(move |a| {
-let indexes = param(a, 0);
-let this = &this;
-assert_same(array![array! { "type" => "search", "name" => "search_articles", "definition" => array! { "mappings" => array! { "dynamic" => true, "fields" => array! { "article_title" => array! { "type" => "autocomplete" }, "text" => array! { "type" => "string" }, "not_mapped_field" => array! { "type" => "token" } } } } }], &indexes);
+                    let this = this.clone();
+                    closure(move |a| {
+                        let indexes = param(a, 0);
+                        let this = &this;
+                        assert_same(array![array! { "type" => "search", "name" => "search_articles", "definition" => array! { "mappings" => array! { "dynamic" => true, "fields" => array! { "article_title" => array! { "type" => "autocomplete" }, "text" => array! { "type" => "string" }, "not_mapped_field" => array! { "type" => "token" } } } } }], &indexes);
 
 
-Ok(array!["search_articles"])
-})
-}])?;
+                        Ok(array!["search_articles"])
+                    })
+                }])?;
             } else {
                 collection
                     .call("expects", args![mocks::never()])?
@@ -755,16 +755,16 @@ fn testCreateVectorSearchIndex() {
         for (collection_name, collection) in this.get("documentCollections")?.each()? {
             if identical(&collection_name, &expected_collection_name) {
                 this.get("documentCollections")?.at("vector_embeddings")?.call("expects", args![mocks::once()])?.call("method", args!["createSearchIndexes"])?.call("with", args![constraint("anything", &[])])?.call("willReturnCallback", args![{
-let this = this.clone();
-closure(move |a| {
-let indexes = param(a, 0);
-let this = &this;
-assert_same(array![array! { "type" => "vectorSearch", "name" => "default", "definition" => array! { "fields" => array![array! { "type" => "vector", "path" => "db_vector_float", "numDimensions" => 3, "similarity" => "dotProduct" }] } }, array! { "type" => "vectorSearch", "name" => "vector_int", "definition" => array! { "fields" => array![array! { "type" => "filter", "path" => "filterField" }, array! { "type" => "filter", "path" => "not_mapped_filter" }, array! { "type" => "vector", "path" => "vectorInt", "numDimensions" => 3, "similarity" => "cosine" }] } }], &indexes);
+                    let this = this.clone();
+                    closure(move |a| {
+                        let indexes = param(a, 0);
+                        let this = &this;
+                        assert_same(array![array! { "type" => "vectorSearch", "name" => "default", "definition" => array! { "fields" => array![array! { "type" => "vector", "path" => "db_vector_float", "numDimensions" => 3, "similarity" => "dotProduct" }] } }, array! { "type" => "vectorSearch", "name" => "vector_int", "definition" => array! { "fields" => array![array! { "type" => "filter", "path" => "filterField" }, array! { "type" => "filter", "path" => "not_mapped_filter" }, array! { "type" => "vector", "path" => "vectorInt", "numDimensions" => 3, "similarity" => "cosine" }] } }], &indexes);
 
 
-Ok(array!["default", "vector_int"])
-})
-}])?;
+                        Ok(array!["default", "vector_int"])
+                    })
+                }])?;
             } else {
                 collection
                     .call("expects", args![mocks::never()])?

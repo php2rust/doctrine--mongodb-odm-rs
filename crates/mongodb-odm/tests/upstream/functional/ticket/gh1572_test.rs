@@ -13,16 +13,16 @@ const DOCUMENT_REPOSITORY: &str = "Doctrine\\ODM\\MongoDB\\Repository\\DocumentR
 /// The classes of the file.
 pub fn declare() {
     class(GH1572_BLOG)
-.attribute("Document", named! {})
-.property(property("id")
-.attribute("Id", named! {}))
-.property(property("allPosts").default(array![])
-.attribute("ReferenceMany", named! { targetDocument: GH1572_POST, mappedBy: "blog" }))
-.property(property("latestPosts").default(array![])
-.attribute("ReferenceMany", named! { targetDocument: GH1572_POST, mappedBy: "blog", sort: array! { "id" => "asc" }, limit: 2 }))
-.property(property("latestPostsRepositoryMethod").default(array![])
-.attribute("ReferenceMany", named! { targetDocument: GH1572_POST, repositoryMethod: "getPostsForBlog" }))
-.declare();
+        .attribute("Document", named! {})
+        .property(property("id")
+            .attribute("Id", named! {}))
+        .property(property("allPosts").default(array![])
+            .attribute("ReferenceMany", named! { targetDocument: GH1572_POST, mappedBy: "blog" }))
+        .property(property("latestPosts").default(array![])
+            .attribute("ReferenceMany", named! { targetDocument: GH1572_POST, mappedBy: "blog", sort: array! { "id" => "asc" }, limit: 2 }))
+        .property(property("latestPostsRepositoryMethod").default(array![])
+            .attribute("ReferenceMany", named! { targetDocument: GH1572_POST, repositoryMethod: "getPostsForBlog" }))
+        .declare();
     class(GH1572_POST)
         .attribute(
             "Document",

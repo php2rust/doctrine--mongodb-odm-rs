@@ -14,10 +14,10 @@ const STAGE: &str = "Doctrine\\ODM\\MongoDB\\Aggregation\\Stage";
 /// The classes of the file.
 pub fn declare() {
     class(ANONYMOUS156).extends(STAGE)
-.method("getExpression", |_, _| {
-Ok(array! { "$search" => array! { "text" => array! { "query" => "Atlas Search", "path" => "text" } } })
-})
-.declare();
+        .method("getExpression", |_, _| {
+        Ok(array! { "$search" => array! { "text" => array! { "query" => "Atlas Search", "path" => "text" } } })
+    })
+        .declare();
 }
 
 const TEST: TestClass = TestClass {

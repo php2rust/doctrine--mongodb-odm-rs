@@ -125,6 +125,9 @@ impl DocumentManager {
         });
         dm.metadata_factory
             .set_document_manager(Arc::downgrade(&dm));
+        if let Some(cache_driver) = dm.get_configuration().get_metadata_cache() {
+            dm.metadata_factory.set_cache(cache_driver);
+        }
         Ok(dm)
     }
 

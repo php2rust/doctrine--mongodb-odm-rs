@@ -93,9 +93,9 @@ fn testUpsertThrowsExceptionWithIndecisiveDiscriminator() {
         "testUpsertThrowsExceptionWithIndecisiveDiscriminator",
         |this| {
             expect_exception(INVALID_ARGUMENT_EXCEPTION).message(format!("Upsert query that is to be performed on discriminated document does not have single discriminator. Either not use base class or set 'type' field manually.")).thrown_by(|| {
-this.dm().call("createQueryBuilder", args![BICYCLE])?.call("findAndUpdate", &[])?.call("upsert", args![true])?.call("field", args!["name"])?.call("equals", args!["Cool"])?.call("field", args!["features"])?.call("push", args!["2 people"])?.call("getQuery", &[])?.call("execute", &[])?;
-Ok(())
-})?;
+                this.dm().call("createQueryBuilder", args![BICYCLE])?.call("findAndUpdate", &[])?.call("upsert", args![true])?.call("field", args!["name"])?.call("equals", args!["Cool"])?.call("field", args!["features"])?.call("push", args!["2 people"])?.call("getQuery", &[])?.call("execute", &[])?;
+                Ok(())
+            })?;
             Ok(())
         },
     );

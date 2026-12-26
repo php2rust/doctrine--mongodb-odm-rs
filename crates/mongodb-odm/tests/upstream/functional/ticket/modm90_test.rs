@@ -30,14 +30,14 @@ pub fn declare() {
         })
         .declare();
     class(MODM90_TEST_DOCUMENT)
-.attribute("Document", named! {})
-.property(property("id")
-.attribute("Id", named! {}))
-.property(property("name")
-.attribute("Field", named! { r#type: "string" }))
-.property(property("embedded")
-.attribute("EmbedOne", named! { discriminatorField: "type", discriminatorMap: array! { "test" => MODM90_TEST_EMBEDDED_DOCUMENT, "test2" => MODM90_TEST2_EMBEDDED_DOCUMENT } }))
-.declare();
+        .attribute("Document", named! {})
+        .property(property("id")
+            .attribute("Id", named! {}))
+        .property(property("name")
+            .attribute("Field", named! { r#type: "string" }))
+        .property(property("embedded")
+            .attribute("EmbedOne", named! { discriminatorField: "type", discriminatorMap: array! { "test" => MODM90_TEST_EMBEDDED_DOCUMENT, "test2" => MODM90_TEST2_EMBEDDED_DOCUMENT } }))
+        .declare();
     class(MODM90_TEST_EMBEDDED_DOCUMENT)
         .attribute("EmbeddedDocument", named! {})
         .property(property("name").attribute("Field", named! { r#type: "string" }))

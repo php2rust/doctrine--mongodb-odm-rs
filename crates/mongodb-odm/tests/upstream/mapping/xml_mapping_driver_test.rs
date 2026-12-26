@@ -35,7 +35,7 @@ fn testSetShardKeyOptionsByAttributes() {
         // `setShardKey()` is private: the driver reads the element from a file.
         let directory = std::env::temp_dir().join(format!("odm-shard-key-{}", std::process::id()));
         std::fs::create_dir_all(&directory).unwrap();
-        let mapping = r#"<doctrine-mongo-mapping xmlns="http://doctrine-project.org/schemas/odm/doctrine-mongo-mapping"><document name="stdClass"><id/><shard-key unique="true" numInitialChunks="4096"><key name="_id"/></shard-key></document></doctrine-mongo-mapping>"#;
+        let mapping = r#"<doctrine-mongo-mapping xmlns="http://doctrine-project.org/schemas/odm/doctrine-mongo-mapping"><document name="stdClass"><shard-key unique="true" numInitialChunks="4096"><key name="_id"/></shard-key></document></doctrine-mongo-mapping>"#;
         std::fs::write(directory.join("stdClass.dcm.xml"), mapping).unwrap();
         let class_value = new(
             "Doctrine\\ODM\\MongoDB\\Mapping\\ClassMetadata",
@@ -67,9 +67,9 @@ fn testInvalidMappingFileTriggersException() {
 
         let class_value = new(CLASS_METADATA, args![class_name])?;
         expect_exception(MAPPING_EXCEPTION).message_matches("#Element '\\{http://doctrine-project.org/schemas/odm/doctrine-mongo-mapping\\}field', attribute 'id': The attribute 'id' is not allowed.#").thrown_by(|| {
-mapping_driver.call("loadMetadataForClass", args![class_name, class_value])?;
-Ok(())
-})?;
+            mapping_driver.call("loadMetadataForClass", args![class_name, class_value])?;
+            Ok(())
+        })?;
         Ok(())
     });
 }

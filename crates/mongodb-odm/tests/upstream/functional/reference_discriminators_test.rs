@@ -21,26 +21,26 @@ const USER_ACTIVITY_STREAM_ITEM: &str =
 /// The classes of the file.
 pub fn declare() {
     class(ACTION)
-.attribute("Document", named! { collection: "rdt_action" })
-.attribute("InheritanceType", named! { value: "SINGLE_COLLECTION" })
-.attribute("DiscriminatorField", named! { value: "discriminator" })
-.attribute("DiscriminatorMap", named! { value: array! { "action" => ACTION, "commentable_action" => COMMENTABLE_ACTION } })
-.property(property("id").protected()
-.attribute("Id", named! {}))
-.property(property("type").protected()
-.attribute("Field", named! { r#type: "string" }))
-.method("__construct", |this, a| {
-let type_value = param(a, 0);
-this.set("type", &type_value)?;
-Ok(Value::Null)
-})
-.method("getId", |this, _| {
-this.get("id")
-})
-.method("getType", |this, _| {
-this.get("type")
-})
-.declare();
+        .attribute("Document", named! { collection: "rdt_action" })
+        .attribute("InheritanceType", named! { value: "SINGLE_COLLECTION" })
+        .attribute("DiscriminatorField", named! { value: "discriminator" })
+        .attribute("DiscriminatorMap", named! { value: array! { "action" => ACTION, "commentable_action" => COMMENTABLE_ACTION } })
+        .property(property("id").protected()
+            .attribute("Id", named! {}))
+        .property(property("type").protected()
+            .attribute("Field", named! { r#type: "string" }))
+        .method("__construct", |this, a| {
+        let type_value = param(a, 0);
+        this.set("type", &type_value)?;
+        Ok(Value::Null)
+    })
+        .method("getId", |this, _| {
+        this.get("id")
+    })
+        .method("getType", |this, _| {
+        this.get("type")
+    })
+        .declare();
     class(COMMENTABLE_ACTION)
         .extends(ACTION)
         .attribute("Document", named! {})
@@ -78,23 +78,23 @@ this.get("type")
         .method("getAction", |this, _| this.get("action"))
         .declare();
     class(GROUP_ACTIVITY_STREAM_ITEM).extends(ACTIVITY_STREAM_ITEM).is_abstract()
-.attribute("MappedSuperclass", named! {})
-.attribute("UniqueIndex", named! { keys: array! { "groupId" => "asc", "action.$id" => "asc" }, options: array! { "unique" => true } })
-.property(property("groupId").protected()
-.attribute("Field", named! { r#type: "string" }))
-.method("__construct", |this, a| {
-let action = param(a, 0);
-let group_id = param(a, 1);
-call_parent(ACTIVITY_STREAM_ITEM, this, "__construct", args![action])?;
+        .attribute("MappedSuperclass", named! {})
+        .attribute("UniqueIndex", named! { keys: array! { "groupId" => "asc", "action.$id" => "asc" }, options: array! { "unique" => true } })
+        .property(property("groupId").protected()
+            .attribute("Field", named! { r#type: "string" }))
+        .method("__construct", |this, a| {
+        let action = param(a, 0);
+        let group_id = param(a, 1);
+        call_parent(ACTIVITY_STREAM_ITEM, this, "__construct", args![action])?;
 
 
-this.set("groupId", &group_id)?;
-Ok(Value::Null)
-})
-.method("getGroupId", |this, _| {
-this.get("groupId")
-})
-.declare();
+        this.set("groupId", &group_id)?;
+        Ok(Value::Null)
+    })
+        .method("getGroupId", |this, _| {
+        this.get("groupId")
+    })
+        .declare();
     class(GROUP_MAIN_ACTIVITY_STREAM_ITEM)
         .extends(GROUP_ACTIVITY_STREAM_ITEM)
         .attribute(
@@ -110,23 +110,23 @@ this.get("groupId")
         )
         .declare();
     class(USER_ACTIVITY_STREAM_ITEM).extends(ACTIVITY_STREAM_ITEM).is_abstract()
-.attribute("MappedSuperclass", named! {})
-.attribute("UniqueIndex", named! { keys: array! { "userId" => "asc", "action.$id" => "asc" }, options: array! { "unique" => true } })
-.property(property("userId").protected()
-.attribute("Field", named! { r#type: "string" }))
-.method("__construct", |this, a| {
-let action = param(a, 0);
-let user_id = param(a, 1);
-call_parent(ACTIVITY_STREAM_ITEM, this, "__construct", args![action])?;
+        .attribute("MappedSuperclass", named! {})
+        .attribute("UniqueIndex", named! { keys: array! { "userId" => "asc", "action.$id" => "asc" }, options: array! { "unique" => true } })
+        .property(property("userId").protected()
+            .attribute("Field", named! { r#type: "string" }))
+        .method("__construct", |this, a| {
+        let action = param(a, 0);
+        let user_id = param(a, 1);
+        call_parent(ACTIVITY_STREAM_ITEM, this, "__construct", args![action])?;
 
 
-this.set("userId", &user_id)?;
-Ok(Value::Null)
-})
-.method("getUserId", |this, _| {
-this.get("userId")
-})
-.declare();
+        this.set("userId", &user_id)?;
+        Ok(Value::Null)
+    })
+        .method("getUserId", |this, _| {
+        this.get("userId")
+    })
+        .declare();
     class(USER_DASHBOARD_ACTIVITY_STREAM_ITEM)
         .extends(USER_ACTIVITY_STREAM_ITEM)
         .attribute(

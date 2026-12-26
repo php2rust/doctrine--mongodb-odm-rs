@@ -144,16 +144,16 @@ fn testEnsureShardingForCollectionWithDocumentsThrowsIndexError() {
             this.dm().call("persist", args![document])?;
             this.dm().call("flush", &[])?;
             expect_exception(MONGO_DB_EXCEPTION).message("Failed to ensure sharding for document").thrown_by(|| {
-this.dm().call("getSchemaManager", &[])?.call("ensureDocumentSharding", args![class_value])?;
+                this.dm().call("getSchemaManager", &[])?.call("ensureDocumentSharding", args![class_value])?;
 
 
-let collection = this.dm().call("getDocumentCollection", args![class_value])?;
-let stats = this.dm().call("getDocumentDatabase", args![class_value])?.call("command", args![array! { "collstats" => collection.call("getCollectionName", &[])? }, array! { "typeMap" => array! { "root" => "array", "document" => "array" } }])?.call("toArray", &[])?.at(0)?;
+                let collection = this.dm().call("getDocumentCollection", args![class_value])?;
+                let stats = this.dm().call("getDocumentDatabase", args![class_value])?.call("command", args![array! { "collstats" => collection.call("getCollectionName", &[])? }, array! { "typeMap" => array! { "root" => "array", "document" => "array" } }])?.call("toArray", &[])?.at(0)?;
 
 
-assert_false(stats.at("sharded")?);
-Ok(())
-})?;
+                assert_false(stats.at("sharded")?);
+                Ok(())
+            })?;
             Ok(())
         },
     );

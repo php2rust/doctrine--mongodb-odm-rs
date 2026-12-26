@@ -12,18 +12,18 @@ const DOCUMENT_REPOSITORY: &str = "Doctrine\\ODM\\MongoDB\\Repository\\DocumentR
 /// The classes of the file.
 pub fn declare() {
     class(GH1232_POST)
-.attribute("Document", named! {})
-.property(property("id")
-.attribute("Id", named! {}))
-.property(property("comments").protected()
-.attribute("ReferenceMany", named! { targetDocument: GH1232_COMMENT, mappedBy: "post", cascade: array!["remove"] }))
-.property(property("longComments").protected()
-.attribute("ReferenceMany", named! { targetDocument: GH1232_COMMENT, mappedBy: "post", repositoryMethod: "getLongComments" }))
-.method("__construct", |this, _| {
-this.set("comments", new(ARRAY_COLLECTION, &[])?)?;
-Ok(Value::Null)
-})
-.declare();
+        .attribute("Document", named! {})
+        .property(property("id")
+            .attribute("Id", named! {}))
+        .property(property("comments").protected()
+            .attribute("ReferenceMany", named! { targetDocument: GH1232_COMMENT, mappedBy: "post", cascade: array!["remove"] }))
+        .property(property("longComments").protected()
+            .attribute("ReferenceMany", named! { targetDocument: GH1232_COMMENT, mappedBy: "post", repositoryMethod: "getLongComments" }))
+        .method("__construct", |this, _| {
+        this.set("comments", new(ARRAY_COLLECTION, &[])?)?;
+        Ok(Value::Null)
+    })
+        .declare();
     class(GH1232_COMMENT)
         .attribute(
             "Document",

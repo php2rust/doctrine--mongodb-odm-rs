@@ -129,105 +129,105 @@ pub fn declare() {
     // {  }
     // })
     class(ABSTRACT_MAPPING_DRIVER_USER)
-.attribute("Document", named! { collection: "cms_users", writeConcern: 1, readOnly: true })
-.attribute("DiscriminatorField", named! { value: "discr" })
-.attribute("DiscriminatorMap", named! { value: array! { "default" => ABSTRACT_MAPPING_DRIVER_USER } })
-.attribute("DefaultDiscriminatorValue", named! { value: "default" })
-.attribute("HasLifecycleCallbacks", named! {})
-.attribute("Index", named! { keys: array! { "createdAt" => "asc" }, expireAfterSeconds: 3600 })
-.attribute("Index", named! { keys: array! { "lock" => "asc" }, partialFilterExpression: array! { "version" => array! { "$gt" => 1 }, "discr" => array! { "$eq" => "default" } } })
-.attribute("SearchIndex", named! { dynamic: true, analyzer: "lucene.standard", searchAnalyzer: "lucene.standard", storedSource: true })
-.attribute("SearchIndex", named! { name: "usernameAndPhoneNumbers", fields: array! { "username" => array![array! { "type" => "string", "multi" => array! { "english" => array! { "type" => "string", "analyzer" => "lucene.english" }, "french" => array! { "type" => "string", "analyzer" => "lucene.french" } } }, array! { "type" => "autocomplete" }], "embedded_phone_number" => array! { "type" => "embeddedDocuments", "dynamic" => true } }, storedSource: array! { "include" => array!["username"] }, synonyms: array![array! { "name" => "mySynonyms", "analyzer" => "lucene.english", "source" => array! { "collection" => "synonyms" } }] })
-.attribute("VectorSearchIndex", named! { fields: array![array! { "type" => "vector", "path" => "embedding", "numDimensions" => 1536, "similarity" => CLASS_METADATA_VECTOR_SIMILARITY_EUCLIDEAN, "quantization" => CLASS_METADATA_VECTOR_QUANTIZATION_SCALAR, "hnswOptions" => array! { "maxEdges" => 16, "numEdgeCandidates" => 200 } }, array! { "type" => "filter", "path" => "name" }, array! { "type" => "filter", "path" => "email" }], name: "embeddingIndex" })
-.attribute("VectorSearchIndex", named! { fields: array![array! { "type" => "autoEmbed", "path" => "content", "modality" => CLASS_METADATA_VECTOR_AUTOEMBEDDING_MODALITY_TEXT, "model" => "voyage-4" }, array! { "type" => "filter", "path" => "name" }], name: "autoEmbedIndex" })
-.attribute("ShardKey", named! { keys: array! { "name" => "asc" }, unique: true, numInitialChunks: 4096 })
-.attribute("ReadPreference", named! { value: "primaryPreferred", tags: array![array! { "dc" => "east" }, array! { "dc" => "west" }, array![]] })
-.property(property("identifier")
-.attribute("Id", named! {}))
-.property(property("version")
-.attribute("Version", named! {})
-.attribute("Field", named! { r#type: "int" }))
-.property(property("lock")
-.attribute("Lock", named! {})
-.attribute("Field", named! { r#type: "int" }))
-.property(property("name")
-.attribute("Field", named! { name: "username", r#type: "string" })
-.attribute("UniqueIndex", named! { order: "desc" }))
-.property(property("email")
-.attribute("Field", named! { r#type: "string" })
-.attribute("UniqueIndex", named! { order: "desc" }))
-.property(property("mysqlProfileId")
-.attribute("Field", named! { r#type: "int" })
-.attribute("UniqueIndex", named! { order: "desc" }))
-.property(property("address")
-.attribute("ReferenceOne", named! { targetDocument: ADDRESS, cascade: array!["remove"] }))
-.property(property("phonenumbers")
-.attribute("ReferenceMany", named! { collectionClass: PHONENUMBER_COLLECTION, cascade: array!["persist"], discriminatorField: "discr", discriminatorMap: array! { "home" => HOME_PHONENUMBER, "work" => WORK_PHONENUMBER }, defaultDiscriminatorValue: "home" }))
-.property(property("groups")
-.attribute("ReferenceMany", named! { targetDocument: GROUP, cascade: array!["all"] }))
-.property(property("morePhoneNumbers")
-.attribute("ReferenceMany", named! { targetDocument: PHONENUMBER, collectionClass: PHONENUMBER_COLLECTION, name: "more_phone_numbers" }))
-.property(property("embeddedPhonenumber")
-.attribute("EmbedMany", named! { targetDocument: PHONENUMBER, name: "embedded_phone_number" }))
-.property(property("otherPhonenumbers")
-.attribute("EmbedMany", named! { discriminatorField: "discr", discriminatorMap: array! { "home" => HOME_PHONENUMBER, "work" => WORK_PHONENUMBER }, defaultDiscriminatorValue: "home" }))
-.property(property("createdAt")
-.attribute("Field", named! { r#type: "date" }))
-.property(property("roles").default(array![])
-.attribute("Field", named! { r#type: "collection" }))
-.property(property("embedding").default(array![])
-.attribute("Field", named! { r#type: "collection" }))
-// @ODM\PrePersist
+        .attribute("Document", named! { collection: "cms_users", writeConcern: 1, readOnly: true })
+        .attribute("DiscriminatorField", named! { value: "discr" })
+        .attribute("DiscriminatorMap", named! { value: array! { "default" => ABSTRACT_MAPPING_DRIVER_USER } })
+        .attribute("DefaultDiscriminatorValue", named! { value: "default" })
+        .attribute("HasLifecycleCallbacks", named! {})
+        .attribute("Index", named! { keys: array! { "createdAt" => "asc" }, expireAfterSeconds: 3600 })
+        .attribute("Index", named! { keys: array! { "lock" => "asc" }, partialFilterExpression: array! { "version" => array! { "$gt" => 1 }, "discr" => array! { "$eq" => "default" } } })
+        .attribute("SearchIndex", named! { dynamic: true, analyzer: "lucene.standard", searchAnalyzer: "lucene.standard", storedSource: true })
+        .attribute("SearchIndex", named! { name: "usernameAndPhoneNumbers", fields: array! { "username" => array![array! { "type" => "string", "multi" => array! { "english" => array! { "type" => "string", "analyzer" => "lucene.english" }, "french" => array! { "type" => "string", "analyzer" => "lucene.french" } } }, array! { "type" => "autocomplete" }], "embedded_phone_number" => array! { "type" => "embeddedDocuments", "dynamic" => true } }, storedSource: array! { "include" => array!["username"] }, synonyms: array![array! { "name" => "mySynonyms", "analyzer" => "lucene.english", "source" => array! { "collection" => "synonyms" } }] })
+        .attribute("VectorSearchIndex", named! { fields: array![array! { "type" => "vector", "path" => "embedding", "numDimensions" => 1536, "similarity" => CLASS_METADATA_VECTOR_SIMILARITY_EUCLIDEAN, "quantization" => CLASS_METADATA_VECTOR_QUANTIZATION_SCALAR, "hnswOptions" => array! { "maxEdges" => 16, "numEdgeCandidates" => 200 } }, array! { "type" => "filter", "path" => "name" }, array! { "type" => "filter", "path" => "email" }], name: "embeddingIndex" })
+        .attribute("VectorSearchIndex", named! { fields: array![array! { "type" => "autoEmbed", "path" => "content", "modality" => CLASS_METADATA_VECTOR_AUTOEMBEDDING_MODALITY_TEXT, "model" => "voyage-4" }, array! { "type" => "filter", "path" => "name" }], name: "autoEmbedIndex" })
+        .attribute("ShardKey", named! { keys: array! { "name" => "asc" }, unique: true, numInitialChunks: 4096 })
+        .attribute("ReadPreference", named! { value: "primaryPreferred", tags: array![array! { "dc" => "east" }, array! { "dc" => "west" }, array![]] })
+        .property(property("identifier")
+            .attribute("Id", named! {}))
+        .property(property("version")
+            .attribute("Version", named! {})
+            .attribute("Field", named! { r#type: "int" }))
+        .property(property("lock")
+            .attribute("Lock", named! {})
+            .attribute("Field", named! { r#type: "int" }))
+        .property(property("name")
+            .attribute("Field", named! { name: "username", r#type: "string" })
+            .attribute("UniqueIndex", named! { order: "desc" }))
+        .property(property("email")
+            .attribute("Field", named! { r#type: "string" })
+            .attribute("UniqueIndex", named! { order: "desc" }))
+        .property(property("mysqlProfileId")
+            .attribute("Field", named! { r#type: "int" })
+            .attribute("UniqueIndex", named! { order: "desc" }))
+        .property(property("address")
+            .attribute("ReferenceOne", named! { targetDocument: ADDRESS, cascade: array!["remove"] }))
+        .property(property("phonenumbers")
+            .attribute("ReferenceMany", named! { collectionClass: PHONENUMBER_COLLECTION, cascade: array!["persist"], discriminatorField: "discr", discriminatorMap: array! { "home" => HOME_PHONENUMBER, "work" => WORK_PHONENUMBER }, defaultDiscriminatorValue: "home" }))
+        .property(property("groups")
+            .attribute("ReferenceMany", named! { targetDocument: GROUP, cascade: array!["all"] }))
+        .property(property("morePhoneNumbers")
+            .attribute("ReferenceMany", named! { targetDocument: PHONENUMBER, collectionClass: PHONENUMBER_COLLECTION, name: "more_phone_numbers" }))
+        .property(property("embeddedPhonenumber")
+            .attribute("EmbedMany", named! { targetDocument: PHONENUMBER, name: "embedded_phone_number" }))
+        .property(property("otherPhonenumbers")
+            .attribute("EmbedMany", named! { discriminatorField: "discr", discriminatorMap: array! { "home" => HOME_PHONENUMBER, "work" => WORK_PHONENUMBER }, defaultDiscriminatorValue: "home" }))
+        .property(property("createdAt")
+            .attribute("Field", named! { r#type: "date" }))
+        .property(property("roles").default(array![])
+            .attribute("Field", named! { r#type: "collection" }))
+        .property(property("embedding").default(array![])
+            .attribute("Field", named! { r#type: "collection" }))
+    // @ODM\PrePersist
 
-.method("doStuffOnPrePersist", |_, _| {
+        .method("doStuffOnPrePersist", |_, _| {
 
-Ok(Value::Null)
-})
-.method_attribute("doStuffOnPrePersist", "PrePersist", named! {})
-// @ODM\PrePersist
+        Ok(Value::Null)
+    })
+        .method_attribute("doStuffOnPrePersist", "PrePersist", named! {})
+    // @ODM\PrePersist
 
-.method("doOtherStuffOnPrePersistToo", |_, _| {
+        .method("doOtherStuffOnPrePersistToo", |_, _| {
 
-Ok(Value::Null)
-})
-.method_attribute("doOtherStuffOnPrePersistToo", "PrePersist", named! {})
-// @ODM\PostPersist
+        Ok(Value::Null)
+    })
+        .method_attribute("doOtherStuffOnPrePersistToo", "PrePersist", named! {})
+    // @ODM\PostPersist
 
-.method("doStuffOnPostPersist", |_, _| {
+        .method("doStuffOnPostPersist", |_, _| {
 
-Ok(Value::Null)
-})
-.method_attribute("doStuffOnPostPersist", "PostPersist", named! {})
-.static_method("loadMetadata", |a| {
-let metadata = param(a, 0);
-metadata.call("setInheritanceType", args![CLASS_METADATA_INHERITANCE_TYPE_NONE])?;
-metadata.call("setCollection", args!["cms_users"])?;
-metadata.call("addLifecycleCallback", args!["doStuffOnPrePersist", "prePersist"])?;
-metadata.call("addLifecycleCallback", args!["doOtherStuffOnPrePersistToo", "prePersist"])?;
-metadata.call("addLifecycleCallback", args!["doStuffOnPostPersist", "postPersist"])?;
-metadata.call("setDiscriminatorField", args![array! { "fieldName" => "discr" }])?;
-metadata.call("setDiscriminatorMap", args![array! { "default" => ABSTRACT_MAPPING_DRIVER_USER }])?;
-metadata.call("setDefaultDiscriminatorValue", args!["default"])?;
-metadata.call("mapField", args![array! { "id" => true, "fieldName" => "id" }])?;
-metadata.call("mapField", args![array! { "fieldName" => "version", "type" => "int", "version" => true }])?;
-metadata.call("mapField", args![array! { "fieldName" => "lock", "type" => "int", "lock" => true }])?;
-metadata.call("mapField", args![array! { "fieldName" => "name", "name" => "username", "type" => "string" }])?;
-metadata.call("mapField", args![array! { "fieldName" => "email", "type" => "string" }])?;
-metadata.call("mapField", args![array! { "fieldName" => "mysqlProfileId", "type" => "integer" }])?;
-metadata.call("mapOneReference", args![array! { "fieldName" => "address", "targetDocument" => ADDRESS, "cascade" => array!["remove"] }])?;
-metadata.call("mapManyReference", args![array! { "fieldName" => "phonenumbers", "targetDocument" => PHONENUMBER, "collectionClass" => PHONENUMBER_COLLECTION, "cascade" => array!["persist"], "discriminatorField" => "discr", "discriminatorMap" => array! { "home" => HOME_PHONENUMBER, "work" => WORK_PHONENUMBER }, "defaultDiscriminatorValue" => "home" }])?;
-metadata.call("mapManyReference", args![array! { "fieldName" => "morePhoneNumbers", "name" => "more_phone_numbers", "targetDocument" => PHONENUMBER, "collectionClass" => PHONENUMBER_COLLECTION }])?;
-metadata.call("mapManyReference", args![array! { "fieldName" => "groups", "targetDocument" => GROUP, "cascade" => array!["remove", "persist", "refresh", "merge", "detach"] }])?;
-metadata.call("mapOneEmbedded", args![array! { "fieldName" => "embeddedPhonenumber", "name" => "embedded_phone_number" }])?;
-metadata.call("mapManyEmbedded", args![array! { "fieldName" => "otherPhonenumbers", "targetDocument" => PHONENUMBER, "discriminatorField" => "discr", "discriminatorMap" => array! { "home" => HOME_PHONENUMBER, "work" => WORK_PHONENUMBER }, "defaultDiscriminatorValue" => "home" }])?;
-metadata.call("addIndex", args![array! { "username" => "desc" }, array! { "unique" => true }])?;
-metadata.call("addIndex", args![array! { "email" => "desc" }, array! { "unique" => true }])?;
-metadata.call("addIndex", args![array! { "mysqlProfileId" => "desc" }, array! { "unique" => true }])?;
-metadata.call("addIndex", args![array! { "createdAt" => "asc" }, array! { "expireAfterSeconds" => 3600 }])?;
-metadata.call("setShardKey", args![array! { "name" => "asc" }, array! { "unique" => true, "numInitialChunks" => 4096 }])?;
-Ok(Value::Null)
-})
-.declare();
+        Ok(Value::Null)
+    })
+        .method_attribute("doStuffOnPostPersist", "PostPersist", named! {})
+        .static_method("loadMetadata", |a| {
+        let metadata = param(a, 0);
+        metadata.call("setInheritanceType", args![CLASS_METADATA_INHERITANCE_TYPE_NONE])?;
+        metadata.call("setCollection", args!["cms_users"])?;
+        metadata.call("addLifecycleCallback", args!["doStuffOnPrePersist", "prePersist"])?;
+        metadata.call("addLifecycleCallback", args!["doOtherStuffOnPrePersistToo", "prePersist"])?;
+        metadata.call("addLifecycleCallback", args!["doStuffOnPostPersist", "postPersist"])?;
+        metadata.call("setDiscriminatorField", args![array! { "fieldName" => "discr" }])?;
+        metadata.call("setDiscriminatorMap", args![array! { "default" => ABSTRACT_MAPPING_DRIVER_USER }])?;
+        metadata.call("setDefaultDiscriminatorValue", args!["default"])?;
+        metadata.call("mapField", args![array! { "id" => true, "fieldName" => "id" }])?;
+        metadata.call("mapField", args![array! { "fieldName" => "version", "type" => "int", "version" => true }])?;
+        metadata.call("mapField", args![array! { "fieldName" => "lock", "type" => "int", "lock" => true }])?;
+        metadata.call("mapField", args![array! { "fieldName" => "name", "name" => "username", "type" => "string" }])?;
+        metadata.call("mapField", args![array! { "fieldName" => "email", "type" => "string" }])?;
+        metadata.call("mapField", args![array! { "fieldName" => "mysqlProfileId", "type" => "integer" }])?;
+        metadata.call("mapOneReference", args![array! { "fieldName" => "address", "targetDocument" => ADDRESS, "cascade" => array!["remove"] }])?;
+        metadata.call("mapManyReference", args![array! { "fieldName" => "phonenumbers", "targetDocument" => PHONENUMBER, "collectionClass" => PHONENUMBER_COLLECTION, "cascade" => array!["persist"], "discriminatorField" => "discr", "discriminatorMap" => array! { "home" => HOME_PHONENUMBER, "work" => WORK_PHONENUMBER }, "defaultDiscriminatorValue" => "home" }])?;
+        metadata.call("mapManyReference", args![array! { "fieldName" => "morePhoneNumbers", "name" => "more_phone_numbers", "targetDocument" => PHONENUMBER, "collectionClass" => PHONENUMBER_COLLECTION }])?;
+        metadata.call("mapManyReference", args![array! { "fieldName" => "groups", "targetDocument" => GROUP, "cascade" => array!["remove", "persist", "refresh", "merge", "detach"] }])?;
+        metadata.call("mapOneEmbedded", args![array! { "fieldName" => "embeddedPhonenumber", "name" => "embedded_phone_number" }])?;
+        metadata.call("mapManyEmbedded", args![array! { "fieldName" => "otherPhonenumbers", "targetDocument" => PHONENUMBER, "discriminatorField" => "discr", "discriminatorMap" => array! { "home" => HOME_PHONENUMBER, "work" => WORK_PHONENUMBER }, "defaultDiscriminatorValue" => "home" }])?;
+        metadata.call("addIndex", args![array! { "username" => "desc" }, array! { "unique" => true }])?;
+        metadata.call("addIndex", args![array! { "email" => "desc" }, array! { "unique" => true }])?;
+        metadata.call("addIndex", args![array! { "mysqlProfileId" => "desc" }, array! { "unique" => true }])?;
+        metadata.call("addIndex", args![array! { "createdAt" => "asc" }, array! { "expireAfterSeconds" => 3600 }])?;
+        metadata.call("setShardKey", args![array! { "name" => "asc" }, array! { "unique" => true, "numInitialChunks" => 4096 }])?;
+        Ok(Value::Null)
+    })
+        .declare();
     class(PHONENUMBER_COLLECTION)
         .extends(ARRAY_COLLECTION)
         .declare();
@@ -310,12 +310,12 @@ Ok(Value::Null)
 
     // @ODM\View(repositoryClass=DocumentRepository::class, rootClass=AbstractMappingDriverUser::class)
     class(ABSTRACT_MAPPING_DRIVER_VIEW_WITH_WRONG_REPOSITORY)
-.attribute("View", named! { repositoryClass: DOCUMENT_REPOSITORY, rootClass: ABSTRACT_MAPPING_DRIVER_USER })
-.property(property("id")
-.attribute("Id", named! {}))
-.property(property("name")
-.attribute("Field", named! { r#type: "string" }))
-.declare();
+        .attribute("View", named! { repositoryClass: DOCUMENT_REPOSITORY, rootClass: ABSTRACT_MAPPING_DRIVER_USER })
+        .property(property("id")
+            .attribute("Id", named! {}))
+        .property(property("name")
+            .attribute("Field", named! { r#type: "string" }))
+        .declare();
 
     // @ODM\View(repositoryClass=AbstractMappingDriverViewRepository::class)
     class(ABSTRACT_MAPPING_DRIVER_VIEW_WITHOUT_ROOT_CLASS)
@@ -329,12 +329,12 @@ Ok(Value::Null)
 
     // @ODM\View(repositoryClass=AbstractMappingDriverViewRepository::class, rootClass="Doctrine\ODM\MongoDB\LolNo")
     class(ABSTRACT_MAPPING_DRIVER_VIEW_WITH_NON_EXISTING_ROOT_CLASS)
-.attribute("View", named! { repositoryClass: ABSTRACT_MAPPING_DRIVER_VIEW_REPOSITORY, rootClass: "Doctrine\\ODM\\MongoDB\\LolNo" })
-.property(property("id")
-.attribute("Id", named! {}))
-.property(property("name")
-.attribute("Field", named! { r#type: "string" }))
-.declare();
+        .attribute("View", named! { repositoryClass: ABSTRACT_MAPPING_DRIVER_VIEW_REPOSITORY, rootClass: "Doctrine\\ODM\\MongoDB\\LolNo" })
+        .property(property("id")
+            .attribute("Id", named! {}))
+        .property(property("name")
+            .attribute("Field", named! { r#type: "string" }))
+        .declare();
 
     // @ODM\View(
     // repositoryClass=AbstractMappingDriverViewRepository::class,
@@ -342,12 +342,12 @@ Ok(Value::Null)
     // view="user_name",
     // )
     class(ABSTRACT_MAPPING_DRIVER_VIEW)
-.attribute("View", named! { repositoryClass: ABSTRACT_MAPPING_DRIVER_VIEW_REPOSITORY, rootClass: ABSTRACT_MAPPING_DRIVER_USER, view: "user_name" })
-.property(property("id")
-.attribute("Id", named! {}))
-.property(property("name")
-.attribute("Field", named! { r#type: "string" }))
-.declare();
+        .attribute("View", named! { repositoryClass: ABSTRACT_MAPPING_DRIVER_VIEW_REPOSITORY, rootClass: ABSTRACT_MAPPING_DRIVER_USER, view: "user_name" })
+        .property(property("id")
+            .attribute("Id", named! {}))
+        .property(property("name")
+            .attribute("Field", named! { r#type: "string" }))
+        .declare();
     class(ABSTRACT_MAPPING_DRIVER_VIEW_REPOSITORY)
         .extends(DOCUMENT_REPOSITORY)
         .implements(VIEW_REPOSITORY)
@@ -363,32 +363,32 @@ Ok(Value::Null)
     // @ODM\Document(collection="cms_users", writeConcern=1, readOnly=true)
     // @ODM\TimeSeries(timeField="time", metaField="metadata", granularity=Granularity::Seconds, expireAfterSeconds=86400)
     class(ABSTRACT_MAPPING_DRIVER_TIME_SERIES_DOCUMENT_WITH_GRANULARITY)
-.attribute("Document", named! {})
-.attribute("TimeSeries", named! { timeField: "time", metaField: "metadata", granularity: enum_case(GRANULARITY, "Seconds"), expireAfterSeconds: 86_400 })
-.property(typed_property("id", "?string").default(Value::Null)
-.attribute("Id", named! {}))
-.property(typed_property("time", "DateTime")
-.attribute("Field", named! { r#type: "date" }))
-.property(typed_property("metadata", "string")
-.attribute("Field", named! {}))
-.property(typed_property("value", "int")
-.attribute("Field", named! { r#type: "int" }))
-.declare();
+        .attribute("Document", named! {})
+        .attribute("TimeSeries", named! { timeField: "time", metaField: "metadata", granularity: enum_case(GRANULARITY, "Seconds"), expireAfterSeconds: 86_400 })
+        .property(typed_property("id", "?string").default(Value::Null)
+            .attribute("Id", named! {}))
+        .property(typed_property("time", "DateTime")
+            .attribute("Field", named! { r#type: "date" }))
+        .property(typed_property("metadata", "string")
+            .attribute("Field", named! {}))
+        .property(typed_property("value", "int")
+            .attribute("Field", named! { r#type: "int" }))
+        .declare();
 
     // @ODM\Document(collection="cms_users", writeConcern=1, readOnly=true)
     // @ODM\TimeSeries(timeField="time", metaField="metadata", expireAfterSeconds=86400, bucketMaxSpanSeconds=10, bucketRoundingSeconds=15)
     class(ABSTRACT_MAPPING_DRIVER_TIME_SERIES_DOCUMENT_WITH_BUCKET)
-.attribute("Document", named! {})
-.attribute("TimeSeries", named! { timeField: "time", metaField: "metadata", expireAfterSeconds: 86_400, bucketMaxSpanSeconds: 10, bucketRoundingSeconds: 15 })
-.property(typed_property("id", "?string").default(Value::Null)
-.attribute("Id", named! {}))
-.property(typed_property("time", "DateTime")
-.attribute("Field", named! { r#type: "date" }))
-.property(typed_property("metadata", "string")
-.attribute("Field", named! {}))
-.property(typed_property("value", "int")
-.attribute("Field", named! { r#type: "int" }))
-.declare();
+        .attribute("Document", named! {})
+        .attribute("TimeSeries", named! { timeField: "time", metaField: "metadata", expireAfterSeconds: 86_400, bucketMaxSpanSeconds: 10, bucketRoundingSeconds: 15 })
+        .property(typed_property("id", "?string").default(Value::Null)
+            .attribute("Id", named! {}))
+        .property(typed_property("time", "DateTime")
+            .attribute("Field", named! { r#type: "date" }))
+        .property(typed_property("metadata", "string")
+            .attribute("Field", named! {}))
+        .property(typed_property("value", "int")
+            .attribute("Field", named! { r#type: "int" }))
+        .declare();
 }
 
 pub fn createMetadataDriverImpl(this: &Case, _: &[Value]) -> R {
@@ -1040,9 +1040,9 @@ pub fn testGridFSMappingWithCustomRepository(this: &Case, _: &[Value]) -> R<()> 
 
 pub fn testDuplicateDatabaseNameInMappingCauseErrors(this: &Case, _: &[Value]) -> R<()> {
     expect_exception(MAPPING_EXCEPTION).message(format!("Field \"bar\" in class \"Doctrine\\ODM\\MongoDB\\Tests\\Mapping\\AbstractMappingDriverDuplicateDatabaseName\" is mapped to field \"baz\" in the database, but that name is already in use by field \"foo\".")).thrown_by(|| {
-this.dm().call("getClassMetadata", args![ABSTRACT_MAPPING_DRIVER_DUPLICATE_DATABASE_NAME])?;
-Ok(())
-})?;
+        this.dm().call("getClassMetadata", args![ABSTRACT_MAPPING_DRIVER_DUPLICATE_DATABASE_NAME])?;
+        Ok(())
+    })?;
     Ok(())
 }
 

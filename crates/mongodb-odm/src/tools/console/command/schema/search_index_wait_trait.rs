@@ -1,13 +1,15 @@
 //! `Doctrine\ODM\MongoDB\Tools\Console\Command\Schema\SearchIndexWaitTrait`:
 //! the `--wait` option.
 //!
-//! The port maps no search index, so there is never one to wait for.
-//!
 //! Upstream: doctrine/mongodb-odm src/Tools/Console/Command/Schema/SearchIndexWaitTrait.php
 
 use php2rs_compatibility_tools::value::{Value, dateparse, numeric, ops};
+use php2rs_doctrine_persistence::mapping::AbstractClassMetadataFactory as _;
 use symfony_console::exception::{ConsoleError, Result};
 use symfony_console::input::input::Input;
+use symfony_console::output::output::OutputInterface;
+
+use crate::document_manager::DocumentManager;
 
 /// `getWaitTimeMsFromInput($input)`: the search index wait time in
 /// milliseconds, or `None` when `--wait` was not passed.
@@ -41,4 +43,59 @@ pub fn get_wait_time_ms_from_input(input: &Input) -> Result<Option<i64>> {
             text.to_string_lossy()
         ))),
     }
+}
+
+/// `getClassNamesWithSearchIndexes($documentName)`: the mapped classes that
+/// define search indexes, or `document_name` if it does.
+fn get_class_names_with_search_indexes(
+    dm: &DocumentManager,
+    document_name: Option<&str>,
+) -> Result<Vec<String>> {
+    let factory = dm.get_metadata_factory();
+    let classes = match document_name {
+        Some(name) => vec![
+            factory
+                .get_metadata_for(name)
+                .map_err(ConsoleError::Thrown)?,
+        ],
+        None => factory.get_all_metadata().map_err(ConsoleError::Thrown)?,
+    };
+    Ok(classes
+        .iter()
+        .filter(|class| class.read().has_search_indexes())
+        .map(|class| class.name().to_owned())
+        .collect())
+}
+
+/// `waitForSearchIndexes($sm, $output, $documentName, $waitTimeMs)`: waits
+/// until the search indexes of the class (or of all classes) are queryable.
+/// It does nothing without a time, or without a search index.
+pub fn wait_for_search_indexes(
+    dm: &DocumentManager,
+    output: &mut dyn OutputInterface,
+    document_name: Option<&str>,
+    wait_time_ms: Option<i64>,
+) -> Result<()> {
+    let Some(wait_time_ms) = wait_time_ms else {
+        return Ok(());
+    };
+    let class_names = get_class_names_with_search_indexes(dm, document_name)?;
+    if class_names.is_empty() {
+        return Ok(());
+    }
+
+    let target = document_name.unwrap_or("all classes");
+
+    output.writeln(&format!(
+        "Waiting up to <comment>{wait_time_ms} ms</comment> for search indexes to become ready for <info>{target}</info>"
+    ))?;
+
+    let class_names: Vec<&str> = class_names.iter().map(String::as_str).collect();
+    dm.get_schema_manager()
+        .wait_for_search_indexes(Some(&class_names), wait_time_ms, 100)
+        .map_err(ConsoleError::Thrown)?;
+
+    output.writeln(&format!(
+        "Search indexes are ready for <info>{target}</info>"
+    ))
 }

@@ -434,9 +434,9 @@ fn testEnumTypeFromReflectionMustBeBacked() {
     run(&TEST, "testEnumTypeFromReflectionMustBeBacked", |_| {
         let cm = new(CLASS_METADATA, args![CARD])?;
         expect_exception(MAPPING_EXCEPTION).message("Attempting to map a non-backed enum Documents\\SuitNonBacked: Documents\\Card::suitNonBacked").thrown_by(|| {
-cm.call("mapField", args![array! { "fieldName" => "suitNonBacked" }])?;
-Ok(())
-})?;
+            cm.call("mapField", args![array! { "fieldName" => "suitNonBacked" }])?;
+            Ok(())
+        })?;
         Ok(())
     });
 }
@@ -942,9 +942,9 @@ fn testEmbedWithCascadeThrowsMappingException() {
     run(&TEST, "testEmbedWithCascadeThrowsMappingException", |_| {
         let class_value = new(CLASS_METADATA, args![EMBED_WITH_CASCADE_TEST])?;
         expect_exception(MAPPING_EXCEPTION).message("Cascade on Doctrine\\ODM\\MongoDB\\Tests\\Mapping\\EmbedWithCascadeTest::address is not allowed.").thrown_by(|| {
-class_value.call("mapOneEmbedded", args![array! { "fieldName" => "address", "targetDocument" => ADDRESS, "cascade" => "all" }])?;
-Ok(())
-})?;
+            class_value.call("mapOneEmbedded", args![array! { "fieldName" => "address", "targetDocument" => ADDRESS, "cascade" => "all" }])?;
+            Ok(())
+        })?;
         Ok(())
     });
 }
@@ -1022,9 +1022,9 @@ fn testSimpleReferenceRequiresTargetDocument() {
     run(&TEST, "testSimpleReferenceRequiresTargetDocument", |_| {
         let cm = new(CLASS_METADATA, args!["stdClass"])?;
         expect_exception(MAPPING_EXCEPTION).message("Target document must be specified for identifier reference: stdClass::assoc").thrown_by(|| {
-cm.call("mapField", args![array! { "fieldName" => "assoc", "reference" => true, "type" => "one", "storeAs" => CLASS_METADATA_REFERENCE_STORE_AS_ID }])?;
-Ok(())
-})?;
+            cm.call("mapField", args![array! { "fieldName" => "assoc", "reference" => true, "type" => "one", "storeAs" => CLASS_METADATA_REFERENCE_STORE_AS_ID }])?;
+            Ok(())
+        })?;
         Ok(())
     });
 }
@@ -1037,9 +1037,9 @@ fn testSimpleAsStringReferenceRequiresTargetDocument() {
         |_| {
             let cm = new(CLASS_METADATA, args!["stdClass"])?;
             expect_exception(MAPPING_EXCEPTION).message("Target document must be specified for identifier reference: stdClass::assoc").thrown_by(|| {
-cm.call("mapField", args![array! { "fieldName" => "assoc", "reference" => true, "type" => "one", "storeAs" => CLASS_METADATA_REFERENCE_STORE_AS_ID }])?;
-Ok(())
-})?;
+                cm.call("mapField", args![array! { "fieldName" => "assoc", "reference" => true, "type" => "one", "storeAs" => CLASS_METADATA_REFERENCE_STORE_AS_ID }])?;
+                Ok(())
+            })?;
             Ok(())
         },
     );
@@ -1056,9 +1056,9 @@ fn testRepositoryMethodCanNotBeCombinedWithSkipLimitAndSort() {
             let value = param(a, 1);
             let cm = new(CLASS_METADATA, args!["stdClass"])?;
             expect_exception(MAPPING_EXCEPTION).message(format!("'repositoryMethod' used on 'assoc' in class 'stdClass' can not be combined with skip, limit or sort.")).thrown_by(|| {
-cm.call("mapField", args![array! { "fieldName" => "assoc", "reference" => true, "type" => "many", "targetDocument" => "stdClass", "repositoryMethod" => "fetch", prop => value }])?;
-Ok(())
-})?;
+                cm.call("mapField", args![array! { "fieldName" => "assoc", "reference" => true, "type" => "many", "targetDocument" => "stdClass", "repositoryMethod" => "fetch", prop => value }])?;
+                Ok(())
+            })?;
             Ok(())
         },
     );
@@ -1080,9 +1080,9 @@ fn testStoreAsIdReferenceRequiresTargetDocument() {
         |_| {
             let cm = new(CLASS_METADATA, args!["stdClass"])?;
             expect_exception(MAPPING_EXCEPTION).message("Target document must be specified for identifier reference: stdClass::assoc").thrown_by(|| {
-cm.call("mapField", args![array! { "fieldName" => "assoc", "reference" => true, "type" => "one", "storeAs" => CLASS_METADATA_REFERENCE_STORE_AS_ID }])?;
-Ok(())
-})?;
+                cm.call("mapField", args![array! { "fieldName" => "assoc", "reference" => true, "type" => "one", "storeAs" => CLASS_METADATA_REFERENCE_STORE_AS_ID }])?;
+                Ok(())
+            })?;
             Ok(())
         },
     );
@@ -1099,9 +1099,9 @@ fn testAtomicCollectionUpdateUsageInEmbeddedDocument() {
             let cm = new(CLASS_METADATA, args![get_class(args![object])?])?;
             cm.set("isEmbeddedDocument", true)?;
             expect_exception(MAPPING_EXCEPTION).message("atomicSet collection strategy can be used only in top level document, used in").thrown_by(|| {
-cm.call("mapField", args![array! { "fieldName" => "many", "reference" => true, "type" => "many", "strategy" => CLASS_METADATA_STORAGE_STRATEGY_ATOMIC_SET }])?;
-Ok(())
-})?;
+                cm.call("mapField", args![array! { "fieldName" => "many", "reference" => true, "type" => "many", "strategy" => CLASS_METADATA_STORAGE_STRATEGY_ATOMIC_SET }])?;
+                Ok(())
+            })?;
             Ok(())
         },
     );
@@ -1210,9 +1210,9 @@ fn testReferenceManySortMustNotBeUsedWithNonSetCollectionStrategy() {
         |_| {
             let cm = new(CLASS_METADATA, args!["stdClass"])?;
             expect_exception(MAPPING_EXCEPTION).message(format!("ReferenceMany's sort can not be used with addToSet and pushAll strategies, pushAll used in stdClass::ref")).thrown_by(|| {
-cm.call("mapField", args![array! { "fieldName" => "ref", "reference" => true, "strategy" => CLASS_METADATA_STORAGE_STRATEGY_PUSH_ALL, "type" => "many", "sort" => array! { "foo" => 1 } }])?;
-Ok(())
-})?;
+                cm.call("mapField", args![array! { "fieldName" => "ref", "reference" => true, "strategy" => CLASS_METADATA_STORAGE_STRATEGY_PUSH_ALL, "type" => "many", "sort" => array! { "foo" => 1 } }])?;
+                Ok(())
+            })?;
             Ok(())
         },
     );
@@ -1265,9 +1265,9 @@ fn testSetShardKeyForClassWithSingleCollectionInheritanceWhichAlreadyHasIt() {
                 CLASS_METADATA_INHERITANCE_TYPE_SINGLE_COLLECTION,
             )?;
             expect_exception(MAPPING_EXCEPTION).message("Shard key overriding in subclass is forbidden for single collection inheritance").thrown_by(|| {
-cm.call("setShardKey", args![array! { "foo" => "asc" }])?;
-Ok(())
-})?;
+                cm.call("setShardKey", args![array! { "foo" => "asc" }])?;
+                Ok(())
+            })?;
             Ok(())
         },
     );
@@ -1418,9 +1418,9 @@ fn testArbitraryFieldInGridFSFileThrowsException() {
             let cm = new(CLASS_METADATA, args![get_class(args![object])?])?;
             cm.set("isFile", true)?;
             expect_exception(MAPPING_EXCEPTION).message_matches("#^Field 'contentType' in class '.+' is not a valid field for GridFS documents. You should move it to an embedded metadata document.$#").thrown_by(|| {
-cm.call("mapField", args![array! { "type" => "string", "fieldName" => "contentType" }])?;
-Ok(())
-})?;
+                cm.call("mapField", args![array! { "type" => "string", "fieldName" => "contentType" }])?;
+                Ok(())
+            })?;
             Ok(())
         },
     );

@@ -65,9 +65,9 @@ fn testExceptionForGetTypeClassWithoutDocumentManager() {
                 ],
             )?;
             expect_exception(MONGO_DB_EXCEPTION).message(format!("No DocumentManager is associated with this PersistentCollection, please set one using setDocumentManager method.")).thrown_by(|| {
-unserialized.call("getTypeClass", &[])?;
-Ok(())
-})?;
+                unserialized.call("getTypeClass", &[])?;
+                Ok(())
+            })?;
             Ok(())
         },
     );
@@ -89,9 +89,9 @@ fn testExceptionForGetTypeClassWithoutMapping() {
 
             unserialized.call("setDocumentManager", args![this.dm()])?;
             expect_exception(MONGO_DB_EXCEPTION).message(format!("No mapping is associated with this PersistentCollection, please set one using setOwner method.")).thrown_by(|| {
-unserialized.call("getTypeClass", &[])?;
-Ok(())
-})?;
+                unserialized.call("getTypeClass", &[])?;
+                Ok(())
+            })?;
             Ok(())
         },
     );
@@ -499,8 +499,8 @@ fn testMatchingIsForwarded() {
         let builder = call_static("Doctrine\\Common\\Collections\\Criteria", "expr", &[])?;
         let criteria = new("Doctrine\\Common\\Collections\\Criteria", &[])?;
         criteria.call("where", args![builder.call("eq", args!["field", "value"])?])?;
-        let found = cast_object(array! { "field" => "value" });
-        let other = cast_object(array! { "field" => "other" });
+        let found = array! { "field" => "value" };
+        let other = array! { "field" => "other" };
         let collection = new(
             "Doctrine\\Common\\Collections\\ArrayCollection",
             args![array![found, other]],

@@ -25,17 +25,17 @@ const CLASS_METADATA_SCHEMA_VALIDATION_LEVEL_MODERATE: &str = "moderate";
 /// The classes of the file.
 pub fn declare() {
     class(SCHEMA_VALIDATED)
-.attribute("Document", named! {})
-.attribute("Validation", named! { validator: SCHEMA_VALIDATED_VALIDATOR, action: CLASS_METADATA_SCHEMA_VALIDATION_ACTION_WARN, level: CLASS_METADATA_SCHEMA_VALIDATION_LEVEL_MODERATE })
-.property(property("id").private()
-.attribute("Id", named! {}))
-.property(property("name").private()
-.attribute("Field", named! { r#type: "string" }))
-.property(property("phone").private()
-.attribute("Field", named! { r#type: "string" }))
-.property(property("email").private()
-.attribute("Field", named! { r#type: "string" }))
-.property(property("status").private()
-.attribute("Field", named! { r#type: "string" }))
-.declare();
+        .attribute("Document", named! {})
+        .attribute("Validation", named! { validator: SCHEMA_VALIDATED_VALIDATOR, action: CLASS_METADATA_SCHEMA_VALIDATION_ACTION_WARN, level: CLASS_METADATA_SCHEMA_VALIDATION_LEVEL_MODERATE })
+        .property(property("id").private()
+            .attribute("Id", named! {}))
+        .property(property("name").private()
+            .attribute("Field", named! { r#type: "string" }))
+        .property(property("phone").private()
+            .attribute("Field", named! { r#type: "string" }))
+        .property(property("email").private()
+            .attribute("Field", named! { r#type: "string" }))
+        .property(property("status").private()
+            .attribute("Field", named! { r#type: "string" }))
+        .declare();
 }

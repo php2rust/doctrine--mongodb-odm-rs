@@ -12,28 +12,28 @@ const PERSISTENT_COLLECTION_INTERFACE: &str =
 /// The classes of the file.
 pub fn declare() {
     class(GH566_DOCUMENT)
-.attribute("Document", named! {})
-.property(property("id")
-.attribute("Id", named! {}))
-.property(property("version")
-.attribute("EmbedOne", named! { targetDocument: GH566_EMBEDDED_DOCUMENT }))
-.property(property("versions")
-.attribute("EmbedMany", named! { targetDocument: GH566_EMBEDDED_DOCUMENT }))
-.property(property("children")
-.attribute("ReferenceMany", named! { targetDocument: GH566_DOCUMENT, cascade: array!["all"], mappedBy: "version.parent", sort: array! { "version.sequence" => "asc" } }))
-.method("__construct", |this, _| {
-this.set("versions", new(ARRAY_COLLECTION, &[])?)?;
-this.set("children", new(ARRAY_COLLECTION, &[])?)?;
-Ok(Value::Null)
-})
-.declare();
+        .attribute("Document", named! {})
+        .property(property("id")
+            .attribute("Id", named! {}))
+        .property(property("version")
+            .attribute("EmbedOne", named! { targetDocument: GH566_EMBEDDED_DOCUMENT }))
+        .property(property("versions")
+            .attribute("EmbedMany", named! { targetDocument: GH566_EMBEDDED_DOCUMENT }))
+        .property(property("children")
+            .attribute("ReferenceMany", named! { targetDocument: GH566_DOCUMENT, cascade: array!["all"], mappedBy: "version.parent", sort: array! { "version.sequence" => "asc" } }))
+        .method("__construct", |this, _| {
+        this.set("versions", new(ARRAY_COLLECTION, &[])?)?;
+        this.set("children", new(ARRAY_COLLECTION, &[])?)?;
+        Ok(Value::Null)
+    })
+        .declare();
     class(GH566_EMBEDDED_DOCUMENT)
-.attribute("EmbeddedDocument", named! {})
-.property(property("sequence").default(0)
-.attribute("Field", named! { r#type: "int" }))
-.property(property("parent")
-.attribute("ReferenceOne", named! { targetDocument: GH566_DOCUMENT, cascade: array!["all"], inversedBy: "children" }))
-.declare();
+        .attribute("EmbeddedDocument", named! {})
+        .property(property("sequence").default(0)
+            .attribute("Field", named! { r#type: "int" }))
+        .property(property("parent")
+            .attribute("ReferenceOne", named! { targetDocument: GH566_DOCUMENT, cascade: array!["all"], inversedBy: "children" }))
+        .declare();
 }
 
 const TEST: TestClass = TestClass {

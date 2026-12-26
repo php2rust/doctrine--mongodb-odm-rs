@@ -249,9 +249,7 @@ pub fn call_static(class: &str, name: &str, a: &[Value]) -> Option<R> {
                 &text(&a[2]),
             )),
         ),
-        ("Doctrine\\ODM\\MongoDB\\Mapping\\Driver\\AttributeDriver", "create") => {
-            attribute_driver()
-        }
+        ("Doctrine\\ODM\\MongoDB\\Mapping\\Driver\\AttributeDriver", "create") => driver_of(&a[0]),
         (
             "Doctrine\\ODM\\MongoDB\\Mapping\\PropertyAccessors\\PropertyAccessorFactory",
             "createPropertyAccessor",
@@ -350,6 +348,27 @@ impl Native for ReflectionFieldsHandle {
             _ => return None,
         })
     }
+}
+
+/// `AttributeDriver::create($paths)`: all classes of the tests, unless the
+/// argument is a `ClassNames`.
+fn driver_of(paths: &Value) -> R {
+    if !paths.is("Doctrine\\Persistence\\Mapping\\Driver\\ClassNames") {
+        return attribute_driver();
+    }
+    let names = paths
+        .object()
+        .properties()
+        .get(&Key::from("classNames"))
+        .unwrap()
+        .clone();
+    let names = names.each()?;
+    driver(
+        AttributeDriver::with_class_locator(Arc::new(ClassNames::new(
+            names.iter().map(|(_, name)| text(name)),
+        ))),
+        AttributeDriver::CLASS,
+    )
 }
 
 /// The attributes of the classes of the tests.

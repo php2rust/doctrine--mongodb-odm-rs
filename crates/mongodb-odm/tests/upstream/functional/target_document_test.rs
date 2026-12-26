@@ -35,19 +35,19 @@ pub fn declare() {
         .attribute("Document", named! {})
         .declare();
     class(INVALID_TARGET_DOCUMENT_TEST_DOCUMENT)
-.attribute("Document", named! {})
-.property(property("id")
-.attribute("Id", named! {}))
-.property(property("reference")
-.attribute("ReferenceOne", named! { targetDocument: "Doctrine\\ODM\\MongoDB\\Tests\\Functional\\SomeInvalidClass" }))
-.declare();
+        .attribute("Document", named! {})
+        .property(property("id")
+            .attribute("Id", named! {}))
+        .property(property("reference")
+            .attribute("ReferenceOne", named! { targetDocument: "Doctrine\\ODM\\MongoDB\\Tests\\Functional\\SomeInvalidClass" }))
+        .declare();
     class(INVALID_DISCRIMINATOR_TARGETS_TEST_DOCUMENT)
-.attribute("Document", named! {})
-.property(property("id")
-.attribute("Id", named! {}))
-.property(property("reference")
-.attribute("ReferenceOne", named! { discriminatorField: "referencedClass", discriminatorMap: array! { "Foo" => "Doctrine\\ODM\\MongoDB\\Tests\\Functional\\SomeInvalidClass" } }))
-.declare();
+        .attribute("Document", named! {})
+        .property(property("id")
+            .attribute("Id", named! {}))
+        .property(property("reference")
+            .attribute("ReferenceOne", named! { discriminatorField: "referencedClass", discriminatorMap: array! { "Foo" => "Doctrine\\ODM\\MongoDB\\Tests\\Functional\\SomeInvalidClass" } }))
+        .declare();
 }
 
 const TEST: TestClass = TestClass {

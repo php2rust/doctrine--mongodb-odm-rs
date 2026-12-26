@@ -23,25 +23,25 @@ const ARRAY_COLLECTION: &str = "Doctrine\\Common\\Collections\\ArrayCollection";
 /// The classes of the file.
 pub fn declare() {
     class(DOCUMENT_WITH_CUSTOM_COLLECTION)
-.attribute("Document", named! {})
-.property(property("id")
-.attribute("Id", named! {}))
-.property(property("coll")
-.attribute("EmbedMany", named! { collectionClass: MY_EMBEDS_COLLECTION, targetDocument: EMBEDDED_DOCUMENT_IN_CUSTOM_COLLECTION }))
-.property(property("boring")
-.attribute("EmbedMany", named! { targetDocument: EMBEDDED_DOCUMENT_IN_CUSTOM_COLLECTION }))
-.property(property("refMany")
-.attribute("ReferenceMany", named! { collectionClass: MY_DOCUMENTS_COLLECTION, orphanRemoval: true, targetDocument: DOCUMENT_WITH_CUSTOM_COLLECTION }))
-.property(property("inverseRefMany")
-.attribute("ReferenceMany", named! { collectionClass: "\\Doctrine\\ODM\\MongoDB\\Tests\\Functional\\MyDocumentsCollection", mappedBy: "refMany", targetDocument: DOCUMENT_WITH_CUSTOM_COLLECTION }))
-.method("__construct", |this, _| {
-this.set("boring", new(ARRAY_COLLECTION, &[])?)?;
-this.set("coll", new(MY_EMBEDS_COLLECTION, &[])?)?;
-this.set("refMany", new(MY_DOCUMENTS_COLLECTION, &[])?)?;
-this.set("inverseRefMany", new(MY_DOCUMENTS_COLLECTION, &[])?)?;
-Ok(Value::Null)
-})
-.declare();
+        .attribute("Document", named! {})
+        .property(property("id")
+            .attribute("Id", named! {}))
+        .property(property("coll")
+            .attribute("EmbedMany", named! { collectionClass: MY_EMBEDS_COLLECTION, targetDocument: EMBEDDED_DOCUMENT_IN_CUSTOM_COLLECTION }))
+        .property(property("boring")
+            .attribute("EmbedMany", named! { targetDocument: EMBEDDED_DOCUMENT_IN_CUSTOM_COLLECTION }))
+        .property(property("refMany")
+            .attribute("ReferenceMany", named! { collectionClass: MY_DOCUMENTS_COLLECTION, orphanRemoval: true, targetDocument: DOCUMENT_WITH_CUSTOM_COLLECTION }))
+        .property(property("inverseRefMany")
+            .attribute("ReferenceMany", named! { collectionClass: "\\Doctrine\\ODM\\MongoDB\\Tests\\Functional\\MyDocumentsCollection", mappedBy: "refMany", targetDocument: DOCUMENT_WITH_CUSTOM_COLLECTION }))
+        .method("__construct", |this, _| {
+        this.set("boring", new(ARRAY_COLLECTION, &[])?)?;
+        this.set("coll", new(MY_EMBEDS_COLLECTION, &[])?)?;
+        this.set("refMany", new(MY_DOCUMENTS_COLLECTION, &[])?)?;
+        this.set("inverseRefMany", new(MY_DOCUMENTS_COLLECTION, &[])?)?;
+        Ok(Value::Null)
+    })
+        .declare();
     class(EMBEDDED_DOCUMENT_IN_CUSTOM_COLLECTION)
         .attribute("EmbeddedDocument", named! {})
         .property(property("name").attribute("Field", named! { r#type: "string" }))
@@ -147,9 +147,9 @@ fn testCollectionClassHasToImplementCommonInterface() {
         |_| {
             let cm = new(CLASS_METADATA, args!["stdClass"])?;
             expect_exception(MAPPING_EXCEPTION).message(format!("stdClass used as custom collection class for stdClass::assoc has to implement Doctrine\\Common\\Collections\\Collection interface.")).thrown_by(|| {
-cm.call("mapField", args![array! { "fieldName" => "assoc", "reference" => true, "type" => "many", "collectionClass" => STD_CLASS }])?;
-Ok(())
-})?;
+                cm.call("mapField", args![array! { "fieldName" => "assoc", "reference" => true, "type" => "many", "collectionClass" => STD_CLASS }])?;
+                Ok(())
+            })?;
             Ok(())
         },
     );

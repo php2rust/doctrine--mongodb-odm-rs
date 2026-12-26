@@ -134,3 +134,16 @@ pub(super) fn class_from_input(input: &Input) -> Result<Option<String>> {
         _ => None,
     })
 }
+
+/// The option `--wait`.
+pub(super) fn wait_option(command: &mut Command) -> Result<()> {
+    command.add_option(
+        "wait",
+        Shortcut::None,
+        Some(input_option::VALUE_OPTIONAL),
+        "Wait until search indexes become queryable. Accepts a duration (e.g. \"1minute\", \"1 hour\", \"30 seconds\") or a positive number of milliseconds. Defaults to 5 minutes when passed without a value.",
+        Value::Bool(false),
+        SuggestedValues::None,
+    )?;
+    Ok(())
+}

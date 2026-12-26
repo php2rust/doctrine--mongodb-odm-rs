@@ -71,17 +71,17 @@ pub fn declare() {
         .property(property("email").attribute("Field", named! { r#type: "string" }))
         .declare();
     class(PARTIAL_INDEX_ON_DOCUMENT_TEST)
-.attribute("Document", named! {})
-.attribute("UniqueIndex", named! { keys: array! { "username" => "asc" }, partialFilterExpression: array! { "counter" => array! { "$gt" => 5 } } })
-.property(property("id")
-.attribute("Id", named! {}))
-.property(property("username")
-.attribute("Field", named! { r#type: "string" }))
-.property(property("email")
-.attribute("Field", named! { r#type: "string" }))
-.property(property("counter")
-.attribute("Field", named! { r#type: "int" }))
-.declare();
+        .attribute("Document", named! {})
+        .attribute("UniqueIndex", named! { keys: array! { "username" => "asc" }, partialFilterExpression: array! { "counter" => array! { "$gt" => 5 } } })
+        .property(property("id")
+            .attribute("Id", named! {}))
+        .property(property("username")
+            .attribute("Field", named! { r#type: "string" }))
+        .property(property("email")
+            .attribute("Field", named! { r#type: "string" }))
+        .property(property("counter")
+            .attribute("Field", named! { r#type: "int" }))
+        .declare();
     class(MULTIPLE_FIELDS_UNIQUE_INDEX_TEST)
         .attribute("Document", named! {})
         .attribute(
@@ -123,15 +123,15 @@ pub fn declare() {
         .property(property("email").attribute("Field", named! { r#type: "string" }))
         .declare();
     class(MULTIPLE_FIELDS_UNIQUE_SPARSE_INDEX_TEST)
-.attribute("Document", named! {})
-.attribute("UniqueIndex", named! { keys: array! { "username" => "asc", "email" => "asc" }, options: array! { "sparse" => true } })
-.property(property("id")
-.attribute("Id", named! {}))
-.property(property("username")
-.attribute("Field", named! { r#type: "string" }))
-.property(property("email")
-.attribute("Field", named! { r#type: "string" }))
-.declare();
+        .attribute("Document", named! {})
+        .attribute("UniqueIndex", named! { keys: array! { "username" => "asc", "email" => "asc" }, options: array! { "sparse" => true } })
+        .property(property("id")
+            .attribute("Id", named! {}))
+        .property(property("username")
+            .attribute("Field", named! { r#type: "string" }))
+        .property(property("email")
+            .attribute("Field", named! { r#type: "string" }))
+        .declare();
     class(MULTIPLE_FIELD_INDEXES)
         .attribute("Document", named! {})
         .property(property("id").attribute("Id", named! {}))
@@ -205,12 +205,12 @@ pub fn declare() {
         )
         .declare();
     class(DOCUMENT_WITH_INDEX_IN_DISCRIMINATED_EMBEDS)
-.attribute("Document", named! {})
-.property(property("id")
-.attribute("Id", named! {}))
-.property(property("embedded")
-.attribute("EmbedOne", named! { discriminatorMap: array! { "d1" => EMBEDDED_DOCUMENT_WITH_INDEXES, "d2" => YET_ANOTHER_EMBEDDED_DOCUMENT_WITH_INDEX } }))
-.declare();
+        .attribute("Document", named! {})
+        .property(property("id")
+            .attribute("Id", named! {}))
+        .property(property("embedded")
+            .attribute("EmbedOne", named! { discriminatorMap: array! { "d1" => EMBEDDED_DOCUMENT_WITH_INDEXES, "d2" => YET_ANOTHER_EMBEDDED_DOCUMENT_WITH_INDEX } }))
+        .declare();
     class(GEO_INDEX_DOCUMENT)
         .attribute("Document", named! {})
         .attribute(

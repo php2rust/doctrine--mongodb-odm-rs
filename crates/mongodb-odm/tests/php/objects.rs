@@ -834,7 +834,7 @@ impl Native for MetadataFactoryHandle {
             // The factory reads it from the document manager.
             "setconfiguration" => Ok(Value::Null),
             "setmetadatafor" => (|| {
-                factory.set_metadata_for(argument(a, 0)?, argument(a, 1)?);
+                factory.set_metadata_for(argument(a, 0)?, argument(a, 1)?)?;
                 Ok(Value::Null)
             })(),
             _ => return None,
@@ -962,6 +962,9 @@ impl Native for Arc<ClassMetadata> {
     }
 
     fn get(&self, name: &str) -> Option<R> {
+        if name == "reflClass" {
+            return Some(Ok(super::library::reflection_class(self.name())));
+        }
         if name == "reflFields" {
             return Some(super::bases::ReflectionFieldsHandle(self.clone()).into_php());
         }

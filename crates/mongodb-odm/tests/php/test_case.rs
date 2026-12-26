@@ -148,7 +148,9 @@ fn run_set(class: &'static TestClass, test: &str, set: &str, body: impl Fn(&Case
     }
     eprintln!("{}::{test}{set}", class.name);
     let short = class.name.rsplit('\\').next().unwrap();
-    if ATLAS.contains(&short) && std::env::var("DOCTRINE_MONGODB_ATLAS").is_err() {
+    let atlas = ATLAS.contains(&short)
+        || (short.ends_with("CommandTest") && test.ends_with("IncludesSearchIndex"));
+    if atlas && std::env::var("DOCTRINE_MONGODB_ATLAS").is_err() {
         eprintln!("skipped: DOCTRINE_MONGODB_ATLAS is not set");
         return;
     }
@@ -181,7 +183,7 @@ impl Drop for DefaultTypes {
     }
 }
 
-/// Upstream's tests of the group `atlas`: they need a server with Atlas
+/// Upstream's tests of the group `atlas` (and one of each command): they need a server with Atlas
 /// Search.
 const ATLAS: [&str; 3] = [
     "AtlasSearchTest",

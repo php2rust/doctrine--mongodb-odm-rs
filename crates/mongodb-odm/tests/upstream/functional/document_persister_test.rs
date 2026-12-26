@@ -41,22 +41,22 @@ const INVALID_ARGUMENT_EXCEPTION: &str = "InvalidArgumentException";
 /// The classes of the file.
 pub fn declare() {
     class(DOCUMENT_PERSISTER_TEST_DOCUMENT)
-.attribute("Document", named! {})
-.property(property("id")
-.attribute("Id", named! {}))
-.property(property("name")
-.attribute("Field", named! { name: "dbName", r#type: "string" }))
-.property(property("association")
-.attribute("EmbedOne", named! { targetDocument: ABSTRACT_DOCUMENT_PERSISTER_TEST_DOCUMENT_ASSOCIATION, discriminatorField: "type", name: "associationName" }))
-.property(property("simpleRef")
-.attribute("ReferenceOne", named! { targetDocument: DOCUMENT_PERSISTER_TEST_HASH_ID_DOCUMENT, storeAs: "id" }))
-.property(property("semiComplexRef")
-.attribute("ReferenceOne", named! { targetDocument: DOCUMENT_PERSISTER_TEST_HASH_ID_DOCUMENT, storeAs: "dbRef" }))
-.property(property("complexRef")
-.attribute("ReferenceOne", named! { targetDocument: DOCUMENT_PERSISTER_TEST_HASH_ID_DOCUMENT, storeAs: "dbRefWithDb" }))
-.property(property("embeddedRef")
-.attribute("ReferenceOne", named! { targetDocument: DOCUMENT_PERSISTER_TEST_HASH_ID_DOCUMENT, storeAs: "ref" }))
-.declare();
+        .attribute("Document", named! {})
+        .property(property("id")
+            .attribute("Id", named! {}))
+        .property(property("name")
+            .attribute("Field", named! { name: "dbName", r#type: "string" }))
+        .property(property("association")
+            .attribute("EmbedOne", named! { targetDocument: ABSTRACT_DOCUMENT_PERSISTER_TEST_DOCUMENT_ASSOCIATION, discriminatorField: "type", name: "associationName" }))
+        .property(property("simpleRef")
+            .attribute("ReferenceOne", named! { targetDocument: DOCUMENT_PERSISTER_TEST_HASH_ID_DOCUMENT, storeAs: "id" }))
+        .property(property("semiComplexRef")
+            .attribute("ReferenceOne", named! { targetDocument: DOCUMENT_PERSISTER_TEST_HASH_ID_DOCUMENT, storeAs: "dbRef" }))
+        .property(property("complexRef")
+            .attribute("ReferenceOne", named! { targetDocument: DOCUMENT_PERSISTER_TEST_HASH_ID_DOCUMENT, storeAs: "dbRefWithDb" }))
+        .property(property("embeddedRef")
+            .attribute("ReferenceOne", named! { targetDocument: DOCUMENT_PERSISTER_TEST_HASH_ID_DOCUMENT, storeAs: "ref" }))
+        .declare();
     class(DOCUMENT_PERSISTER_TEST_DOCUMENT_WITH_VERSION)
         .attribute("Document", named! {})
         .property(property("id").attribute("Id", named! {}))
@@ -69,17 +69,17 @@ pub fn declare() {
         )
         .declare();
     class(ABSTRACT_DOCUMENT_PERSISTER_TEST_DOCUMENT_ASSOCIATION).is_abstract()
-.attribute("EmbeddedDocument", named! {})
-.attribute("InheritanceType", named! { value: "SINGLE_COLLECTION" })
-.attribute("DiscriminatorField", named! { value: "type" })
-.attribute("DiscriminatorMap", named! { value: array! { "reference" => DOCUMENT_PERSISTER_TEST_DOCUMENT_REFERENCE, "embed" => DOCUMENT_PERSISTER_TEST_DOCUMENT_EMBED } })
-.property(property("id")
-.attribute("Id", named! {}))
-.property(property("nested")
-.attribute("EmbedOne", named! { name: "nestedName" }))
-.property(property("association")
-.attribute("EmbedOne", named! { targetDocument: ABSTRACT_DOCUMENT_PERSISTER_TEST_DOCUMENT_ASSOCIATION, discriminatorField: "type", name: "associationName" }))
-.declare();
+        .attribute("EmbeddedDocument", named! {})
+        .attribute("InheritanceType", named! { value: "SINGLE_COLLECTION" })
+        .attribute("DiscriminatorField", named! { value: "type" })
+        .attribute("DiscriminatorMap", named! { value: array! { "reference" => DOCUMENT_PERSISTER_TEST_DOCUMENT_REFERENCE, "embed" => DOCUMENT_PERSISTER_TEST_DOCUMENT_EMBED } })
+        .property(property("id")
+            .attribute("Id", named! {}))
+        .property(property("nested")
+            .attribute("EmbedOne", named! { name: "nestedName" }))
+        .property(property("association")
+            .attribute("EmbedOne", named! { targetDocument: ABSTRACT_DOCUMENT_PERSISTER_TEST_DOCUMENT_ASSOCIATION, discriminatorField: "type", name: "associationName" }))
+        .declare();
     class(DOCUMENT_PERSISTER_TEST_DOCUMENT_REFERENCE)
         .extends(ABSTRACT_DOCUMENT_PERSISTER_TEST_DOCUMENT_ASSOCIATION)
         .attribute("EmbeddedDocument", named! {})
@@ -148,14 +148,14 @@ pub fn declare() {
         })
         .declare();
     class(DOCUMENT_PERSISTER_CUSTOM_ID_TYPE).extends(TYPE).is_final()
-.method("closureToPHP", |_, _| {
-sprintf(args!["\n            $type = \\%s::getType($typeIdentifier);\n            $return = $type->convertToPHPValue($value);", TYPE])
-})
-.method("convertToDatabaseValue", |_, a| {
-let value = param(a, 0);
-if value.is(OBJECT_ID) {
-return Ok(value.clone());
-}
+        .method("closureToPHP", |_, _| {
+        sprintf(args!["\n            $type = \\%s::getType($typeIdentifier);\n            $return = $type->convertToPHPValue($value);", TYPE])
+    })
+        .method("convertToDatabaseValue", |_, a| {
+        let value = param(a, 0);
+        if value.is(OBJECT_ID) {
+            return Ok(value.clone());
+        }
 
 
 if value.is(DOCUMENT_PERSISTER_CUSTOM_TYPED_ID) {
@@ -165,7 +165,7 @@ return new(OBJECT_ID, args![value.call("toString", &[])?]);
 
 return throw(call_static(DOCUMENT_PERSISTER_CUSTOM_ID_TYPE, "createException", args![value])?);
 })
-.method("convertToPHPValue", |_, a| {
+        .method("convertToPHPValue", |_, a| {
 let value = param(a, 0);
 if value.is(DOCUMENT_PERSISTER_CUSTOM_TYPED_ID) {
 return Ok(value.clone());
@@ -179,11 +179,11 @@ return call_static(DOCUMENT_PERSISTER_CUSTOM_TYPED_ID, "fromString", args![text(
 
 return throw(call_static(DOCUMENT_PERSISTER_CUSTOM_ID_TYPE, "createException", args![value])?);
 })
-.static_method("createException", |a| {
+        .static_method("createException", |a| {
 let value = param(a, 0);
 new(INVALID_ARGUMENT_EXCEPTION, args![sprintf(args![r#"Expected "%s" or "%s", got "%s""#, DOCUMENT_PERSISTER_CUSTOM_TYPED_ID, OBJECT_ID, get_debug_type(args![value])?])?])
 })
-.declare();
+        .declare();
     class(DOCUMENT_PERSISTER_TEST_DOCUMENT_WITH_CUSTOM_ID)
         .attribute("Document", named! {})
         .property(property("id").private().attribute(
@@ -198,20 +198,20 @@ new(INVALID_ARGUMENT_EXCEPTION, args![sprintf(args![r#"Expected "%s" or "%s", go
         .method("getId", |this, _| this.get("id"))
         .declare();
     class(DOCUMENT_PERSISTER_TEST_DOCUMENT_WITH_REFERENCE_TO_DOCUMENT_WITH_CUSTOM_ID)
-.attribute("Document", named! {})
-.property(property("id").private()
-.attribute("Id", named! {}))
-.property(property("documentWithCustomId").private()
-.attribute("ReferenceOne", named! { targetDocument: DOCUMENT_PERSISTER_TEST_DOCUMENT_WITH_CUSTOM_ID, storeAs: "id" }))
-.method("__construct", |this, a| {
+        .attribute("Document", named! {})
+        .property(property("id").private()
+            .attribute("Id", named! {}))
+        .property(property("documentWithCustomId").private()
+            .attribute("ReferenceOne", named! { targetDocument: DOCUMENT_PERSISTER_TEST_DOCUMENT_WITH_CUSTOM_ID, storeAs: "id" }))
+        .method("__construct", |this, a| {
 let document_with_custom_id = param(a, 0);
 this.set("documentWithCustomId", &document_with_custom_id)?;
 Ok(Value::Null)
 })
-.method("getId", |this, _| {
+        .method("getId", |this, _| {
 this.get("id")
 })
-.declare();
+        .declare();
 }
 
 const TEST: TestClass = TestClass {
@@ -709,38 +709,38 @@ fn queryProviderForDocumentWithReferenceToDocumentWithCustomTypedId(_: &Case, _:
     });
 
     yielded.pair("Direct comparison", array![{
-let get_reference = get_reference.clone();
-closure(move |a| {
-let dm = param(a, 0);
-let ref_value = get_reference.invoke(args![dm])?;
+        let get_reference = get_reference.clone();
+        closure(move |a| {
+            let dm = param(a, 0);
+            let ref_value = get_reference.invoke(args![dm])?;
 
 
-Ok(array! { "query" => array! { "documentWithCustomId" => ref_value }, "expected" => array! { "documentWithCustomId" => new(OBJECT_ID, args![ref_value.call("getId", &[])?.call("toString", &[])?])? } })
-})
-}]);
+            Ok(array! { "query" => array! { "documentWithCustomId" => ref_value }, "expected" => array! { "documentWithCustomId" => new(OBJECT_ID, args![ref_value.call("getId", &[])?.call("toString", &[])?])? } })
+        })
+    }]);
 
     yielded.pair("Operator with single value", array![{
-let get_reference = get_reference.clone();
-closure(move |a| {
-let dm = param(a, 0);
-let ref_value = get_reference.invoke(args![dm])?;
+        let get_reference = get_reference.clone();
+        closure(move |a| {
+            let dm = param(a, 0);
+            let ref_value = get_reference.invoke(args![dm])?;
 
 
-Ok(array! { "query" => array! { "documentWithCustomId" => array! { "$ne" => ref_value } }, "expected" => array! { "documentWithCustomId" => array! { "$ne" => new(OBJECT_ID, args![ref_value.call("getId", &[])?.call("toString", &[])?])? } } })
-})
-}]);
+            Ok(array! { "query" => array! { "documentWithCustomId" => array! { "$ne" => ref_value } }, "expected" => array! { "documentWithCustomId" => array! { "$ne" => new(OBJECT_ID, args![ref_value.call("getId", &[])?.call("toString", &[])?])? } } })
+        })
+    }]);
 
     yielded.pair("Operator with multiple values", array![{
-let get_reference = get_reference.clone();
-closure(move |a| {
-let dm = param(a, 0);
-let ref1 = get_reference.invoke(args![dm])?;
-let ref2 = get_reference.invoke(args![dm])?;
+        let get_reference = get_reference.clone();
+        closure(move |a| {
+            let dm = param(a, 0);
+            let ref1 = get_reference.invoke(args![dm])?;
+            let ref2 = get_reference.invoke(args![dm])?;
 
 
-Ok(array! { "query" => array! { "documentWithCustomId" => array! { "$in" => array![ref1, ref2] } }, "expected" => array! { "documentWithCustomId" => array! { "$in" => array![new(OBJECT_ID, args![ref1.call("getId", &[])?.call("toString", &[])?])?, new(OBJECT_ID, args![ref2.call("getId", &[])?.call("toString", &[])?])?] } } })
-})
-}]);
+            Ok(array! { "query" => array! { "documentWithCustomId" => array! { "$in" => array![ref1, ref2] } }, "expected" => array! { "documentWithCustomId" => array! { "$in" => array![new(OBJECT_ID, args![ref1.call("getId", &[])?.call("toString", &[])?])?, new(OBJECT_ID, args![ref2.call("getId", &[])?.call("toString", &[])?])?] } } })
+        })
+    }]);
     Ok(yielded.finish())
 }
 

@@ -53,11 +53,11 @@ pub fn declare() {
         ))
         .declare();
     class(GH1344_LONG_INDEX_NAME_EMBEDDED)
-.attribute("EmbeddedDocument", named! {})
-.attribute("Index", named! { keys: array! { "property" => "asc" }, name: "this_is_a_really_long_name_that_will_cause_problems_for_whoever_tries_to_use_it_whether_in_an_embedded_field_or_not" })
-.property(property("property")
-.attribute("Field", named! {}))
-.declare();
+        .attribute("EmbeddedDocument", named! {})
+        .attribute("Index", named! { keys: array! { "property" => "asc" }, name: "this_is_a_really_long_name_that_will_cause_problems_for_whoever_tries_to_use_it_whether_in_an_embedded_field_or_not" })
+        .property(property("property")
+            .attribute("Field", named! {}))
+        .declare();
 }
 
 const TEST: TestClass = TestClass {

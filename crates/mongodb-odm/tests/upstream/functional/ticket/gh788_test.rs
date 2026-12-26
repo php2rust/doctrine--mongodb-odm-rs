@@ -29,43 +29,43 @@ const ARRAY_COLLECTION: &str = "Doctrine\\Common\\Collections\\ArrayCollection";
 /// The classes of the file.
 pub fn declare() {
     class(GH788_DOCUMENT)
-.attribute("Document", named! {})
-.property(property("id")
-.attribute("Id", named! {}))
-.property(property("externEmbedMany")
-.attribute("EmbedMany", named! { targetDocument: GH788_EXTERN_EMBED_LISTED }))
-.property(property("externEmbedOne")
-.attribute("EmbedOne", named! { targetDocument: GH788_EXTERN_EMBED_LISTED }))
-.property(property("externRefMany")
-.attribute("ReferenceMany", named! { targetDocument: GH788_EXTERN_REF_LISTED, cascade: "all" }))
-.property(property("externRefOne")
-.attribute("ReferenceOne", named! { targetDocument: GH788_EXTERN_REF_LISTED, cascade: "all" }))
-.property(property("inlineEmbedMany")
-.attribute("EmbedMany", named! { discriminatorField: "type", discriminatorMap: array! { "b" => GH788_INLINE_EMBED_LISTED } }))
-.property(property("inlineEmbedOne")
-.attribute("EmbedOne", named! { discriminatorField: "type", discriminatorMap: array! { "b" => GH788_INLINE_EMBED_LISTED } }))
-.property(property("inlineRefMany")
-.attribute("ReferenceMany", named! { discriminatorField: "type", discriminatorMap: array! { "c" => GH788_INLINE_REF_LISTED }, cascade: "all" }))
-.property(property("inlineRefOne")
-.attribute("ReferenceOne", named! { discriminatorField: "type", discriminatorMap: array! { "c" => GH788_INLINE_REF_LISTED }, cascade: "all" }))
-.property(property("noTargetEmbedMany")
-.attribute("EmbedMany", named! {}))
-.property(property("noTargetEmbedOne")
-.attribute("EmbedOne", named! {}))
-.property(property("noTargetRefMany")
-.attribute("ReferenceMany", named! { cascade: "all" }))
-.property(property("noTargetRefOne")
-.attribute("ReferenceOne", named! { cascade: "all" }))
-.method("__construct", |this, _| {
-this.set("externEmbedMany", new(ARRAY_COLLECTION, &[])?)?;
-this.set("externRefMany", new(ARRAY_COLLECTION, &[])?)?;
-this.set("inlineEmbedMany", new(ARRAY_COLLECTION, &[])?)?;
-this.set("inlineRefMany", new(ARRAY_COLLECTION, &[])?)?;
-this.set("noTargetEmbedMany", new(ARRAY_COLLECTION, &[])?)?;
-this.set("noTargetRefMany", new(ARRAY_COLLECTION, &[])?)?;
-Ok(Value::Null)
-})
-.declare();
+        .attribute("Document", named! {})
+        .property(property("id")
+            .attribute("Id", named! {}))
+        .property(property("externEmbedMany")
+            .attribute("EmbedMany", named! { targetDocument: GH788_EXTERN_EMBED_LISTED }))
+        .property(property("externEmbedOne")
+            .attribute("EmbedOne", named! { targetDocument: GH788_EXTERN_EMBED_LISTED }))
+        .property(property("externRefMany")
+            .attribute("ReferenceMany", named! { targetDocument: GH788_EXTERN_REF_LISTED, cascade: "all" }))
+        .property(property("externRefOne")
+            .attribute("ReferenceOne", named! { targetDocument: GH788_EXTERN_REF_LISTED, cascade: "all" }))
+        .property(property("inlineEmbedMany")
+            .attribute("EmbedMany", named! { discriminatorField: "type", discriminatorMap: array! { "b" => GH788_INLINE_EMBED_LISTED } }))
+        .property(property("inlineEmbedOne")
+            .attribute("EmbedOne", named! { discriminatorField: "type", discriminatorMap: array! { "b" => GH788_INLINE_EMBED_LISTED } }))
+        .property(property("inlineRefMany")
+            .attribute("ReferenceMany", named! { discriminatorField: "type", discriminatorMap: array! { "c" => GH788_INLINE_REF_LISTED }, cascade: "all" }))
+        .property(property("inlineRefOne")
+            .attribute("ReferenceOne", named! { discriminatorField: "type", discriminatorMap: array! { "c" => GH788_INLINE_REF_LISTED }, cascade: "all" }))
+        .property(property("noTargetEmbedMany")
+            .attribute("EmbedMany", named! {}))
+        .property(property("noTargetEmbedOne")
+            .attribute("EmbedOne", named! {}))
+        .property(property("noTargetRefMany")
+            .attribute("ReferenceMany", named! { cascade: "all" }))
+        .property(property("noTargetRefOne")
+            .attribute("ReferenceOne", named! { cascade: "all" }))
+        .method("__construct", |this, _| {
+        this.set("externEmbedMany", new(ARRAY_COLLECTION, &[])?)?;
+        this.set("externRefMany", new(ARRAY_COLLECTION, &[])?)?;
+        this.set("inlineEmbedMany", new(ARRAY_COLLECTION, &[])?)?;
+        this.set("inlineRefMany", new(ARRAY_COLLECTION, &[])?)?;
+        this.set("noTargetEmbedMany", new(ARRAY_COLLECTION, &[])?)?;
+        this.set("noTargetRefMany", new(ARRAY_COLLECTION, &[])?)?;
+        Ok(Value::Null)
+    })
+        .declare();
     class(GH788_DOCUMENT_LISTED)
         .extends(GH788_DOCUMENT)
         .attribute("Document", named! {})

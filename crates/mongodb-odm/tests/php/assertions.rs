@@ -231,7 +231,21 @@ fn count(value: &Value) -> R<i64> {
         Value::Object(object)
             if object.php_count().is_none() && object.call_method("count", &[]).is_none() =>
         {
-            Ok(i64::try_from(value.each()?.len()).unwrap())
+            if !value.is("Iterator") {
+                return Ok(i64::try_from(value.each()?.len()).unwrap());
+            }
+            // The iterator goes back to where it was.
+            let key = value.call("key", &[])?;
+            let count = value.each()?.len();
+            if !key.is_null() {
+                value.call("rewind", &[])?;
+                while value.call("valid", &[])?.is_truthy()
+                    && !super::identical(&key, value.call("key", &[])?)
+                {
+                    value.call("next", &[])?;
+                }
+            }
+            Ok(i64::try_from(count).unwrap())
         }
         _ => value.count(),
     }
