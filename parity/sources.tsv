@@ -136,6 +136,7 @@ crates/mongodb-odm/src/event.rs	doctrine/mongodb-odm	src/Event/OnFlushEventArgs.
 crates/mongodb-odm/src/event.rs	doctrine/mongodb-odm	src/Event/PostFlushEventArgs.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
 crates/mongodb-odm/src/event.rs	doctrine/mongodb-odm	src/Event/OnClearEventArgs.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
 crates/mongodb-odm/src/event.rs	doctrine/mongodb-odm	src/Event/PreLoadEventArgs.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
+crates/mongodb-odm/src/event.rs	doctrine/mongodb-odm	src/Event/PostCollectionLoadEventArgs.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
 crates/mongodb-odm/src/event.rs	doctrine/mongodb-odm	src/Event/DocumentNotFoundEventArgs.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
 crates/mongodb-odm/src/event.rs	doctrine/mongodb-odm	src/Event/OnClassMetadataNotFoundEventArgs.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
 crates/mongodb-odm/src/hydrator.rs	doctrine/mongodb-odm	src/Hydrator/HydratorFactory.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
@@ -258,6 +259,7 @@ crates/mongodb-odm/src/repository.rs	doctrine/mongodb-odm	src/Repository/Documen
 crates/mongodb-odm/src/repository.rs	doctrine/mongodb-odm	src/Repository/RepositoryFactory.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
 crates/mongodb-odm/src/repository.rs	doctrine/mongodb-odm	src/Repository/AbstractRepositoryFactory.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
 crates/mongodb-odm/src/repository.rs	doctrine/mongodb-odm	src/Repository/DefaultRepositoryFactory.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
+crates/mongodb-odm/src/repository.rs	doctrine/mongodb-odm	src/Repository/ViewRepository.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
 crates/mongodb-odm/src/repository/grid_fs.rs	doctrine/mongodb-odm	src/Repository/DefaultGridFSRepository.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
 crates/mongodb-odm/src/repository/grid_fs.rs	doctrine/mongodb-odm	src/Repository/GridFSRepository.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
 crates/mongodb-odm/src/repository/grid_fs.rs	doctrine/mongodb-odm	src/Repository/UploadOptions.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
@@ -321,6 +323,8 @@ crates/mongodb-odm/tests/document_manager_test.rs	doctrine/mongodb-odm	tests/Tes
 crates/mongodb-odm/tests/document_repository_test.rs	doctrine/mongodb-odm	tests/Tests/DocumentRepositoryTest.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
 crates/mongodb-odm/tests/functional/references_test.rs	doctrine/mongodb-odm	tests/Tests/Functional/ReferencesTest.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
 crates/mongodb-odm/tests/functional/remove_test.rs	doctrine/mongodb-odm	tests/Tests/Functional/RemoveTest.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
+crates/mongodb-odm/tests/mapping/simplified_xml_driver_test.rs	doctrine/mongodb-odm	tests/Tests/Mapping/Symfony/AbstractDriverTestCase.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
+crates/mongodb-odm/tests/mapping/simplified_xml_driver_test.rs	doctrine/mongodb-odm	tests/Tests/Mapping/Symfony/XmlDriverTest.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
 crates/mongodb-odm/tests/php/test_case.rs	doctrine/mongodb-odm	tests/Tests/BaseTestCase.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
 crates/mongodb-odm/tests/proxy/factory/proxy_factory_test.rs	doctrine/mongodb-odm	tests/Tests/Proxy/Factory/ProxyFactoryTest.php	2f95a18734d8c93a22ed80705173508c5a3a8e15
 crates/mongodb-odm/tests/schema_manager_test.rs	doctrine/mongodb-odm	tests/Tests/SchemaManagerTest.php	2f95a18734d8c93a22ed80705173508c5a3a8e15

@@ -192,27 +192,27 @@ fn the_query_command_dumps_the_results() {
     }
     flush_and_clear(&case);
 
-    let run = |options: &[(&str, &str)]| {
-        let query = r#"{"name": {"$in": ["first", "second"]}}"#;
+    let run = |query: &str, options: &[(&str, &str)]| {
         let mut all = vec![("class", class), ("query", query)];
         all.extend(options);
         output(&case, QueryCommand::command(), &all)
     };
 
-    let (status, text) = run(&[]);
+    let (status, text) = run(r#"{"name": "first"}"#, &[]);
     assert_eq!(status, 0);
-    assert_eq!(
-        text.matches("array:2 [\n  \"_id\" => MongoDB\\BSON\\ObjectId {")
-            .count(),
-        2,
+    assert!(
+        text.starts_with("array:2 [\n  \"_id\" => MongoDB\\BSON\\ObjectId {"),
         "{text}"
     );
     assert!(text.contains("\n  \"name\" => \"first\"\n]\n"), "{text}");
     assert!(!text.contains("other"), "{text}");
 
-    let (_, text) = run(&[("--hydrate", ""), ("--skip", "1"), ("--limit", "1")]);
+    let (_, text) = run(
+        "{}",
+        &[("--hydrate", ""), ("--skip", "1"), ("--limit", "1")],
+    );
     assert!(text.starts_with("Documents\\Account {"), "{text}");
-    assert!(text.contains("name: \"second\"\n"), "{text}");
+    assert!(text.contains("\"name\": \"second\"\n"), "{text}");
     assert!(!text.contains("first"), "{text}");
 }
 

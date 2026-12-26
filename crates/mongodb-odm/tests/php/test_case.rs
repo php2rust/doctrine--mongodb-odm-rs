@@ -4,7 +4,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock, RwLockReadGuard};
 
 use php2rs_compatibility_tools::value::PhpObject;
 use php2rs_compatibility_tools::value::version::version_compare;
@@ -88,6 +88,11 @@ static FAIL_POINTS: Mutex<()> = Mutex::new(());
 /// The field types are global: the tests that change them run alone.
 static TYPES: RwLock<()> = RwLock::new(());
 
+/// Keeps the types as they are.
+pub fn shared_types() -> RwLockReadGuard<'static, ()> {
+    TYPES.read().unwrap_or_else(PoisonError::into_inner)
+}
+
 /// Such tests.
 const CHANGE_TYPES: [&str; 5] = [
     "DocumentPersisterTest",
@@ -158,7 +163,7 @@ fn run_set(class: &'static TestClass, test: &str, set: &str, body: impl Fn(&Case
     if CHANGE_TYPES.contains(&short) {
         _alone = Some(TYPES.write().unwrap_or_else(PoisonError::into_inner));
     } else {
-        _shared = Some(TYPES.read().unwrap_or_else(PoisonError::into_inner));
+        _shared = Some(shared_types());
     }
     let _released = FailPoint;
     let _types = _alone.is_some().then_some(DefaultTypes);

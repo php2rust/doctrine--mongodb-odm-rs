@@ -40,7 +40,7 @@ on MongoDB 7.0 as a replica set. Not yet approved by the owner.
 | 28 | A search index `<field>` in a `<field>` of an XML mapping never ends. | It works. | PHP calls the same function again with the same element. | None |
 | 29 | `unserialize()` restores documents that point to each other. | It does not restore the cycle. | A limit of `php2rs-compatibility-tools`. | None |
 | 30 | Each deprecated method or argument triggers its deprecation. | The same, but without the deprecated methods that the port does not have: the methods of `Configuration` for the cache classes of doctrine/cache and for the class of the metadata factory, `Stage::execute()`, `OnClearEventArgs::clearsAllEntities()` and `getEntityClass()`. `OnClearEventArgs::getDocumentClass()` triggers nothing. | Upstream removes them in version 3.0. | `document_manager_test.rs` |
-| 31 | `odm:query` is always there. | It needs the cargo feature `query-command`. | It needs the port of `symfony/var-dumper`, which has many dependencies. | `commands_test.rs` |
+| 31 | `odm:query` is always there. With `--hydrate` it shows if a property is private (`-name`). | It needs the cargo feature `query-command`. It shows all properties of a document as dynamic ones (`+"name"`). | It needs the port of `symfony/var-dumper`, which has many dependencies. The object interface does not tell if a property is private. | `commands_test.rs` |
 | 32 | The `uuid` type needs `symfony/uid`. | It needs the cargo feature `uid`. | Same as the optional PHP package. | `binary_uuid_type_test.rs` |
 
 The 83 upstream tests that are not ported have their reason in
