@@ -2,8 +2,7 @@
 //!
 //! Upstream: none
 
-use php2rs_compatibility_tools::value::Thrown;
-use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Thrown, Value};
 use php2rs_doctrine_persistence::php_reflection;
 
 use super::{R, ToValue, objects, text};
@@ -32,16 +31,13 @@ impl PhpObject for Exception {
         Some(Ok(match name {
             "getMessage" => Value::String(self.0.message.clone()),
             "getCode" => Value::Int(self.0.code),
-            "getPrevious" => self
-                .0
-                .previous
-                .as_ref()
-                .map_or(Value::Null, |previous| exception(&previous.as_ref().clone())),
+            "getPrevious" => self.0.previous.as_ref().map_or(Value::Null, |previous| {
+                exception(&previous.as_ref().clone())
+            }),
             _ => {
                 let property = name.strip_prefix("get")?;
                 let mut letters = property.chars();
-                let property =
-                    letters.next()?.to_ascii_lowercase().to_string() + letters.as_str();
+                let property = letters.next()?.to_ascii_lowercase().to_string() + letters.as_str();
                 self.0.property(&property)?.clone()
             }
         }))

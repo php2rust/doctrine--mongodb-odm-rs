@@ -502,7 +502,8 @@ fn repository_class_name(
         .to_owned()
     });
     let is = |class: &str| {
-        repository_class.eq_ignore_ascii_case(class) || php_reflection::is_a(&repository_class, class)
+        repository_class.eq_ignore_ascii_case(class)
+            || php_reflection::is_a(&repository_class, class)
     };
     let required = if file {
         DocumentRepository::GRID_FS_REPOSITORY

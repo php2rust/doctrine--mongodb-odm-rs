@@ -81,7 +81,10 @@ fn testGetMetadataFactory() {
 fn testGetConfiguration() {
     let t = setup("DocumentManagerTest::testGetConfiguration");
     assert_instance_of::<Configuration>(&*t.dm.get_configuration());
-    assert!(Arc::ptr_eq(&t.dm.get_configuration(), &t.dm.get_configuration()));
+    assert!(Arc::ptr_eq(
+        &t.dm.get_configuration(),
+        &t.dm.get_configuration()
+    ));
 }
 
 #[test]

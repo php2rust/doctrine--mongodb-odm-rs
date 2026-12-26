@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 
 use php2rs_compatibility_tools::value::PhpObject;
 
-use super::{Php, PhpArray, R, ToValue, Value, args, assertions, closure, error, text};
+use super::{Php, PhpArray, R, ToValue, Value, args, assertions, closure, error, ops, text};
 
 /// How often a method can be called.
 #[derive(Debug, Clone, Copy)]
@@ -78,7 +78,8 @@ pub fn at_least_once() -> Value {
     matcher(Times::AtLeast(1))
 }
 
-pub fn exactly(times: i64) -> Value {
+pub fn exactly(times: impl ToValue) -> Value {
+    let times = ops::to_int(&times.to_value());
     matcher(Times::Exactly(usize::try_from(times).unwrap()))
 }
 
@@ -213,7 +214,11 @@ impl PhpObject for Invocation {
                     Ok(Value::Null)
                 }));
             }
-            _ => return Some(error(format!("Call to undefined method {name}() of a mock"))),
+            _ => {
+                return Some(error(format!(
+                    "Call to undefined method {name}() of a mock"
+                )));
+            }
         }
         drop(rule);
         Some(Ok(Value::new_object(self.clone())))

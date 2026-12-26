@@ -6,11 +6,11 @@
 use std::fmt;
 use std::sync::{Arc, LazyLock, Mutex};
 
+use php2rs_compatibility_tools::value::stream::Resource;
 use php2rs_compatibility_tools::value::{Key, Object, PhpArray, PhpObject, Thrown, Value, ops};
 use php2rs_doctrine_event_manager::{
     EventArgs, EventListener, EventManagerInterface, EventSubscriber, ListenerError,
 };
-use php2rs_doctrine_mongodb_odm::event;
 use php2rs_doctrine_mongodb_odm::id::GeneratorObject;
 use php2rs_doctrine_mongodb_odm::iterator::{
     CachingIterator, IterableResult, ResultIterator, ResultIteratorObject,
@@ -25,12 +25,11 @@ use php2rs_doctrine_mongodb_odm::repository::RepositoryObject;
 use php2rs_doctrine_mongodb_odm::schema_manager::SchemaManager;
 use php2rs_doctrine_mongodb_odm::types::TypeRef;
 use php2rs_doctrine_mongodb_odm::unit_of_work::{Hints, UnitOfWork};
-use php2rs_doctrine_mongodb_odm::{Configuration, DocumentManager, DocumentRepository};
+use php2rs_doctrine_mongodb_odm::{Configuration, DocumentManager, DocumentRepository, event};
 use php2rs_doctrine_persistence::mapping::ClassMetadata as PersistenceClassMetadata;
 use php2rs_mongodb_mongodb::gridfs::Bucket;
 use php2rs_mongodb_mongodb::model::{CollectionInfo, DatabaseInfo, IndexInfo, ResultCursor};
 use php2rs_mongodb_mongodb::php2rs_ext_mongodb::driver;
-use php2rs_compatibility_tools::value::stream::Resource;
 use php2rs_mongodb_mongodb::{
     Client, Collection, Database, DeleteResult, InsertManyResult, InsertOneResult, UpdateResult,
 };
@@ -119,9 +118,7 @@ impl<'a, T: FromArgument<'a>> FromArgument<'a> for Vec<(String, T)> {
     fn from_argument(value: Option<&'a Value>) -> R<Self> {
         <&PhpArray>::from_argument(value)?
             .iter()
-            .map(|(key, value)| {
-                Ok((text(&key.to_value()), T::from_argument(Some(value))?))
-            })
+            .map(|(key, value)| Ok((text(&key.to_value()), T::from_argument(Some(value))?)))
             .collect()
     }
 }
@@ -171,7 +168,10 @@ impl<'a> FromArgument<'a> for &'a Hints {
 
 impl FromArgument<'_> for Hints {
     fn from_argument(value: Option<&Value>) -> R<Self> {
-        Ok(Self::from_array(argument(std::slice::from_ref(value_of(value)), 0)?))
+        Ok(Self::from_array(argument(
+            std::slice::from_ref(value_of(value)),
+            0,
+        )?))
     }
 }
 
@@ -547,9 +547,10 @@ fn same_name(php: &str, rust: &str) -> bool {
         .trim_start_matches("r#")
         .bytes()
         .filter(|byte| *byte != b'_');
-    php.bytes()
-        .all(|byte| rust.next().is_some_and(|other| byte.eq_ignore_ascii_case(&other)))
-        && rust.next().is_none()
+    php.bytes().all(|byte| {
+        rust.next()
+            .is_some_and(|other| byte.eq_ignore_ascii_case(&other))
+    }) && rust.next().is_none()
 }
 
 /// Calls the Rust method whose name is the PHP method's, in snake case. The
@@ -619,8 +620,9 @@ impl Native for Arc<DocumentManager> {
             "getrepository" => argument(a, 0)
                 .and_then(|name| self.get_repository(name))
                 .map(repository),
-            "createquerybuilder" => query::Builder::new(self, names(&super::param(a, 0)))
-                .into_php(),
+            "createquerybuilder" => {
+                query::Builder::new(self, names(&super::param(a, 0))).into_php()
+            }
             "createaggregationbuilder" => argument(a, 0)
                 .and_then(|name| self.create_aggregation_builder(name))
                 .map(Into::into),
@@ -635,9 +637,7 @@ impl Native for Arc<DocumentManager> {
                     .and_then(|name| self.find(name, &super::param(a, 1)))
                     .into_php(),
                 Some(mode) => argument(a, 0)
-                    .and_then(|name| {
-                        self.find_with_lock(name, &a[1], ops::to_int(mode), a.get(3))
-                    })
+                    .and_then(|name| self.find_with_lock(name, &a[1], ops::to_int(mode), a.get(3)))
                     .into_php(),
             },
             _ => return None,
@@ -939,7 +939,7 @@ impl Native for Arc<ClassMetadata> {
             get_field_value(0, 1) set_field_value(0, 1, 2)
             get_php_identifier_value(0) get_database_identifier_value(0) new_instance()
         );
-            if let Some(answer) = metadata_interface(&**self, name, a) {
+        if let Some(answer) = metadata_interface(&**self, name, a) {
             return Some(answer);
         }
         if let Some(answer) = metadata_read(&self.read(), name, a) {
@@ -1089,7 +1089,10 @@ impl Native for QueryHandle {
     }
 
     fn parents(&self) -> &'static [&'static str] {
-        &["Doctrine\\ODM\\MongoDB\\Iterator\\IterableResult", "IteratorAggregate"]
+        &[
+            "Doctrine\\ODM\\MongoDB\\Iterator\\IterableResult",
+            "IteratorAggregate",
+        ]
     }
 
     fn call(&self, _: &Value, name: &str, a: &[Value]) -> Option<R> {
@@ -1466,11 +1469,26 @@ macro_rules! library {
 /// The getters of the library have no `get` in Rust.
 fn library_name(name: &str) -> &str {
     match name {
-        "getCollectionName" | "getDatabaseName" | "getNamespace" | "getWriteConcern"
-        | "getReadPreference" | "getReadConcern" | "getTypeMap" | "getManager" | "getInsertedId"
-        | "getInsertedCount" | "getInsertedIds" | "getMatchedCount" | "getModifiedCount"
-        | "getUpsertedCount" | "getUpsertedId" | "getDeletedCount" | "getBucketName"
-        | "getChunksCollection" | "getFilesCollection" | "getChunkSizeBytes" => &name[3..],
+        "getCollectionName"
+        | "getDatabaseName"
+        | "getNamespace"
+        | "getWriteConcern"
+        | "getReadPreference"
+        | "getReadConcern"
+        | "getTypeMap"
+        | "getManager"
+        | "getInsertedId"
+        | "getInsertedCount"
+        | "getInsertedIds"
+        | "getMatchedCount"
+        | "getModifiedCount"
+        | "getUpsertedCount"
+        | "getUpsertedId"
+        | "getDeletedCount"
+        | "getBucketName"
+        | "getChunksCollection"
+        | "getFilesCollection"
+        | "getChunkSizeBytes" => &name[3..],
         _ => name,
     }
 }
@@ -1526,9 +1544,7 @@ into_object!(IndexInfo, CollectionInfo, DatabaseInfo);
 
 /// A mapping driver.
 #[derive(Clone)]
-pub struct DriverHandle(
-    pub Arc<dyn php2rs_doctrine_persistence::mapping::driver::MappingDriver>,
-);
+pub struct DriverHandle(pub Arc<dyn php2rs_doctrine_persistence::mapping::driver::MappingDriver>);
 
 impl fmt::Debug for DriverHandle {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

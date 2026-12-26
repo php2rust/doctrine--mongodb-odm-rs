@@ -6,6 +6,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
+use php2rs_compatibility_tools::value::PhpObject;
 use php2rs_compatibility_tools::value::version::version_compare;
 use php2rs_doctrine_mongodb_odm::mapping::attribute_driver::AttributeDriver;
 use php2rs_doctrine_mongodb_odm::{Configuration, DocumentManager, ProxyFactory};
@@ -13,8 +14,7 @@ use php2rs_doctrine_persistence::mapping::driver::ClassNames;
 use php2rs_mongodb_mongodb::Client;
 
 use super::objects::{ConfigurationHandle, EventManagerHandle, IntoPhp, native};
-use super::{Php, R, Step, Thrown, ToValue, Value, args, array, new, ops, param, text};
-
+use super::{Php, PhpArray, R, Step, Thrown, ToValue, Value, args, array, new, ops, param, text};
 /// `DOCTRINE_MONGODB_SERVER`, when set.
 pub use crate::support::server;
 
@@ -32,6 +32,10 @@ pub struct TestClass {
     pub metadata_driver: Method<Value>,
     pub document_manager: Method<Value>,
     pub allows_transactions: bool,
+    /// Sets the properties with a default value.
+    pub properties: Method<Value>,
+    /// The methods that the class has instead of those of its parent.
+    pub methods: &'static [(&'static str, Method<Value>)],
 }
 
 impl TestClass {
@@ -45,6 +49,8 @@ impl TestClass {
         metadata_driver: createMetadataDriverImpl,
         document_manager: createTestDocumentManager,
         allows_transactions: true,
+        properties: nothing,
+        methods: &[],
     };
 
     /// `extends TestCase`.
@@ -93,7 +99,7 @@ pub fn run(class: &'static TestClass, test: &str, body: impl Fn(&Case) -> R<()>)
 pub fn run_with(
     class: &'static TestClass,
     test: &str,
-    provider: Method<Value>,
+    providers: &[Method<Value>],
     body: impl Fn(&Case, &[Value]) -> R<()>,
 ) {
     if class.base && server().is_none() {
@@ -101,10 +107,13 @@ pub fn run_with(
         return;
     }
     let case = Case::new(class, test);
-    let sets = match provider(&case, &[]) {
-        Ok(sets) => sets.each().unwrap(),
-        Err(thrown) => panic!("the data provider threw {thrown}"),
-    };
+    let sets: Vec<_> = providers
+        .iter()
+        .flat_map(|provider| match provider(&case, &[]) {
+            Ok(sets) => sets.each().unwrap(),
+            Err(thrown) => panic!("the data provider threw {thrown}"),
+        })
+        .collect();
     assert!(!sets.is_empty(), "the data provider gives nothing");
     for (name, arguments) in sets {
         let arguments = arguments.each().unwrap();
@@ -116,19 +125,15 @@ pub fn run_with(
 }
 
 #[track_caller]
-fn run_set(
-    class: &'static TestClass,
-    test: &str,
-    set: &str,
-    body: impl Fn(&Case) -> R<()>,
-) {
+fn run_set(class: &'static TestClass, test: &str, set: &str, body: impl Fn(&Case) -> R<()>) {
     if class.base && server().is_none() {
         eprintln!("skipped: DOCTRINE_MONGODB_SERVER is not set");
         return;
     }
     eprintln!("{}::{test}{set}", class.name);
     let this = Case::new(class, test);
-    let result = (class.set_up)(&this, &[])
+    let result = (class.properties)(&this, &[])
+        .and_then(|_| (class.set_up)(&this, &[]))
         .and_then(|_| body(&this))
         .and_then(|()| (class.tear_down)(&this, &[]));
     match result {
@@ -156,6 +161,37 @@ impl Case {
             database,
             properties: Mutex::default(),
         }))
+    }
+
+    /// `$this->$name(...$arguments)`: the method of the class of the test,
+    /// where its parent calls it.
+    pub fn call(&self, name: &str, arguments: &[Value]) -> R {
+        let class = self.0.class;
+        let method = match name {
+            "getConfiguration" => class.configuration,
+            "createTestDocumentManager" => class.document_manager,
+            "createMetadataDriverImpl" => class.metadata_driver,
+            _ => class
+                .methods
+                .iter()
+                .find(|(method, _)| *method == name)
+                .map(|(_, method)| *method)
+                .unwrap_or_else(|| panic!("{} has no method {name}()", class.name)),
+        };
+        method(self, arguments)
+    }
+
+    /// `unset($this->$name[...])`.
+    pub fn unset(&self, steps: &[Step]) -> R<()> {
+        let [Step::Property(name), steps @ ..] = steps else {
+            panic!("a property of the test comes first");
+        };
+        if steps.is_empty() {
+            return self.set(name, Value::Null);
+        }
+        let mut property = self.get(name)?;
+        property.unset(steps)?;
+        self.set(name, property)
     }
 
     /// `$this->$name`.
@@ -199,6 +235,31 @@ impl Case {
     }
 }
 
+/// `$this` as a value: a listener of events.
+impl PhpObject for Case {
+    fn class(&self) -> &str {
+        self.0.class.name
+    }
+
+    fn properties(&self) -> PhpArray {
+        PhpArray::new()
+    }
+
+    fn call_method(&self, name: &str, arguments: &[Value]) -> Option<R> {
+        let methods = self.0.class.methods.iter();
+        let (_, method) = methods
+            .into_iter()
+            .find(|(method, _)| method.eq_ignore_ascii_case(name))?;
+        Some(method(self, arguments))
+    }
+}
+
+impl ToValue for Case {
+    fn to_value(&self) -> Value {
+        Value::new_object(self.clone())
+    }
+}
+
 impl Drop for Inner {
     fn drop(&mut self) {
         let Some(manager) = self.properties.get_mut().unwrap().remove("dm") else {
@@ -209,7 +270,7 @@ impl Drop for Inner {
         {
             let _ = manager
                 .get_client()
-                .drop_database(&self.database, &php2rs_compatibility_tools::value::PhpArray::new());
+                .drop_database(&self.database, &PhpArray::new());
         }
     }
 }
@@ -218,8 +279,8 @@ impl Drop for Inner {
 pub fn create(a: &[Value]) -> R {
     let client = native::<Client>(&param(a, 0)).cloned();
     let configuration = param(a, 1);
-    let configuration = native::<ConfigurationHandle>(&configuration)
-        .map(|handle| handle.read(Clone::clone));
+    let configuration =
+        native::<ConfigurationHandle>(&configuration).map(|handle| handle.read(Clone::clone));
     let events = param(a, 2);
     let events = native::<EventManagerHandle>(&events).map(|handle| handle.0.clone());
     DocumentManager::create(client, configuration, events)?.into_php()
@@ -389,15 +450,24 @@ pub fn requireVersion(_: &Case, a: &[Value]) -> R {
 }
 
 pub fn skipOnMongoDB42(this: &Case, a: &[Value]) -> R {
-    requireVersion(this, args![getServerVersion(this, &[])?, "4.2.0", ">=", a[0]])
+    requireVersion(
+        this,
+        args![getServerVersion(this, &[])?, "4.2.0", ">=", a[0]],
+    )
 }
 
 pub fn requireMongoDB42(this: &Case, a: &[Value]) -> R {
-    requireVersion(this, args![getServerVersion(this, &[])?, "4.2.0", "<", a[0]])
+    requireVersion(
+        this,
+        args![getServerVersion(this, &[])?, "4.2.0", "<", a[0]],
+    )
 }
 
 pub fn requireMongoDB63(this: &Case, a: &[Value]) -> R {
-    requireVersion(this, args![getServerVersion(this, &[])?, "6.3.0", "<", a[0]])
+    requireVersion(
+        this,
+        args![getServerVersion(this, &[])?, "6.3.0", "<", a[0]],
+    )
 }
 
 /// `createFailPoint($failCommand, $transient, $times)`, for the commands
@@ -440,4 +510,9 @@ pub fn assertArraySubset(_: &Case, a: &[Value]) -> R {
         super::assert_equals(value, a[1].at(key)?);
     }
     Ok(Value::Null)
+}
+
+/// `createFailPoint()`, as some tests spell it.
+pub fn createFailpoint(this: &Case, a: &[Value]) -> R {
+    createFailPoint(this, a)
 }

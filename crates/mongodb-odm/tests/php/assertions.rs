@@ -13,8 +13,7 @@ pub fn is_identical(a: &Value, b: &Value) -> bool {
         (Value::Object(a), Value::Object(b)) => {
             std::ptr::addr_eq(std::sync::Arc::as_ptr(a), std::sync::Arc::as_ptr(b))
                 || a.identical_enum(b)
-                || objects::address(a)
-                    .is_some_and(|address| objects::address(b) == Some(address))
+                || objects::address(a).is_some_and(|address| objects::address(b) == Some(address))
         }
         (Value::Array(a), Value::Array(b)) => {
             a.len() == b.len()
@@ -136,7 +135,8 @@ pub fn assert_equals(expected: impl ToValue, actual: impl ToValue) {
 }
 
 #[track_caller]
-pub fn assert_equals_with_delta(expected: impl ToValue, actual: impl ToValue, delta: f64) {
+pub fn assert_equals_with_delta(expected: impl ToValue, actual: impl ToValue, delta: impl ToValue) {
+    let delta = ops::to_float(&delta.to_value());
     let (expected, actual) = (expected.to_value(), actual.to_value());
     assert!(
         is_equal(&expected, &actual, delta, 0),
@@ -462,6 +462,19 @@ fn satisfies(constraint: &Constraint, actual: &Value) -> bool {
             .arguments
             .iter()
             .all(|part| matches(part, actual)),
+        "logicalOr" => constraint
+            .arguments
+            .iter()
+            .any(|part| matches(part, actual)),
+        "logicalNot" => !matches(&argument(), actual),
+        "containsEqual" => actual
+            .each()
+            .unwrap()
+            .iter()
+            .any(|(_, value)| equals(&argument(), value)),
+        "stringStartsWith" => text(actual).starts_with(&text(&argument())),
+        "stringContains" => text(actual).contains(&text(&argument())),
+        "greaterThan" => ops::compare(actual, &argument()).is_gt(),
         kind => panic!("the constraint {kind}"),
     }
 }
@@ -492,4 +505,25 @@ pub fn assert_argument(expected: &Value, actual: Option<&Value>) {
 #[track_caller]
 pub fn assert_that(actual: impl ToValue, constraint: impl ToValue) {
     assert_argument(&constraint.to_value(), Some(&actual.to_value()));
+}
+
+/// `assertJsonStringEqualsJsonString($expected, $actual)`.
+#[track_caller]
+pub fn assert_json_string_equals_json_string(expected: impl ToValue, actual: impl ToValue) {
+    let decode = |json: &Value| {
+        let json = text(json);
+        php2rs_compatibility_tools::value::json::decode_object(json.as_bytes(), 512, false)
+            .unwrap_or_else(|_| panic!("{json} is not JSON"))
+    };
+    assert_equals(decode(&expected.to_value()), decode(&actual.to_value()));
+}
+
+/// `assertMatchesRegularExpression($pattern, $string)`.
+#[track_caller]
+pub fn assert_matches_regular_expression(pattern: impl ToValue, string: impl ToValue) {
+    let (pattern, string) = (text(&pattern.to_value()), text(&string.to_value()));
+    assert!(
+        super::matches_pattern(&pattern, &string),
+        "{string:?} does not match {pattern}"
+    );
 }

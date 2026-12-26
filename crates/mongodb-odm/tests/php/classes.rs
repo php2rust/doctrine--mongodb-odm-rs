@@ -184,9 +184,7 @@ impl Class {
     pub fn property(mut self, property: Property) -> Self {
         self.info = self.info.property(property.info);
         if !property.attributes.is_empty() {
-            self.attributes = self
-                .attributes
-                .property(property.name, property.attributes);
+            self.attributes = self.attributes.property(property.name, property.attributes);
         }
         self
     }

@@ -3,19 +3,21 @@
 //!
 //! Upstream: none
 
-use php2rs_compatibility_tools::value::base64;
-use php2rs_compatibility_tools::value::functions as php;
+use std::sync::Arc;
+
+use php2rs_compatibility_tools::hash::{Output, hash};
+use php2rs_compatibility_tools::value::constants::Registry;
 use php2rs_compatibility_tools::value::iteration::PhpIterator;
 use php2rs_compatibility_tools::value::object::GenericObject;
 use php2rs_compatibility_tools::value::serialize::{self as serializer, Classes};
-use php2rs_compatibility_tools::value::constants::Registry;
+use php2rs_compatibility_tools::value::stream::{self, Resource};
+use php2rs_compatibility_tools::value::{base64, functions as php};
 use php2rs_doctrine_mongodb_odm::mapping::class_metadata::{ClassMetadata, ClassMetadataInfo};
 use php2rs_doctrine_persistence::php_reflection::{self, ReflectionClass};
 use regex::Regex;
-use std::sync::Arc;
 
 use super::objects::{IntoPhp, native};
-use super::{Key, Php, PhpArray, R, ToValue, Value, args, key, ops, param, text};
+use super::{Key, Php, PhpArray, R, ToValue, Value, args, array, key, ops, param, text};
 
 /// `iterator_to_array($iterator, $preserveKeys)`.
 pub fn iterator_to_array(a: &[Value]) -> R {
@@ -212,9 +214,7 @@ pub fn sort(target: &mut Value) -> R {
 pub fn usort(target: &mut Value, callback: impl ToValue) -> R {
     let callback = callback.to_value();
     let mut values: Vec<Value> = array(target).values().cloned().collect();
-    values.sort_by(|a, b| {
-        ops::to_int(&callback.invoke(args![a, b]).unwrap()).cmp(&0)
-    });
+    values.sort_by(|a, b| ops::to_int(&callback.invoke(args![a, b]).unwrap()).cmp(&0));
     *target = values.to_value();
     Ok(Value::Bool(true))
 }
@@ -403,10 +403,12 @@ pub fn class_exists(a: &[Value]) -> R {
 
 /// The identity of an object.
 pub fn spl_object_id(a: &[Value]) -> R {
-    Ok(Value::Int(super::objects::address(a[0].object()).map_or_else(
-        || php2rs_compatibility_tools::value::value::spl_object_id(a[0].object()),
-        |address| i64::try_from(address).unwrap(),
-    )))
+    Ok(Value::Int(
+        super::objects::address(a[0].object()).map_or_else(
+            || php2rs_compatibility_tools::value::value::spl_object_id(a[0].object()),
+            |address| i64::try_from(address).unwrap(),
+        ),
+    ))
 }
 
 pub fn spl_object_hash(a: &[Value]) -> R {
@@ -481,7 +483,9 @@ pub fn uniqid(_: &[Value]) -> R {
 
 pub fn rand(a: &[Value]) -> R {
     let (from, to) = (ops::to_int(&a[0]), ops::to_int(&a[1]));
-    Ok(Value::Int(from + ops::to_int(&hrtime(&[])?) % (to - from + 1)))
+    Ok(Value::Int(
+        from + ops::to_int(&hrtime(&[])?) % (to - from + 1),
+    ))
 }
 
 pub fn call_user_func(a: &[Value]) -> R {
@@ -540,10 +544,9 @@ pub fn preg_quote(a: &[Value]) -> R {
 /// `serialize($value)`.
 pub fn serialize(a: &[Value]) -> R {
     let value = match native::<Arc<ClassMetadata>>(&a[0]) {
-        Some(class) => Value::new_object(GenericObject::new(
-            a[0].class(),
-            class.read().serialize(),
-        )),
+        Some(class) => {
+            Value::new_object(GenericObject::new(a[0].class(), class.read().serialize()))
+        }
         None => a[0].clone(),
     };
     serializer::try_serialize(&value).map(Value::from)
@@ -562,7 +565,10 @@ pub fn unserialize(a: &[Value]) -> R {
             Arc::new(move |properties| unserialized(&class, &properties)),
         );
     }
-    Ok(serializer::unserialize(&data, &classes, &Registry::default()).unwrap_or(Value::Bool(false)))
+    Ok(
+        serializer::unserialize(&data, &classes, &Registry::default())
+            .unwrap_or(Value::Bool(false)),
+    )
 }
 
 fn unserialized(class: &str, properties: &PhpArray) -> R<super::Object> {
@@ -645,3 +651,125 @@ pub fn new_stage(class: &str, a: &[Value]) -> Option<R> {
 
 const DOCUMENT_MANAGER: &str = "Doctrine\\ODM\\MongoDB\\DocumentManager";
 const CLASS_METADATA: &str = "Doctrine\\ODM\\MongoDB\\Mapping\\ClassMetadata";
+
+/// `md5($data)`.
+pub fn md5(a: &[Value]) -> R {
+    hash(b"md5", text(&a[0]).as_bytes(), Output::Hex).map(Value::from)
+}
+
+/// `round($number, $precision)`.
+pub fn round(a: &[Value]) -> R {
+    let factor = 10f64.powi(i32::try_from(ops::to_int(&param(a, 1))).unwrap());
+    Ok(((ops::to_float(&a[0]) * factor).round() / factor).into())
+}
+
+/// `ksort($array)`.
+pub fn ksort(value: &mut Value) -> R {
+    let mut pairs: Vec<(Key, Value)> = array(value)
+        .iter()
+        .map(|(name, element)| (name.clone(), element.clone()))
+        .collect();
+    pairs.sort_by(|(left, _), (right, _)| ops::compare(&left.to_value(), &right.to_value()));
+    *value = pairs.into_iter().collect::<PhpArray>().into();
+    Ok(true.into())
+}
+
+/// `interface_exists($name)`.
+pub fn interface_exists(a: &[Value]) -> R {
+    class_exists(a)
+}
+
+/// `enum_exists($name)`.
+pub fn enum_exists(a: &[Value]) -> R {
+    class_exists(a)
+}
+
+/// `call_user_func_array($callback, $arguments)`.
+pub fn call_user_func_array(a: &[Value]) -> R {
+    let arguments: Vec<Value> = array(&a[1]).values().cloned().collect();
+    a[0].invoke(&arguments)
+}
+
+/// `escapeshellarg($argument)`.
+pub fn escapeshellarg(a: &[Value]) -> R {
+    Ok(format!("'{}'", text(&a[0]).replace('\'', "'\\''")).into())
+}
+
+/// `getenv($name)`.
+pub fn getenv(a: &[Value]) -> R {
+    Ok(std::env::var(text(&a[0])).map_or(Value::Bool(false), Value::from))
+}
+
+/// `bcadd($a, $b)` with the scale of `bcscale(2)`.
+pub fn bcadd(a: &[Value]) -> R {
+    let hundredths = |value: &Value| (text(value).parse::<f64>().unwrap() * 100.0).round();
+    let sum = hundredths(&a[0]) + hundredths(&a[1]);
+    Ok(format!("{:.2}", sum / 100.0).into())
+}
+
+/// `bcscale($scale)`; [`bcadd`] always has two digits.
+pub fn bcscale(_: &[Value]) -> R {
+    Ok(2_i64.into())
+}
+
+fn resource(value: &Value) -> &Resource {
+    match value {
+        Value::Resource(resource) => resource,
+        other => panic!("{other:?} is not a resource"),
+    }
+}
+
+/// `fopen($filename, $mode)`.
+pub fn fopen(a: &[Value]) -> R {
+    let file = stream::fopen(text(&a[0]).as_bytes(), text(&a[1]).as_bytes()).unwrap();
+    Ok(file.map_or(Value::Bool(false), Value::Resource))
+}
+
+/// `tmpfile()`.
+pub fn tmpfile(_: &[Value]) -> R {
+    fopen(args!["php://temp", "w+"])
+}
+
+/// `fwrite($stream, $data)`.
+pub fn fwrite(a: &[Value]) -> R {
+    let written = stream::fwrite(resource(&a[0]), text(&a[1]).as_bytes())?;
+    Ok(written.map_or(Value::Bool(false), Value::Int))
+}
+
+/// `fclose($stream)`.
+pub fn fclose(a: &[Value]) -> R {
+    stream::fclose(resource(&a[0])).map(Value::Bool)
+}
+
+/// `fseek($stream, $offset)`.
+pub fn fseek(a: &[Value]) -> R {
+    stream::rewind(resource(&a[0]))?;
+    assert_eq!(ops::to_int(&a[1]), 0);
+    Ok(0_i64.into())
+}
+
+/// `stream_get_contents($stream)`.
+pub fn stream_get_contents(a: &[Value]) -> R {
+    let contents = stream::stream_get_contents(resource(&a[0]), None, -1)?;
+    Ok(contents.map_or(Value::Bool(false), Value::from))
+}
+
+/// `file_get_contents($filename)`.
+pub fn file_get_contents(a: &[Value]) -> R {
+    Ok(std::fs::read(text(&a[0])).map_or(Value::Bool(false), |bytes| bytes.to_value()))
+}
+
+/// `filesize($filename)`.
+pub fn filesize(a: &[Value]) -> R {
+    let length = std::fs::metadata(text(&a[0])).unwrap().len();
+    Ok(i64::try_from(length).unwrap().into())
+}
+
+/// `fstat($stream)`: only the size of a stream that can be sought.
+pub fn fstat(a: &[Value]) -> R {
+    let stream = resource(&a[0]);
+    let position = stream::ftell(stream)?.unwrap_or_default();
+    let rest = stream::stream_get_contents(stream, None, 0)?.unwrap();
+    stream::fseek(stream, position, 0)?;
+    Ok(array! { "size" => i64::try_from(rest.as_bytes().len()).unwrap() })
+}

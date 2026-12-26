@@ -26,12 +26,11 @@ pub use classes::*;
 pub use exceptions::*;
 pub use functions::*;
 pub use natives::{call_static, new};
-pub use php2rs_compatibility_tools::value::{Key, Object, PhpArray, PhpString, Thrown, Value, ops};
-pub use test_case::{Case, TestClass, database, run, run_with};
-
 use php2rs_compatibility_tools::value::iteration::{Keys, foreach};
 use php2rs_compatibility_tools::value::object::{Closure, StdClass, to_array};
+pub use php2rs_compatibility_tools::value::{Key, Object, PhpArray, PhpString, Thrown, Value, ops};
 use php2rs_doctrine_persistence::php_reflection;
+pub use test_case::{Case, TestClass, database, run, run_with};
 
 /// What a PHP function gives: a value, or what it throws.
 pub type R<T = Value> = Result<T, Thrown>;
@@ -112,7 +111,7 @@ macro_rules! named {
     ($($key:ident: $value:expr),* $(,)?) => {{
         #[allow(unused_mut, reason = "an attribute can have no arguments")]
         let mut array = $crate::php::PhpArray::new();
-        $(array.insert(stringify!($key), $crate::php::ToValue::to_value(&$value));)*
+        $(array.insert(stringify!($key).trim_start_matches("r#"), $crate::php::ToValue::to_value(&$value));)*
         array
     }};
 }
@@ -137,7 +136,10 @@ pub fn text(value: &Value) -> String {
                 _ => panic!("{} cannot be converted to string", object.class()),
             }
         }
-        _ => ops::to_string(value).unwrap().to_string_lossy().into_owned(),
+        _ => ops::to_string(value)
+            .unwrap()
+            .to_string_lossy()
+            .into_owned(),
     }
 }
 
@@ -149,14 +151,14 @@ pub fn error<T>(message: impl Into<String>) -> R<T> {
 /// One step into a value that is written: `->name`, `[key]` or `[]`.
 #[derive(Debug, Clone)]
 pub enum Step {
-    Property(&'static str),
+    Property(String),
     Index(Value),
     Push,
 }
 
 /// `->name` of [`Php::write`].
-pub const fn property_step(name: &'static str) -> Step {
-    Step::Property(name)
+pub fn property_step(name: &str) -> Step {
+    Step::Property(name.to_owned())
 }
 
 /// `[$key]` of [`Php::write`].
@@ -563,4 +565,9 @@ impl Yielded {
     pub fn finish(self) -> Value {
         Value::Array(self.0)
     }
+}
+
+/// `...$value` in the arguments of a call.
+pub fn spread(value: &Value) -> R<Vec<Value>> {
+    Ok(value.each()?.into_iter().map(|(_, value)| value).collect())
 }

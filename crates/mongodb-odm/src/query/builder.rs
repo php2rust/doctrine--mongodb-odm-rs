@@ -20,9 +20,9 @@ use php2rs_mongodb_mongodb::Collection;
 use php2rs_mongodb_mongodb::php2rs_ext_mongodb::driver::ReadPreference;
 
 use super::Expr;
-use crate::arguments::Arguments;
 use super::query_impl::{Query, QueryOptions, QueryType};
 use super::reference_primer::{Primer, Primers};
+use crate::arguments::Arguments;
 use crate::document_manager::DocumentManager;
 use crate::mapping::class_metadata::{
     ClassMetadata, DEFAULT_DISCRIMINATOR_FIELD, INHERITANCE_TYPE_SINGLE_COLLECTION,

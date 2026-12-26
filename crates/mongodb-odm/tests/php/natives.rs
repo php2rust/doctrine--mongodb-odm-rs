@@ -69,7 +69,10 @@ fn date(a: &[Value]) -> R<DateTimeImmutable> {
     let text = a.first().map(bytes).unwrap_or_else(|| b"now".to_vec());
     match date_create::date_create(&text, zone(a.get(1))) {
         Ok(Ok(date)) => Ok(date),
-        other => panic!("new DateTime({:?}): {other:?}", String::from_utf8_lossy(&text)),
+        other => panic!(
+            "new DateTime({:?}): {other:?}",
+            String::from_utf8_lossy(&text)
+        ),
     }
 }
 
@@ -111,19 +114,16 @@ fn new_native(class: &str, a: &[Value]) -> Option<R> {
         "MongoDB\\BSON\\UTCDateTime" => {
             bson::UtcDateTime::new(&param(a, 0)).map(bson::UtcDateTime::object)
         }
-        "MongoDB\\BSON\\Binary" => bson::Binary::new(
-            bytes(&a[0]),
-            a.get(1).map(ops::to_int).unwrap_or_default(),
-        )
-        .map(bson::Binary::object),
+        "MongoDB\\BSON\\Binary" => {
+            bson::Binary::new(bytes(&a[0]), a.get(1).map(ops::to_int).unwrap_or_default())
+                .map(bson::Binary::object)
+        }
         "MongoDB\\BSON\\Decimal128" => {
             bson::Decimal128::new(&bytes(&a[0])).map(bson::Decimal128::object)
         }
         "MongoDB\\BSON\\Int64" => Ok(bson::Int64::new(ops::to_int(&a[0])).object()),
-        "MongoDB\\BSON\\Timestamp" => {
-            bson::Timestamp::new(ops::to_int(&a[0]), ops::to_int(&a[1]))
-                .map(bson::Timestamp::object)
-        }
+        "MongoDB\\BSON\\Timestamp" => bson::Timestamp::new(ops::to_int(&a[0]), ops::to_int(&a[1]))
+            .map(bson::Timestamp::object),
         "MongoDB\\BSON\\Regex" => {
             bson::Regex::new(&bytes(&a[0]), &a.get(1).map(bytes).unwrap_or_default())
                 .map(bson::Regex::object)
@@ -174,9 +174,8 @@ fn new_odm(class: &str, a: &[Value]) -> Option<R> {
         "Iterator\\UnrewindableIterator" => php_iterator(&a[0])
             .and_then(UnrewindableIterator::new)
             .and_then(|iterator| {
-                let iterator: Box<
-                    dyn php2rs_doctrine_mongodb_odm::iterator::ResultIterator,
-                > = Box::new(iterator);
+                let iterator: Box<dyn php2rs_doctrine_mongodb_odm::iterator::ResultIterator> =
+                    Box::new(iterator);
                 iterator.into_php()
             }),
         _ => return None,
@@ -230,17 +229,21 @@ pub fn call_static(class: &str, name: &str, a: &[Value]) -> R {
 fn native_static(class: &str, name: &str, a: &[Value]) -> Option<R> {
     Some(match (class, name) {
         ("DateTime" | "DateTimeImmutable", "createFromFormat") => {
-            let date = date_create::create_from_format(&bytes(&a[0]), &bytes(&a[1]), zone(a.get(2)))
-                .unwrap();
+            let date =
+                date_create::create_from_format(&bytes(&a[0]), &bytes(&a[1]), zone(a.get(2)))
+                    .unwrap();
             Ok(match date {
                 Some(date) if class == "DateTime" => DateTime::object(date),
                 Some(date) => date.object(),
                 None => Value::Bool(false),
             })
         }
-        ("DateTimeImmutable", "createFromMutable") => {
-            Ok(a[0].object().downcast_ref::<DateTime>().unwrap().get().object())
-        }
+        ("DateTimeImmutable", "createFromMutable") => Ok(a[0]
+            .object()
+            .downcast_ref::<DateTime>()
+            .unwrap()
+            .get()
+            .object()),
         ("MongoDB\\BSON\\Document", "fromJSON") => {
             bson::Document::from_json(&bytes(&a[0])).map(bson::Document::object)
         }
@@ -338,9 +341,11 @@ pub fn native_enum_case(class: &str, case: &str) -> Option<Value> {
         "Doctrine\\ODM\\MongoDB\\Mapping\\EncryptQuery" => {
             &[("Equality", "equality"), ("Range", "range")]
         }
-        "Doctrine\\ODM\\MongoDB\\Mapping\\TimeSeries\\Granularity" => {
-            &[("Seconds", "seconds"), ("Minutes", "minutes"), ("Hours", "hours")]
-        }
+        "Doctrine\\ODM\\MongoDB\\Mapping\\TimeSeries\\Granularity" => &[
+            ("Seconds", "seconds"),
+            ("Minutes", "minutes"),
+            ("Hours", "hours"),
+        ],
         _ => return None,
     };
     let (name, value) = cases.iter().find(|(name, _)| *name == case)?;
@@ -554,7 +559,10 @@ pub fn schema_manager(this: &SchemaManagerHandle, name: &str, a: &[Value]) -> Op
                     this.update_document_validator(argument(a, 0)?, time(1)?, concern(2))
                 }
                 "getdocumentindexes" => {
-                    return this.get_document_indexes(argument(a, 0)?).into_php().map(Some);
+                    return this
+                        .get_document_indexes(argument(a, 0)?)
+                        .into_php()
+                        .map(Some);
                 }
                 "ismongoindexequivalenttodocumentindex" => {
                     let info = a[0]
@@ -578,10 +586,7 @@ pub fn schema_manager(this: &SchemaManagerHandle, name: &str, a: &[Value]) -> Op
 }
 
 /// Runs the body with the name in lowercase.
-fn by_php_name_or(
-    name: &str,
-    body: &mut dyn FnMut(&str) -> R<Option<Value>>,
-) -> R<Option<Value>> {
+fn by_php_name_or(name: &str, body: &mut dyn FnMut(&str) -> R<Option<Value>>) -> R<Option<Value>> {
     body(&name.to_ascii_lowercase())
 }
 
@@ -778,7 +783,10 @@ pub fn query_builder(
             other => {
                 return Some(Err(Thrown::new(
                     "InvalidArgumentException",
-                    format!("$primer is not a boolean or callable, {} given", other.debug_type()),
+                    format!(
+                        "$primer is not a boolean or callable, {} given",
+                        other.debug_type()
+                    ),
                     0,
                 )));
             }
@@ -805,15 +813,18 @@ pub fn query_builder(
         "snapshot" => this.snapshot(flag(0)),
         "sort" => match &value(0) {
             Value::Array(fields) => this.sort_by(fields),
-            field => this.sort(&text(field), if a.len() > 1 { value(1) } else { Value::Int(1) }),
+            field => this.sort(
+                &text(field),
+                if a.len() > 1 { value(1) } else { Value::Int(1) },
+            ),
         },
         "sortmeta" => this.sort_meta(&string(), &text(&value(1))),
         "upsert" => this.upsert(flag(0)),
         lower => {
             // The methods of the expression.
-            return this.call(lower, a).map(|answer| {
-                answer.map(|value| value.unwrap_or_else(|| object.clone()))
-            });
+            return this
+                .call(lower, a)
+                .map(|answer| answer.map(|value| value.unwrap_or_else(|| object.clone())));
         }
     };
     Some(this.take_error().map_or_else(|| Ok(object.clone()), Err))

@@ -18,8 +18,7 @@ use super::reference_primer::{Primers, ReferencePrimer};
 use crate::document_manager::DocumentManager;
 use crate::iterator::{
     CachingIterator, HydratingIterator, IterableResult, PrimingIterator, ResultIterator,
-    ResultIteratorObject, SharedIterator,
-    UnrewindableIterator,
+    ResultIteratorObject, SharedIterator, UnrewindableIterator,
 };
 use crate::mapping::class_metadata::ClassMetadata;
 use crate::unit_of_work::Hints;
