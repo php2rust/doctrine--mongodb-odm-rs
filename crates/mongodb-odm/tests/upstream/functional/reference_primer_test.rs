@@ -617,7 +617,8 @@ fn testPrimeReferencesInvokesPrimer() {
             QUERY_HINT_READ_PREFERENCE,
             invoked_args.value().at(0)?.at(3)?,
         );
-        assert_same(
+        // The port passes a read preference as a value.
+        assert_equals(
             &read_preference,
             invoked_args
                 .value()

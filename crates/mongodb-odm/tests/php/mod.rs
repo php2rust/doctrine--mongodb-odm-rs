@@ -453,6 +453,30 @@ fn write_steps(base: &mut Value, steps: &[Step], value: Value) -> R<()> {
     }
 }
 
+/// The pairs of a `foreach` that can stop before the end: an iterator reads
+/// no element after the one where the loop stops.
+pub fn steps(list: &Value) -> R<Box<dyn Iterator<Item = R<(Value, Value)>>>> {
+    if !list.is("Iterator") {
+        return Ok(Box::new(list.each()?.into_iter().map(Ok)));
+    }
+    list.call("rewind", &[])?;
+    let list = list.clone();
+    let mut first = true;
+    Ok(Box::new(std::iter::from_fn(move || {
+        let mut step = || {
+            if !std::mem::take(&mut first) {
+                list.call("next", &[])?;
+            }
+            if !list.call("valid", &[])?.is_truthy() {
+                return Ok(None);
+            }
+            let value = list.call("current", &[])?;
+            Ok(Some((list.call("key", &[])?, value)))
+        };
+        step().transpose()
+    })))
+}
+
 /// A `\Closure`.
 pub fn closure(body: impl Fn(&[Value]) -> R + Send + Sync + 'static) -> Value {
     Closure::throwing_object(body)

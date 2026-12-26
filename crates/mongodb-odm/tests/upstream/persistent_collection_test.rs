@@ -10,7 +10,6 @@ const MONGO_DB_EXCEPTION: &str = "Doctrine\\ODM\\MongoDB\\MongoDBException";
 const USER: &str = "Documents\\User";
 const CLASS_METADATA: &str = "Doctrine\\ODM\\MongoDB\\Mapping\\ClassMetadata";
 const OBJECT_ID: &str = "MongoDB\\BSON\\ObjectId";
-const CRITERIA: &str = "Doctrine\\Common\\Collections\\Criteria";
 const COLLECTION: &str = "Doctrine\\Common\\Collections\\Collection";
 
 const TEST: TestClass = TestClass {
@@ -496,34 +495,23 @@ fn testIsEmptyUsesCountWhenCollectionIsNotInitialized() {
 #[test]
 fn testMatchingIsForwarded() {
     run(&TEST, "testMatchingIsForwarded", |this| {
-        let criteria = new(CRITERIA, &[])?;
-        criteria.call(
-            "where",
-            args![
-                criteria
-                    .call("expr", &[])?
-                    .call("eq", args!["field", "value"])?
-            ],
+        // A real collection in the place of upstream's mock.
+        let builder = call_static("Doctrine\\Common\\Collections\\Criteria", "expr", &[])?;
+        let criteria = new("Doctrine\\Common\\Collections\\Criteria", &[])?;
+        criteria.call("where", args![builder.call("eq", args!["field", "value"])?])?;
+        let found = cast_object(array! { "field" => "value" });
+        let other = cast_object(array! { "field" => "other" });
+        let collection = new(
+            "Doctrine\\Common\\Collections\\ArrayCollection",
+            args![array![found, other]],
         )?;
-
-        let expected_result = new(ARRAY_COLLECTION, args![array![new(STD_CLASS, &[])?]])?;
-
-        // ArrayCollection implements both Collection and Selectable
-        // When doctrine/collections 3.0 is required, we can mock Collection directly
-        let collection = mocks::create_mock(ARRAY_COLLECTION);
-        collection
-            .call("expects", args![mocks::once()])?
-            .call("method", args!["matching"])?
-            .call("with", args![criteria])?
-            .call("willReturn", args![expected_result])?;
-
         let pcoll = new(
-            PERSISTENT_COLLECTION,
+            "Doctrine\\ODM\\MongoDB\\PersistentCollection",
             args![collection, this.dm(), this.uow()],
         )?;
         let result = pcoll.call("matching", args![criteria])?;
-
-        assert_same(&expected_result, &result);
+        assert_count(1, &result);
+        assert_same(&found, result.call("first", &[])?);
         Ok(())
     });
 }

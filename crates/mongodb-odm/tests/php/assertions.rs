@@ -88,7 +88,13 @@ fn is_equal(a: &Value, b: &Value, delta: f64, depth: usize) -> bool {
         (Value::Null | Value::Bool(_), _) | (_, Value::Null | Value::Bool(_)) => {
             a.is_truthy() == b.is_truthy()
         }
-        (Value::String(_), _) | (_, Value::String(_)) => text(a) == text(b),
+        // A number and a numeric string are compared as numbers.
+        (Value::String(_), Value::String(_)) => text(a) == text(b),
+        (Value::String(string), _) | (_, Value::String(string))
+            if !php2rs_compatibility_tools::value::numeric::is_numeric(string.as_bytes()) =>
+        {
+            text(a) == text(b)
+        }
         _ => (ops::to_float(a) - ops::to_float(b)).abs() <= delta,
     }
 }
@@ -275,7 +281,12 @@ fn has_key(array: &Value, key: &Value) -> bool {
         Value::Array(array) => array.contains_key(&super::key(key)),
         Value::Object(object) => object
             .offset_exists(key)
-            .is_some_and(|exists| exists.unwrap()),
+            .unwrap_or_else(|| {
+                array
+                    .call("offsetExists", std::slice::from_ref(key))
+                    .map(|exists| exists.is_truthy())
+            })
+            .unwrap(),
         _ => false,
     }
 }
@@ -447,6 +458,22 @@ impl php2rs_compatibility_tools::value::PhpObject for Constraint {
     fn properties(&self) -> PhpArray {
         PhpArray::new()
     }
+
+    /// `evaluate($other, $description, true)`.
+    fn call_method(&self, name: &str, a: &[Value]) -> Option<R> {
+        (name == "evaluate").then(|| Ok(Value::Bool(satisfies(self, &a[0]))))
+    }
+}
+
+/// `new $class(...$arguments)` of `PHPUnit\Framework\Constraint`.
+pub fn new_constraint(class: &str, arguments: &[Value]) -> Option<R> {
+    let kind = match class.strip_prefix("PHPUnit\\Framework\\Constraint\\")? {
+        "ArrayHasKey" => "arrayHasKey",
+        "Callback" => "callback",
+        "IsEqual" => "equalTo",
+        _ => return None,
+    };
+    Some(Ok(constraint(kind, arguments)))
 }
 
 pub fn constraint(kind: &'static str, arguments: &[Value]) -> Value {

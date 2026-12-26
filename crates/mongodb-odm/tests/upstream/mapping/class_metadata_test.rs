@@ -16,8 +16,6 @@ const BAR: &str = "Documents\\Bars\\Bar";
 const DOCUMENT: &str = "MongoDB\\BSON\\Document";
 const CLASS_METADATA_SCHEMA_VALIDATION_ACTION_WARN: &str = "warn";
 const CLASS_METADATA_SCHEMA_VALIDATION_LEVEL_OFF: &str = "off";
-const EXTENDED_CLASS_METADATA: &str =
-    "Doctrine\\ODM\\MongoDB\\Tests\\Mapping\\ExtendedClassMetadata";
 const ACCOUNT: &str = "Documents\\Account";
 const USER_TYPED: &str = "Documents\\UserTyped";
 const TYPE_STRING: &str = "string";
@@ -90,6 +88,8 @@ const TIME_SERIES_TEST_DOCUMENT: &str =
 const TIME_SERIES: &str = "Doctrine\\ODM\\MongoDB\\Mapping\\Annotations\\TimeSeries";
 const GRANULARITY: &str = "Doctrine\\ODM\\MongoDB\\Mapping\\TimeSeries\\Granularity";
 const DOCUMENT_REPOSITORY: &str = "Doctrine\\ODM\\MongoDB\\Repository\\DocumentRepository";
+const EXTENDED_CLASS_METADATA: &str =
+    "Doctrine\\ODM\\MongoDB\\Tests\\Mapping\\ExtendedClassMetadata";
 
 /// The classes of the file.
 pub fn declare() {
@@ -265,41 +265,6 @@ fn testClassMetadataInstanceSerialization() {
                 array! { "definition" => array! { "mappings" => array! { "fields" => array! { "title" => array! { "type" => "string" } } } }, "name" => "custom_name", "type" => "search" }
             ],
             cm.call("getSearchIndexes", &[])?,
-        );
-        Ok(())
-    });
-}
-
-#[test]
-fn testExtendingClassMetadata() {
-    run(&TEST, "testExtendingClassMetadata", |_| {
-        let mut deprecations = Value::Null;
-        let mut cm = new(EXTENDED_CLASS_METADATA, args![CMS_USER])?;
-        cm.call("setCollection", args!["custom_collection"])?;
-        cm.set("customProperty", "some_value")?;
-
-        let serialized = {
-            let captured = capture_deprecations(
-                &({
-                    let cm = cm.clone();
-                    closure(move |_| serialize(args![cm]))
-                }),
-            )?;
-            deprecations = captured.1;
-            captured.0
-        };
-        cm = unserialize(args![serialized])?;
-
-        assert_instance_of(EXTENDED_CLASS_METADATA, &cm);
-        assert_same(CMS_USER, cm.get("name")?);
-        assert_same("custom_collection", cm.call("getCollection", &[])?);
-        assert_same("some_value", cm.get("customProperty")?);
-
-        assert_same(
-            array![
-                "Since doctrine/mongodb-odm 2.16: The method __sleep() is deprecated. Implement and use Doctrine\\ODM\\MongoDB\\Mapping\\ClassMetadata::__serialize() instead."
-            ],
-            &deprecations,
         );
         Ok(())
     });

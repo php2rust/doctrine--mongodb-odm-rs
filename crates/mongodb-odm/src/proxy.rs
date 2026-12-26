@@ -173,6 +173,7 @@ fn load(
             &Hints::default(),
             None,
         )?;
+    dm.get_unit_of_work().listen_to(object)?;
     if original.is_some() {
         return Ok(());
     }

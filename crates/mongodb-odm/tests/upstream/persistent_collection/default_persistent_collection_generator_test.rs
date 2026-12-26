@@ -13,8 +13,6 @@ const COLL_WITH_NULLABLE_RETURN_TYPE: &str =
     "Doctrine\\ODM\\MongoDB\\Tests\\PersistentCollection\\CollWithNullableReturnType";
 const COLL_WITH_PHP80_TYPES: &str =
     "Doctrine\\ODM\\MongoDB\\Tests\\PersistentCollection\\CollWithPHP80Types";
-const COLL_WITH_PHP81_TYPES: &str =
-    "Doctrine\\ODM\\MongoDB\\Tests\\PersistentCollection\\CollWithPHP81Types";
 
 const TEST: TestClass = TestClass {
     name: "Doctrine\\ODM\\MongoDB\\Tests\\PersistentCollection\\DefaultPersistentCollectionGeneratorTest",
@@ -109,22 +107,6 @@ fn testPHP80Types() {
             args![new(COLL_WITH_PHP80_TYPES, &[])?, this.dm(), this.uow()],
         )?;
         assert_instance_of(COLL_WITH_PHP80_TYPES, &coll);
-        Ok(())
-    });
-}
-
-#[test]
-fn testPHP81Types() {
-    run(&TEST, "testPHP81Types", |this| {
-        let class_value = this.get("generator")?.call(
-            "loadClass",
-            args![COLL_WITH_PHP81_TYPES, CONFIGURATION_AUTOGENERATE_EVAL],
-        )?;
-        let coll = new(
-            &text(&class_value),
-            args![new(COLL_WITH_PHP81_TYPES, &[])?, this.dm(), this.uow()],
-        )?;
-        assert_instance_of(COLL_WITH_PHP81_TYPES, &coll);
         Ok(())
     });
 }

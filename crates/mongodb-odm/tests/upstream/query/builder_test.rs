@@ -15,7 +15,6 @@ const REGEX: &str = "MongoDB\\BSON\\Regex";
 const DATE_TIME: &str = "DateTime";
 const TYPE: &str = "Doctrine\\ODM\\MongoDB\\Types\\Type";
 const ITERATOR_AGGREGATE: &str = "IteratorAggregate";
-const REFLECTION_PROPERTY: &str = "ReflectionProperty";
 const POINT: &str = "GeoJson\\Geometry\\Point";
 const READ_PREFERENCE: &str = "MongoDB\\Driver\\ReadPreference";
 const READ_PREFERENCE_SECONDARY: &str = "secondary";
@@ -722,18 +721,31 @@ fn testProxiedExprMethods() {
         "testProxiedExprMethods",
         &[provideProxiedExprMethods],
         |this, a| {
+            // Upstream puts a mock into the builder; here the method of a real
+            // expression gives what the builder must have.
             let method = param(a, 0);
-            let args_value = param_or(a, 1, array![]);
-            let expr = getMockExpr(this, &[])?;
-            expr.call("expects", args![mocks::once()])?
-                .call("method", args![method])?
-                .call("with", &spread(&args_value)?)?;
-
+            let args_value = spread(&param_or(a, 1, array![]))?;
             let qb = getTestQueryBuilder(this, &[])?;
-            let reflection_property = new(REFLECTION_PROPERTY, args![qb, "expr"])?;
-            reflection_property.call("setValue", args![qb, expr])?;
+            let expr = createExpr(this, &[])?;
+            for target in [&qb, &expr] {
+                if !identical(&method, "field") {
+                    target.call("field", args!["fieldName"])?;
+                }
+                if ["language", "caseSensitive", "diacriticSensitive"].contains(&&*text(&method)) {
+                    target.call("text", args!["foo"])?;
+                }
+            }
+            expr.call(&text(&method), &args_value)?;
 
-            assert_same(&qb, qb.call(&text(&method), &spread(&args_value)?)?);
+            assert_same(&qb, qb.call(&text(&method), &args_value)?);
+            assert_equals(
+                expr.call("getQuery", &[])?,
+                qb.call("debug", args!["query"])?,
+            );
+            assert_equals(
+                expr.call("getNewObj", &[])?,
+                qb.call("debug", args!["newObj"])?,
+            );
             Ok(())
         },
     );

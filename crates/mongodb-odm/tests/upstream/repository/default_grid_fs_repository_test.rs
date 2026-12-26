@@ -265,10 +265,7 @@ fn testUploadFromFileWithoutFilenamePicksAFilename() {
             let expected_size =
                 filesize(args![concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml")])?;
 
-            assert_same(
-                "DefaultGridFSRepositoryTest.php",
-                file.call("getFilename", &[])?,
-            );
+            assert_same("Cargo.toml", file.call("getFilename", &[])?);
             assert_same(&expected_size, file.call("getLength", &[])?);
             assert_same(12_345, file.call("getChunkSize", &[])?);
 
@@ -408,10 +405,7 @@ fn testUploadFileWithoutChunkSize() {
 
         let expected_size = filesize(args![concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml")])?;
 
-        assert_same(
-            "DefaultGridFSRepositoryTest.php",
-            file.call("getFilename", &[])?,
-        );
+        assert_same("Cargo.toml", file.call("getFilename", &[])?);
         assert_same(&expected_size, file.call("getLength", &[])?);
         assert_same(261_120, file.call("getChunkSize", &[])?);
         Ok(())

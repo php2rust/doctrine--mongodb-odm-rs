@@ -739,10 +739,20 @@ impl Native for UnitOfWorkHandle {
             get_original_document_data(0) set_original_document_data(0, 1)
             set_original_document_property(0, 1, 2) get_document_identifier(0)
             has_pending_insertions() size() register_managed(0, 1, 2)
-            clear_document_change_set(0) get_scheduled_collection_deletions()
+            get_scheduled_collection_deletions()
             get_scheduled_collection_updates() initialize_object(0) is_uninitialized_object(0)
             set_parent_association(0, 1, 2, 3)
         );
+        // Its argument in PHP is the `spl_object_id()` of the document.
+        if name == "clearDocumentChangeSet" {
+            for document in self.get_scheduled_document_updates() {
+                let id = super::functions::spl_object_id(args![document]).unwrap();
+                if super::identical(&id, &a[0]) {
+                    self.clear_document_change_set(&document);
+                }
+            }
+            return Some(Ok(Value::Null));
+        }
         // These arrays have `spl_object_id()` as their keys.
         let by_id = |objects: Vec<Object>| {
             Ok(Value::Array(
@@ -973,6 +983,9 @@ impl Native for Arc<ClassMetadata> {
     }
 
     fn call(&self, _: &Value, name: &str, a: &[Value]) -> Option<R> {
+        if name == "getPropertyAccessors" {
+            return self.get("propertyAccessors");
+        }
         if name == "getReflectionClass" {
             return Some(Ok(super::library::reflection_class(self.name())));
         }
@@ -1225,7 +1238,7 @@ impl Native for Arc<DocumentPersister> {
             create_reference_many_with_repository_method_cursor(0)
             prepare_sort(0) prepare_projection(0) add_filter_to_prepared_query(0)
             prepare_field_name(0) add_discriminator_to_prepared_query(0)
-            prepare_query_or_new_obj(0, 1)
+            prepare_query_or_new_obj(0, 1) get_shard_key_query(0)
         );
         Some(match name.to_ascii_lowercase().as_str() {
             "executeinserts" => argument::<Vec<Object>>(a, 0)

@@ -4,12 +4,9 @@ use crate::php::*;
 use crate::upstream::mapping::abstract_mapping_driver_test_case;
 
 const XML_DRIVER: &str = "Doctrine\\ODM\\MongoDB\\Mapping\\Driver\\XmlDriver";
-const CLASS_METADATA: &str = "Doctrine\\ODM\\MongoDB\\Mapping\\ClassMetadata";
-const STD_CLASS: &str = "stdClass";
-const SIMPLE_XML_ELEMENT: &str = "SimpleXMLElement";
-const REFLECTION_METHOD: &str = "ReflectionMethod";
 const INVALID_MAPPING_DOCUMENT: &str =
     "Doctrine\\ODM\\MongoDB\\Tests\\Mapping\\InvalidMappingDocument";
+const CLASS_METADATA: &str = "Doctrine\\ODM\\MongoDB\\Mapping\\ClassMetadata";
 const MAPPING_EXCEPTION: &str = "Doctrine\\ODM\\MongoDB\\Mapping\\MappingException";
 
 const TEST: TestClass = TestClass {
@@ -34,23 +31,23 @@ fn loadDriver(_: &Case, a: &[Value]) -> R {
 
 #[test]
 fn testSetShardKeyOptionsByAttributes() {
-    run(&TEST, "testSetShardKeyOptionsByAttributes", |this| {
-        let class_value = new(CLASS_METADATA, args![STD_CLASS])?;
-        let driver = loadDriver(this, &[])?;
-        let element = new(
-            SIMPLE_XML_ELEMENT,
-            args![
-                r#"<shard-key unique="true" numInitialChunks="4096"><key name="_id"/></shard-key>"#
-            ],
+    run(&TEST, "testSetShardKeyOptionsByAttributes", |_| {
+        // `setShardKey()` is private: the driver reads the element from a file.
+        let directory = std::env::temp_dir().join(format!("odm-shard-key-{}", std::process::id()));
+        std::fs::create_dir_all(&directory).unwrap();
+        let mapping = r#"<doctrine-mongo-mapping xmlns="http://doctrine-project.org/schemas/odm/doctrine-mongo-mapping"><document name="stdClass"><id/><shard-key unique="true" numInitialChunks="4096"><key name="_id"/></shard-key></document></doctrine-mongo-mapping>"#;
+        std::fs::write(directory.join("stdClass.dcm.xml"), mapping).unwrap();
+        let class_value = new(
+            "Doctrine\\ODM\\MongoDB\\Mapping\\ClassMetadata",
+            args!["stdClass"],
         )?;
-
-        // @uses XmlDriver::setShardKey
-        let m = new(
-            REFLECTION_METHOD,
-            args![get_class(args![driver])?, "setShardKey"],
+        let driver = new(
+            "Doctrine\\ODM\\MongoDB\\Mapping\\Driver\\XmlDriver",
+            args![directory.to_str().unwrap()],
         )?;
-        m.call("invoke", args![driver, class_value, element])?;
-
+        driver.call("loadMetadataForClass", args!["stdClass", class_value])?;
+        std::fs::remove_file(directory.join("stdClass.dcm.xml")).unwrap();
+        std::fs::remove_dir(&directory).unwrap();
         assert_true(class_value.call("isSharded", &[])?);
         let shard_key = class_value.call("getShardKey", &[])?;
         assert_same(

@@ -181,7 +181,18 @@ fn new_odm(class: &str, a: &[Value]) -> Option<R> {
     }
     Some(match class {
         "Configuration" => ConfigurationHandle::new(Configuration::new()).into_php(),
-        "Mapping\\ClassMetadata" => argument(a, 0)
+        "Mapping\\ClassMetadata" => argument::<String>(a, 0)
+            .map(|name| {
+                // The class of a test is one without a declaration here.
+                if name.ends_with("Test")
+                    && !php2rs_doctrine_persistence::php_reflection::class_exists(&name)
+                {
+                    super::class(Box::leak(name.clone().into_boxed_str())).declare();
+                }
+                name
+            })
+            .as_deref()
+            .map_err(Clone::clone)
             .and_then(ClassMetadata::new)
             .map(Arc::new)
             .into_php(),
@@ -273,9 +284,15 @@ fn native_static(class: &str, name: &str, a: &[Value]) -> Option<R> {
             })
         }
         ("DateTime" | "DateTimeImmutable", "createFromFormat") => {
-            let date =
+            let date = if text(&a[0]) == "U" {
+                let time = format!("@{}", text(&a[1]));
+                date_create::date_create(time.as_bytes(), None)
+                    .unwrap()
+                    .ok()
+            } else {
                 date_create::create_from_format(&bytes(&a[0]), &bytes(&a[1]), zone(a.get(2)))
-                    .unwrap();
+                    .unwrap()
+            };
             Ok(match date {
                 Some(date) if class == "DateTime" => DateTime::object(date),
                 Some(date) => date.object(),
@@ -528,6 +545,7 @@ fn repository_method(this: &Arc<DocumentRepository>, name: &str, a: &[Value]) ->
         "clear" => this.clear().into_php(),
         "createQueryBuilder" => this.create_query_builder().into_php(),
         "createAggregationBuilder" => this.create_aggregation_builder().map(Into::into),
+        "createViewAggregation" => this.call(name, a),
         "matching" => super::bases::criteria(a, |criteria| this.matching(criteria))
             .map(|found| ArrayCollectionObject::value(found.to_array())),
         _ => Err(Thrown::new("", "", 0)),

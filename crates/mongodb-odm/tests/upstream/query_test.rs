@@ -897,7 +897,7 @@ fn testFindOptionInheritance() {
 #[test]
 fn testNonRewindable() {
     run(&TEST, "testNonRewindable", |this| {
-        let cursor = new(ANONYMOUS561, args![array![array!["foo"]]])?;
+        let cursor = new("ArrayIterator", args![array![array!["foo"]]])?;
 
         let collection = getMockCollection(this, &[])?;
         collection

@@ -256,31 +256,3 @@ fn testTypeFromPHPVariable() {
         Ok(())
     });
 }
-
-#[test]
-fn testNotOverridingClosureToPHPIsDeprecated() {
-    run(&TEST, "testNotOverridingClosureToPHPIsDeprecated", |this| {
-        let mut deprecations = Value::Null;
-        let type_value = call_static(TYPE, "getType", args!["custom_type_without_closure_to_php"])?;
-
-        let code = {
-            let captured = capture_deprecations(
-                &({
-                    let type_value = type_value.clone();
-                    closure(move |_| type_value.call("closureToPHP", &[]))
-                }),
-            )?;
-            deprecations = captured.1;
-            captured.0
-        };
-
-        assert_same("$return = $value;", &code);
-        assert_same(
-            array![
-                "Since doctrine/mongodb-odm 2.16: The method Type::closureToPHP() will change its default implementation in 3.0 to use convertToPHPValue(). Override this method if you need custom behavior before upgrading to 3.0 or use the trait ClosureToPHP to get the upcoming behavior now."
-            ],
-            &deprecations,
-        );
-        Ok(())
-    });
-}

@@ -115,7 +115,8 @@ fn testPartialIterationDoesNotExhaust() {
         let mut expected_key = 0.to_value();
         let mut expected_item = 1.to_value();
 
-        for (key_value, item) in iterator.each()? {
+        for step in steps(&(iterator))? {
+            let (key_value, item) = step?;
             assert_same(
                 {
                     let old = expected_key.clone();

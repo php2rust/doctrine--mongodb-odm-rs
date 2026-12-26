@@ -84,9 +84,19 @@ answers! {
     InsertManyResult: |_value| Self::new(WriteResult::default(), PhpArray::new());
     InsertOneResult: |_value| Self::new(WriteResult::default(), Value::Null);
     UpdateResult: |_value| Self::new(WriteResult::default());
-    Database: |value| database(&value)?.unwrap();
-    Collection: |value| collection(&value)?.unwrap();
-    Bucket: |value| bucket(&value)?.unwrap();
+    Database: |value| database(&or_mock(value, "MongoDB\\Database"))?.unwrap();
+    Collection: |value| collection(&or_mock(value, "MongoDB\\Collection"))?.unwrap();
+    Bucket: |value| bucket(&or_mock(value, "MongoDB\\GridFS\\Bucket"))?.unwrap();
+}
+
+/// PHPUnit's mock answers a mock of the declared type for a method without
+/// a rule.
+fn or_mock(value: Value, class: &str) -> Value {
+    if value.is_null() {
+        super::mocks::create_mock(class)
+    } else {
+        value
+    }
 }
 
 fn unconnected() -> R<Client> {

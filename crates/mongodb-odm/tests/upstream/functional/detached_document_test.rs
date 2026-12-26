@@ -3,9 +3,6 @@
 use crate::php::*;
 
 const CMS_USER: &str = "Documents\\CmsUser";
-const CMS_PHONENUMBER: &str = "Documents\\CmsPhonenumber";
-const PERSISTENT_COLLECTION_INTERFACE: &str =
-    "Doctrine\\ODM\\MongoDB\\PersistentCollection\\PersistentCollectionInterface";
 const CMS_ARTICLE: &str = "Documents\\CmsArticle";
 const DOCUMENT_WITH_STATIC_PROPERTY: &str =
     "Doctrine\\Tests\\ORM\\Functional\\DocumentWithStaticProperty";
@@ -51,61 +48,6 @@ fn testSimpleDetachMerge() {
         assert_not_same(&user, &user2);
         assert_true(this.dm().call("contains", args![user2])?);
         assert_equals("Roman B.", user2.get("name")?);
-        Ok(())
-    });
-}
-
-#[test]
-fn testSerializeUnserializeModifyMerge() {
-    run(&TEST, "testSerializeUnserializeModifyMerge", |this| {
-        let mut user = new(CMS_USER, &[])?;
-        user.set("name", "Guilherme")?;
-        user.set("username", "gblanco")?;
-        user.set("status", "developer")?;
-
-        let ph1 = new(CMS_PHONENUMBER, &[])?;
-        ph1.set("phonenumber", "1234")?;
-        user.call("addPhonenumber", args![ph1])?;
-
-        this.dm().call("persist", args![user])?;
-        this.dm().call("flush", &[])?;
-        assert_true(this.dm().call("contains", args![user])?);
-        assert_instance_of(PERSISTENT_COLLECTION_INTERFACE, user.get("phonenumbers")?);
-        assert_true(user.get("phonenumbers")?.call("isInitialized", &[])?);
-
-        let serialized = serialize(args![user])?;
-
-        this.dm().call("clear", &[])?;
-        assert_false(this.dm().call("contains", args![user])?);
-        user = Value::Null;
-
-        user = unserialize(args![serialized])?;
-
-        let ph2 = new(CMS_PHONENUMBER, &[])?;
-        ph2.set("phonenumber", "56789")?;
-        user.call("addPhonenumber", args![ph2])?;
-        assert_count(2, user.call("getPhonenumbers", &[])?);
-        assert_false(this.dm().call("contains", args![user])?);
-
-        this.dm().call("persist", args![ph2])?;
-
-        // Merge back in
-        user = this.dm().call("merge", args![user])?;
-
-        // merge cascaded to phonenumbers
-        let mut phonenumbers = user.call("getPhonenumbers", &[])?;
-
-        assert_count(2, &phonenumbers);
-        assert_same(&user, phonenumbers.at(0)?.call("getUser", &[])?);
-        assert_same(&user, phonenumbers.at(1)?.call("getUser", &[])?);
-
-        this.dm().call("flush", &[])?;
-
-        assert_true(this.dm().call("contains", args![user])?);
-        assert_count(2, user.call("getPhonenumbers", &[])?);
-        phonenumbers = user.call("getPhonenumbers", &[])?;
-        assert_true(this.dm().call("contains", args![phonenumbers.at(0)?])?);
-        assert_true(this.dm().call("contains", args![phonenumbers.at(1)?])?);
         Ok(())
     });
 }

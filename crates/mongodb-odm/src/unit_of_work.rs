@@ -1388,7 +1388,7 @@ impl UnitOfWork {
 
     /// `$document->addPropertyChangedListener($this)`, for a document that
     /// implements `NotifyPropertyChanged`.
-    fn listen_to(&self, document: &Object) -> Result<(), Thrown> {
+    pub(crate) fn listen_to(&self, document: &Object) -> Result<(), Thrown> {
         if document.instance_of(NOTIFY_PROPERTY_CHANGED) {
             let listener = Value::Object(Arc::new(PropertyListener(self.dm.clone())));
             object::invoke(

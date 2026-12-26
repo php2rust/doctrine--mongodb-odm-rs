@@ -29,7 +29,7 @@ use crate::mapping::mapping_exception;
 use crate::object::{self, Call};
 use crate::persisters::document_persister::DocumentPersister;
 use crate::poison::IgnorePoison;
-use crate::query::{Builder, QueryExpressionVisitor};
+use crate::query::{Builder, QueryExpressionVisitor, expression_query};
 use crate::unit_of_work::Hints;
 use crate::{aggregation, lock_mode, mongodb_exception, util};
 
@@ -264,10 +264,9 @@ impl DocumentRepository {
         let mut builder = self.create_query_builder()?;
         if let Some(expression) = criteria.get_where_expression() {
             let source = self.create_query_builder()?;
-            if let Value::Array(query) =
-                QueryExpressionVisitor::new(&source).dispatch(expression)?
-            {
-                builder.set_query_array(query);
+            let expr = QueryExpressionVisitor::new(&source).dispatch(expression)?;
+            if let Some(query) = expression_query(&expr) {
+                builder.set_query_array(query?);
             }
         }
         if let Some(limit) = criteria.get_max_results() {

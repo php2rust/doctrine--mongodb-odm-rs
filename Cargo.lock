@@ -1767,7 +1767,6 @@ dependencies = [
 [[package]]
 name = "php2rs-compatibility-tools"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?branch=main#6788f8182ae5e98f5ea061e2da549267c32b3cc1"
 dependencies = [
  "crc32fast",
  "fancy-regex",
@@ -1840,7 +1839,6 @@ dependencies = [
 [[package]]
 name = "php2rs-ext-mongodb"
 version = "0.1.0+2.6.0"
-source = "git+https://github.com/php2rust/mongodb--mongo-php-library-rs?branch=main#0b3bd51fd076c0c8415ae70a381643767500df0f"
 dependencies = [
  "mongodb",
  "php2rs-compatibility-tools",
@@ -1864,7 +1862,6 @@ dependencies = [
 [[package]]
 name = "php2rs-mongodb-mongodb"
 version = "0.1.0+2.6.0"
-source = "git+https://github.com/php2rust/mongodb--mongo-php-library-rs?branch=main#0b3bd51fd076c0c8415ae70a381643767500df0f"
 dependencies = [
  "php2rs-compatibility-tools",
  "php2rs-ext-mongodb",

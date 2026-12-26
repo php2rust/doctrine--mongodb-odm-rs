@@ -17,6 +17,7 @@ pub use builder::{Builder, DocumentNames};
 pub use criteria_merger::CriteriaMerger;
 pub use expr::Expr;
 pub(crate) use expr::geometry;
+pub(crate) use expr_object::expression_query;
 pub use filter::{BsonFilter, FilterClass, FilterParameters};
 pub use filter_collection::FilterCollection;
 pub use query_expression_visitor::QueryExpressionVisitor;

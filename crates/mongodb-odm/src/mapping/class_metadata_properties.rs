@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use php2rs_compatibility_tools::value::object::GenericObject;
+use php2rs_compatibility_tools::value::object::{EnumCase, GenericObject};
 use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value, ops, php_array};
 
 use crate::id::GeneratorObject;
@@ -19,6 +19,15 @@ use crate::util;
 const TIME_SERIES: &str = "Doctrine\\ODM\\MongoDB\\Mapping\\Attribute\\TimeSeries";
 /// The class of `TimeSeries::$granularity`.
 const GRANULARITY: &str = "Doctrine\\ODM\\MongoDB\\Mapping\\TimeSeries\\Granularity";
+
+/// `Granularity::from($value)`.
+pub(crate) fn granularity_case(value: &str) -> Value {
+    let mut name = value.to_owned();
+    if let Some(first) = name.get_mut(..1) {
+        first.make_ascii_uppercase();
+    }
+    Value::Object(EnumCase::new(GRANULARITY, name, Some(Value::from(value))).object())
+}
 
 /// The names that `__sleep()` always gives.
 const ALWAYS_SERIALIZED: [&str; 18] = [
@@ -190,12 +199,10 @@ impl Property for Arc<dyn crate::id::IdGenerator> {
 
 impl Property for TimeSeries {
     fn to_php(&self) -> Value {
-        let granularity = self.granularity.as_ref().map(|value| {
-            Value::new_object(GenericObject::new(
-                GRANULARITY,
-                php_array! { "value" => value.as_str() },
-            ))
-        });
+        let granularity = self
+            .granularity
+            .as_ref()
+            .map(|value| granularity_case(value));
         Value::new_object(GenericObject::new(
             TIME_SERIES,
             php_array! {

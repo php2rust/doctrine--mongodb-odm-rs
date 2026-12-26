@@ -23,6 +23,7 @@ use crate::document_manager::DocumentManager;
 use crate::mapping::class_metadata::{
     ClassMetadata, INHERITANCE_TYPE_SINGLE_COLLECTION, TimeSeries,
 };
+use crate::mapping::class_metadata_properties::granularity_case;
 use crate::utility::EncryptedFieldsMapGenerator;
 use crate::{hydrator, mongodb_exception, util};
 
@@ -204,7 +205,7 @@ fn time_series_options(options: &TimeSeries) -> PhpArray {
         result.insert("metaField", meta_field.as_str().into());
     }
     if let Some(granularity) = &options.granularity {
-        result.insert("granularity", granularity.as_str().into());
+        result.insert("granularity", granularity_case(granularity));
     }
     if let Some(seconds) = options.bucket_max_span_seconds {
         result.insert("bucketMaxSpanSeconds", Value::Int(seconds));
@@ -624,7 +625,7 @@ impl SchemaManager {
         // one field is encrypted.
         let configuration = dm.get_configuration();
         if let Some(kms_provider) = configuration.get_default_kms_provider()
-            && let Some(fields) = EncryptedFieldsMapGenerator::new(dm.get_metadata_factory())
+            && let Some(fields) = EncryptedFieldsMapGenerator::new(&**dm.get_metadata_factory())
                 .get_encrypted_fields_for_class(class.name())?
         {
             options.insert("encryptedFields", fields.into());

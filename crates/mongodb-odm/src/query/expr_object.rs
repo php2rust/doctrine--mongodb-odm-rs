@@ -48,6 +48,11 @@ impl ExprObject {
     }
 }
 
+/// `$expr->getQuery()`, for a value that is an expression.
+pub(crate) fn expression_query(value: &Value) -> Option<Result<PhpArray, Thrown>> {
+    ExprObject::change(value, |expr| expr.get_query())
+}
+
 impl fmt::Debug for ExprObject {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         self.lock().fmt(f)

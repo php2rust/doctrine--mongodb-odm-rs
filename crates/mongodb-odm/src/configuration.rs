@@ -66,7 +66,7 @@ pub struct Configuration {
     repository_factory: Option<Arc<dyn RepositoryFactory>>,
     document_namespaces: Vec<(String, String)>,
     filters: Vec<(String, FilterClass)>,
-    persistent_collection_factory: Option<Arc<dyn PersistentCollectionFactory>>,
+    persistent_collection_factory: OnceLock<Arc<dyn PersistentCollectionFactory>>,
     persistent_collection_generator: OnceLock<Arc<dyn PersistentCollectionGenerator>>,
     kms_provider: Option<PhpArray>,
     default_master_key: Option<PhpArray>,
@@ -386,15 +386,15 @@ impl Configuration {
         &mut self,
         factory: Arc<dyn PersistentCollectionFactory>,
     ) {
-        self.persistent_collection_factory = Some(factory);
+        self.persistent_collection_factory = OnceLock::from(factory);
     }
 
     /// `getPersistentCollectionFactory()`: a
     /// `DefaultPersistentCollectionFactory` unless set.
     pub fn get_persistent_collection_factory(&self) -> Arc<dyn PersistentCollectionFactory> {
         self.persistent_collection_factory
+            .get_or_init(|| Arc::new(DefaultPersistentCollectionFactory))
             .clone()
-            .unwrap_or_else(|| Arc::new(DefaultPersistentCollectionFactory))
     }
 
     /// `setPersistentCollectionGenerator($persistentCollectionGenerator)`.

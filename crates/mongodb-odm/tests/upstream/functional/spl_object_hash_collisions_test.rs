@@ -97,7 +97,7 @@ fn testParentAssociationsLeftover() {
         "testParentAssociationsLeftover",
         &[provideParentAssociationsIsCleared],
         |this, a| {
-            testParentAssociationsLeftover_value(this, &[])?;
+            testParentAssociationsLeftover_value(this, a)?;
             Ok(())
         },
     );

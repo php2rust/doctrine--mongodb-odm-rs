@@ -42,7 +42,12 @@ use php2rs_doctrine_mongodb_odm::types::{DateImmutableType, DateType};
 use php2rs_doctrine_mongodb_odm::unit_of_work::{Hints, UnitOfWork};
 use php2rs_doctrine_mongodb_odm::utility::EncryptedFieldsMapGenerator;
 use php2rs_doctrine_mongodb_odm::{DocumentManager, DocumentRepository, event, hydrator};
+use php2rs_doctrine_persistence::mapping::driver::MappingDriver;
+use php2rs_doctrine_persistence::mapping::{
+    AbstractClassMetadataFactory, ClassMetadataFactoryState, ReflectionService,
+};
 use php2rs_mongodb_mongodb::builder::Pipeline;
+use php2rs_mongodb_mongodb::model::{CollectionInfo, IndexInfo};
 use php2rs_mongodb_mongodb::php2rs_ext_mongodb::driver::Manager;
 
 use super::natives::{php_iterator, primer};
@@ -183,8 +188,98 @@ pub enum PartHandle {
     ClassNames,
     Collections(Arc<dyn PersistentCollectionFactory>),
     CollectionClasses(Arc<dyn PersistentCollectionGenerator>),
-    EncryptedFields(Arc<ClassMetadataFactory>),
+    EncryptedFields(Encrypted),
     Listener(Arc<ResolveTargetDocumentListener>),
+}
+
+/// The factory that `EncryptedFieldsMapGenerator` asks.
+#[derive(Clone)]
+pub struct Encrypted(Arc<dyn AbstractClassMetadataFactory<Metadata = ClassMetadata>>);
+
+impl std::fmt::Debug for Encrypted {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Encrypted")
+    }
+}
+
+fn encrypted_factory(factory: &Value) -> Encrypted {
+    Encrypted(match native::<MetadataFactoryHandle>(factory) {
+        Some(factory) => factory.0.clone(),
+        None => Arc::new(SomeClasses {
+            factory: factory.get("classMetadataFactory").unwrap(),
+            names: factory.get("classNames").unwrap(),
+            state: ClassMetadataFactoryState::new(),
+        }),
+    })
+}
+
+/// The anonymous factory of `EncryptedFieldsMapGeneratorTest`: another
+/// factory's metadata, of some classes only.
+struct SomeClasses {
+    factory: Value,
+    names: Value,
+    state: ClassMetadataFactoryState<ClassMetadata>,
+}
+
+impl SomeClasses {
+    fn factory(&self) -> &ClassMetadataFactory {
+        &native::<MetadataFactoryHandle>(&self.factory).unwrap().0
+    }
+}
+
+impl AbstractClassMetadataFactory for SomeClasses {
+    type Metadata = ClassMetadata;
+
+    fn factory_state(&self) -> &ClassMetadataFactoryState<ClassMetadata> {
+        &self.state
+    }
+
+    fn get_all_metadata(&self) -> R<Vec<Arc<ClassMetadata>>> {
+        self.names
+            .each()?
+            .iter()
+            .map(|(_, name)| self.get_metadata_for(&text(name)))
+            .collect()
+    }
+
+    fn get_metadata_for(&self, class_name: &str) -> R<Arc<ClassMetadata>> {
+        self.factory().get_metadata_for(class_name)
+    }
+
+    fn initialize(&self) -> R<()> {
+        Ok(())
+    }
+
+    fn get_driver(&self) -> R<Arc<dyn MappingDriver>> {
+        self.factory().get_driver()
+    }
+
+    fn wakeup_reflection(&self, _: &Arc<ClassMetadata>, _: &dyn ReflectionService) -> R<()> {
+        Ok(())
+    }
+
+    fn initialize_reflection(&self, _: &Arc<ClassMetadata>, _: &dyn ReflectionService) -> R<()> {
+        Ok(())
+    }
+
+    fn is_entity(&self, class: &ClassMetadata) -> bool {
+        self.factory().is_entity(class)
+    }
+
+    fn do_load_metadata(
+        &self,
+        class: &Arc<ClassMetadata>,
+        parent: Option<&Arc<ClassMetadata>>,
+        root_entity_found: bool,
+        non_superclass_parents: &[String],
+    ) -> R<()> {
+        self.factory()
+            .do_load_metadata(class, parent, root_entity_found, non_superclass_parents)
+    }
+
+    fn new_class_metadata_instance(&self, class_name: &str) -> R<Arc<ClassMetadata>> {
+        self.factory().new_class_metadata_instance(class_name)
+    }
 }
 
 impl Native for PartHandle {
@@ -244,12 +339,12 @@ impl Native for PartHandle {
                 .load_class(&text(&a[0]), ops::to_int(&a[1]))
                 .into_php(),
             (Self::EncryptedFields(factory), "getEncryptedFieldsMap") => {
-                EncryptedFieldsMapGenerator::new(factory)
+                EncryptedFieldsMapGenerator::new(&*factory.0)
                     .get_encrypted_fields_map()
                     .into_php()
             }
             (Self::EncryptedFields(factory), "getEncryptedFieldsForClass") => {
-                EncryptedFieldsMapGenerator::new(factory)
+                EncryptedFieldsMapGenerator::new(&*factory.0)
                     .get_encrypted_fields_for_class(&text(&a[0]))
                     .into_php()
             }
@@ -580,6 +675,23 @@ pub fn new(class: &str, a: &[Value]) -> Option<R> {
         let elements = a.first().map_or_else(|| Ok(Vec::new()), Php::each);
         return Some(elements.and_then(|elements| Iter::new(elements, false, None).into_php()));
     }
+    if let Some(constraint) = super::assertions::new_constraint(class, a) {
+        return Some(constraint);
+    }
+    if class == "MongoDB\\Model\\IndexInfo" {
+        return Some(
+            argument(a, 0)
+                .map(IndexInfo::new)
+                .and_then(IntoPhp::into_php),
+        );
+    }
+    if class == "MongoDB\\Model\\CollectionInfo" {
+        return Some(
+            argument(a, 0)
+                .map(CollectionInfo::new)
+                .and_then(IntoPhp::into_php),
+        );
+    }
     if class == "ReflectionProperty"
         && native::<Arc<DocumentPersister>>(&a[0]).is_some()
         && text(&a[1]) == "collection"
@@ -629,8 +741,7 @@ pub fn new(class: &str, a: &[Value]) -> Option<R> {
             .into_php()
         }
         "Utility\\EncryptedFieldsMapGenerator" => {
-            let factory = native::<MetadataFactoryHandle>(&a[0]).unwrap().0.clone();
-            PartHandle::EncryptedFields(factory).into_php()
+            PartHandle::EncryptedFields(encrypted_factory(&a[0])).into_php()
         }
         "Tools\\ResolveTargetDocumentListener" => PartHandle::Listener(Arc::default()).into_php(),
         "Persisters\\PersistenceBuilder" => PersistenceBuilder::new(&dm_of(&a[0])).into_php(),

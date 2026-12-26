@@ -383,7 +383,7 @@ fn testReferencesUsesAllKeys() {
             .call("references", args![profile])?;
 
         assert_equals(
-            array! { "referenceToAnything.$id" => profile.call("getProfileId", &[])?, "referenceToAnything.$db" => "doctrine_odm_tests", "referenceToAnything.$ref" => "Profile" },
+            array! { "referenceToAnything.$id" => profile.call("getProfileId", &[])?, "referenceToAnything.$db" => database(), "referenceToAnything.$ref" => "Profile" },
             expr.call("getQuery", &[])?,
         );
         Ok(())

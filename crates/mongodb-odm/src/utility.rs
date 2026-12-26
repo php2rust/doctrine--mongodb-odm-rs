@@ -2,18 +2,34 @@
 //!
 //! Upstream: doctrine/mongodb-odm src/Utility/EncryptedFieldsMapGenerator.php
 
+use std::fmt;
+
 use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value, php_array};
 use php2rs_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 
 use crate::mapping::class_metadata::ClassMetadata;
-use crate::mapping::class_metadata_factory::ClassMetadataFactory;
 use crate::mapping::mapping_exception;
 use crate::{mongodb_exception, util};
 
 /// `EncryptedFieldsMapGenerator`: the map of the encrypted fields that
 /// `MongoDB` needs, from the metadata.
-#[derive(Debug, Clone, Copy)]
-pub struct EncryptedFieldsMapGenerator<'a>(&'a ClassMetadataFactory);
+///
+/// The factory can be another one than [`ClassMetadataFactory`], for
+/// example one that knows only some of the classes.
+///
+/// [`ClassMetadataFactory`]: crate::mapping::class_metadata_factory::ClassMetadataFactory
+#[derive(Clone, Copy)]
+pub struct EncryptedFieldsMapGenerator<'a>(&'a Factory);
+
+/// The factory that the generator asks for the metadata.
+type Factory = dyn AbstractClassMetadataFactory<Metadata = ClassMetadata>;
+
+impl fmt::Debug for EncryptedFieldsMapGenerator<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("EncryptedFieldsMapGenerator")
+            .finish_non_exhaustive()
+    }
+}
 
 /// The BSON type of a field type.
 fn bson_type(field_type: &str) -> Option<&'static str> {
@@ -37,7 +53,7 @@ fn bson_type(field_type: &str) -> Option<&'static str> {
 
 impl<'a> EncryptedFieldsMapGenerator<'a> {
     /// `new EncryptedFieldsMapGenerator($classMetadataFactory)`.
-    pub const fn new(class_metadata_factory: &'a ClassMetadataFactory) -> Self {
+    pub const fn new(class_metadata_factory: &'a Factory) -> Self {
         Self(class_metadata_factory)
     }
 

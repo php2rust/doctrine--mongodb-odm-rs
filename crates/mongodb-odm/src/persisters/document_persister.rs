@@ -1290,6 +1290,7 @@ impl DocumentPersister {
             let empty = match value {
                 Value::Null => true,
                 Value::Array(a) => a.is_empty(),
+                Value::Object(object) => object.properties().is_empty(),
                 _ => false,
             };
             if !util::not_empty(&mapping, "reference")

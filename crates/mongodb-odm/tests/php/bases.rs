@@ -13,7 +13,6 @@ use php2rs_doctrine_collections::expr::{
     Comparison, CompositeExpression, Expression, ExpressionVisitor as _, Value as ExpressionValue,
 };
 use php2rs_doctrine_collections::{Criteria, ExpressionBuilder, SortDirection};
-use php2rs_doctrine_mongodb_odm::DocumentManager;
 use php2rs_doctrine_mongodb_odm::apm::{Command, CommandLogger};
 use php2rs_doctrine_mongodb_odm::mapping::attribute_driver::AttributeDriver;
 use php2rs_doctrine_mongodb_odm::mapping::class_metadata::ClassMetadata;
@@ -25,6 +24,7 @@ use php2rs_doctrine_mongodb_odm::mapping::xml_driver::XmlDriver;
 use php2rs_doctrine_mongodb_odm::query::{
     CriteriaMerger, Query, QueryExpressionVisitor, QueryOptions,
 };
+use php2rs_doctrine_mongodb_odm::{DocumentManager, mongodb_exception};
 use php2rs_doctrine_persistence::mapping::driver::{ClassNames, MappingDriver};
 use php2rs_mongodb_mongodb::builder;
 use php2rs_mongodb_mongodb::php2rs_ext_mongodb::bson::{Binary, VectorType};
@@ -222,6 +222,9 @@ pub fn call_static(class: &str, name: &str, a: &[Value]) -> Option<R> {
                 .and_then(|vector| Binary::from_vector(vector, kind.unwrap()))
                 .map(Binary::object)
         }
+        ("Doctrine\\ODM\\MongoDB\\LockException", "lockFailed") => Ok(
+            super::exceptions::exception(&mongodb_exception::lock_failed(a[0].as_object())),
+        ),
         ("Doctrine\\ODM\\MongoDB\\Mapping\\MappingException", "invalidTargetDocument") => Ok(
             super::exceptions::exception(&mapping_exception::invalid_target_document(
                 &text(&a[0]),
@@ -580,6 +583,7 @@ impl Native for CriteriaHandle {
         let mut criteria = self.0.lock().unwrap();
         let fluent = |answer: R<()>| answer.map(|()| this.clone());
         Some(match name {
+            "expr" => BuilderHandle.into_php(),
             "where" => {
                 criteria.r#where(part(&a[0]).unwrap());
                 fluent(Ok(()))

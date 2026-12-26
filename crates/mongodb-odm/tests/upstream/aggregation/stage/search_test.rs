@@ -527,7 +527,7 @@ fn testSearchCompoundOperators() {
 
             let keys = array!["must", "mustNot", "should", "filter"];
 
-            let expected = cast_object(
+            let mut expected = cast_object(
                 array! { "index" => "my_search_index", "compound" => cast_object(array_combine(args![keys, array_map(args![{
                 let expected_operator = expected_operator.clone();
                 closure(move |a| {
@@ -537,7 +537,10 @@ fn testSearchCompoundOperators() {
                 }, keys])?])?) },
             );
 
-            expected.get("compound")?.set("minimumShouldMatch", 2)?;
+            let mut compound = expected.get("compound")?.clone();
+            compound = cast_array(&compound);
+            compound.write(&[Step::Index("minimumShouldMatch".to_value())], 2)?;
+            expected.write(&[property_step("compound")], cast_object(&compound))?;
 
             assert_equals(
                 array! { "$search" => expected },
