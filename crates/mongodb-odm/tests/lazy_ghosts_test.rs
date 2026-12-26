@@ -1052,3 +1052,38 @@ fn a_reference_outliving_its_document_manager_cannot_be_loaded() {
     assert!(lazy(&reference));
     assert_eq!(Value::Int(1), read(&reference, "id"));
 }
+
+/// `serialize($object)` and `ReflectionClass::initializeLazyObject()`
+/// initialize a lazy ghost; the keys have the scope of the properties.
+#[test]
+fn a_lazy_ghost_is_initialized_when_it_is_serialized() {
+    const CLASS: &str = "Lazy\\Serialized";
+    declare_class_info(
+        ClassInfo::class(CLASS)
+            .property(PropertyInfo::new("open").default_value(Value::Null))
+            .property(
+                PropertyInfo::new("own")
+                    .private()
+                    .default_value(Value::Null),
+            ),
+    );
+    let ghost = || {
+        DocumentObject::new_lazy_ghost(CLASS, |object| {
+            let document = DocumentObject::of(&**object).expect("a document");
+            document.set("open", Value::Int(1));
+            document.set("own", Value::Int(2));
+            Ok(())
+        })
+        .expect("a declared class")
+    };
+
+    assert_eq!(
+        Some(php_array!["open" => 1, "\0Lazy\\Serialized\0own" => 2]),
+        ghost().magic_serialize()
+    );
+
+    let object = ghost();
+    object.initialize_lazy().expect("the initializer");
+    let document = DocumentObject::of(&*object).expect("a document");
+    assert!(!document.is_uninitialized_lazy_object());
+}
