@@ -5,15 +5,15 @@
 use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value, php_array};
 use php2rs_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 
-use crate::document_manager::DocumentManager;
 use crate::mapping::class_metadata::ClassMetadata;
+use crate::mapping::class_metadata_factory::ClassMetadataFactory;
 use crate::mapping::mapping_exception;
 use crate::{mongodb_exception, util};
 
 /// `EncryptedFieldsMapGenerator`: the map of the encrypted fields that
 /// `MongoDB` needs, from the metadata.
 #[derive(Debug, Clone, Copy)]
-pub struct EncryptedFieldsMapGenerator<'a>(&'a DocumentManager);
+pub struct EncryptedFieldsMapGenerator<'a>(&'a ClassMetadataFactory);
 
 /// The BSON type of a field type.
 fn bson_type(field_type: &str) -> Option<&'static str> {
@@ -36,9 +36,9 @@ fn bson_type(field_type: &str) -> Option<&'static str> {
 }
 
 impl<'a> EncryptedFieldsMapGenerator<'a> {
-    /// `new EncryptedFieldsMapGenerator($dm->getMetadataFactory())`.
-    pub const fn new(dm: &'a DocumentManager) -> Self {
-        Self(dm)
+    /// `new EncryptedFieldsMapGenerator($classMetadataFactory)`.
+    pub const fn new(class_metadata_factory: &'a ClassMetadataFactory) -> Self {
+        Self(class_metadata_factory)
     }
 
     /// `getEncryptedFieldsMap()`: the map of every document class that has
@@ -50,7 +50,7 @@ impl<'a> EncryptedFieldsMapGenerator<'a> {
     /// encrypted.
     pub fn get_encrypted_fields_map(&self) -> Result<PhpArray, Thrown> {
         let mut map = PhpArray::new();
-        for class in self.0.get_metadata_factory().get_all_metadata()? {
+        for class in self.0.get_all_metadata()? {
             if !class.read().is_document() {
                 continue;
             }
@@ -73,7 +73,7 @@ impl<'a> EncryptedFieldsMapGenerator<'a> {
         &self,
         class_name: &str,
     ) -> Result<Option<PhpArray>, Thrown> {
-        let class = self.0.get_class_metadata(class_name)?;
+        let class = self.0.get_metadata_for(class_name)?;
         if !class.read().is_document() {
             return Err(mongodb_exception::not_a_document_class(class_name));
         }
@@ -109,7 +109,7 @@ impl<'a> EncryptedFieldsMapGenerator<'a> {
             let mut encrypt = Some(util::get(mapping, "encrypt")).filter(|value| !value.is_null());
             if util::get(mapping, "embedded").is_truthy() {
                 let target = util::string(mapping, "targetDocument").unwrap_or_default();
-                let embedded = self.0.get_class_metadata(&target)?;
+                let embedded = self.0.get_metadata_for(&target)?;
                 // When the embedded document class is encrypted, the field is
                 // encrypted, but none of the embedded fields are encrypted
                 // separately.

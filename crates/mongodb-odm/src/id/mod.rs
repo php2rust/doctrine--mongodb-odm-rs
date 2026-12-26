@@ -10,6 +10,7 @@ mod symfony_uuid_generator;
 mod uuid_generator;
 
 use std::collections::HashMap;
+use std::any::Any;
 use std::fmt;
 use std::sync::{Arc, LazyLock, RwLock};
 
@@ -26,7 +27,7 @@ use crate::poison::IgnorePoison;
 use crate::util;
 
 /// `IdGenerator`.
-pub trait IdGenerator: Send + Sync + fmt::Debug {
+pub trait IdGenerator: Any + Send + Sync + fmt::Debug {
     /// The PHP class (`$generator::class`).
     fn class(&self) -> &str;
 

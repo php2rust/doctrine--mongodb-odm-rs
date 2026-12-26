@@ -6,6 +6,7 @@
 
 pub mod aggregation;
 pub mod apm;
+mod array_collection;
 mod arguments;
 pub mod configuration;
 mod deprecation;

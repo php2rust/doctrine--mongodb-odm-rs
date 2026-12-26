@@ -129,6 +129,24 @@ impl PhpObject for Mock {
         PhpArray::new()
     }
 
+    fn offset_get(&self, offset: &Value) -> Option<R> {
+        self.call_method("offsetGet", args![offset])
+    }
+
+    fn offset_exists(&self, offset: &Value) -> Option<R<bool>> {
+        let exists = self.call_method("offsetExists", args![offset])?;
+        Some(exists.map(|exists| exists.is_truthy()))
+    }
+
+    fn offset_set(&self, offset: Option<&Value>, value: Value) -> Option<R<()>> {
+        let offset = offset.cloned().unwrap_or_default();
+        Some(self.call_method("offsetSet", &[offset, value])?.map(|_| ()))
+    }
+
+    fn offset_unset(&self, offset: &Value) -> Option<R<()>> {
+        Some(self.call_method("offsetUnset", args![offset])?.map(|_| ()))
+    }
+
     fn call_method(&self, name: &str, a: &[Value]) -> Option<R> {
         if name == "expects" {
             let times = a[0].object().downcast_ref::<Matcher>().unwrap().0;

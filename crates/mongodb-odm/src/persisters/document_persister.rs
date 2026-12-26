@@ -447,16 +447,18 @@ impl DocumentPersister {
         let query = php_array! { "_id" => self.class.get_database_identifier_value(&id)? };
         Ok(PhpArray::merge(&[
             &query,
-            &self.get_shard_key_query(&dm, document)?,
+            &self.get_shard_key_query(document)?,
         ]))
     }
 
-    /// `getShardKeyQuery($document)`: the values of the shard key's fields.
-    fn get_shard_key_query(
-        &self,
-        dm: &Arc<DocumentManager>,
-        document: &Object,
-    ) -> Result<PhpArray, Thrown> {
+    /// `getShardKeyQuery($document)`: the values of the shard key's fields
+    /// (private upstream).
+    ///
+    /// # Errors
+    ///
+    /// When the shard key of a stored document changed.
+    pub fn get_shard_key_query(&self, document: &Object) -> Result<PhpArray, Thrown> {
+        let dm = &self.dm()?;
         let mut query = PhpArray::new();
         if !self.class.read().is_sharded() {
             return Ok(query);

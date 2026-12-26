@@ -458,6 +458,10 @@ macro_rules! any_native {
 }
 
 any_native!(
+    super::library::Iter,
+    super::library::PartHandle,
+    super::library::PrimerHandle,
+    super::library::GeneratorHandle,
     super::bases::DriverHandle,
     super::bases::AccessorHandle,
     super::bases::ExpressionHandle,
@@ -623,6 +627,9 @@ impl Native for Arc<DocumentManager> {
             get_class_name_for_association(0, 1) initialize_object(0)
             is_uninitialized_object(0)
         );
+        if let Some(part) = super::library::manager_part(self, name) {
+            return Some(part);
+        }
         Some(match name.to_ascii_lowercase().as_str() {
             "getunitofwork" => UnitOfWorkHandle(Self::clone(self)).into_php(),
             "getschemamanager" => SchemaManagerHandle(Self::clone(self)).into_php(),
@@ -1094,6 +1101,12 @@ fn metadata_write(info: &mut ClassMetadataInfo, name: &str, a: &[Value]) -> Opti
             let options = info.time_series_options.take().unwrap();
             info.mark_as_time_series(options).into_php()
         }
+        "setidgenerator" if native::<super::library::GeneratorHandle>(&a[0]).is_some() => {
+            let generator = native::<super::library::GeneratorHandle>(&a[0]).unwrap();
+            let generator = GeneratorObject(generator.generator().unwrap());
+            info.set_property("idGenerator", &Value::new_object(generator))
+                .map(|_| Value::Null)
+        }
         "setidgenerator" => info.set_property("idGenerator", &a[0]).map(|_| Value::Null),
         _ => return None,
     })
@@ -1440,6 +1453,9 @@ impl Native for Event {
                 if name == "getData" {
                     return Some(Ok(Value::Array(event.get_data())));
                 }
+                if name == "setData" {
+                    return Some(argument(a, 0).map(|data| event.set_data(data)).into_php());
+                }
             }
             Self::Manager(event) => methods!(event, name, a; get_document_manager()),
             Self::PostCollectionLoad(event) => {
@@ -1487,7 +1503,16 @@ impl Native for TypeHandle {
     }
 
     fn parents(&self) -> &'static [&'static str] {
-        &["Doctrine\\ODM\\MongoDB\\Types\\Type"]
+        const TYPE: &str = "Doctrine\\ODM\\MongoDB\\Types\\Type";
+        const VERSIONABLE: &str = "Doctrine\\ODM\\MongoDB\\Types\\Versionable";
+        const INCREMENTABLE: &str = "Doctrine\\ODM\\MongoDB\\Types\\Incrementable";
+        let class = self.0.class();
+        match class.rsplit('\\').next().unwrap() {
+            "IntType" | "Int64Type" | "Decimal128Type" => &[TYPE, VERSIONABLE, INCREMENTABLE],
+            "DateType" | "DateImmutableType" | "ObjectIdType" => &[TYPE, VERSIONABLE],
+            "FloatType" => &[TYPE, INCREMENTABLE],
+            _ => &[TYPE],
+        }
     }
 
     fn address(&self) -> Option<usize> {
@@ -1500,6 +1525,7 @@ impl Native for TypeHandle {
         Some(match name {
             "convertToDatabaseValue" => self.0.convert_to_database_value(first),
             "convertToPHPValue" => self.0.convert_to_php_value(first),
+            "getDateTime" => return super::library::get_date_time(self.0.class(), first),
             "getNextVersion" => return self.0.next_version(first),
             "diff" => return self.0.diff(first, second),
             _ => return None,
@@ -1517,6 +1543,9 @@ macro_rules! library {
 
             fn call(&self, _: &Value, name: &str, a: &[Value]) -> Option<R> {
                 let name = library_name(name);
+                let empty = args![PhpArray::new()];
+                let reads = ["count", "countDocuments", "find", "findOne"].contains(&name);
+                let a = if a.is_empty() && reads { empty } else { a };
                 methods!(self.clone(), name, a; $($method($($index),*))*);
                 super::natives::library(self, name, a)
             }

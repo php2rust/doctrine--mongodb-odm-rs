@@ -624,7 +624,7 @@ impl SchemaManager {
         // one field is encrypted.
         let configuration = dm.get_configuration();
         if let Some(kms_provider) = configuration.get_default_kms_provider()
-            && let Some(fields) = EncryptedFieldsMapGenerator::new(&dm)
+            && let Some(fields) = EncryptedFieldsMapGenerator::new(dm.get_metadata_factory())
                 .get_encrypted_fields_for_class(class.name())?
         {
             options.insert("encryptedFields", fields.into());

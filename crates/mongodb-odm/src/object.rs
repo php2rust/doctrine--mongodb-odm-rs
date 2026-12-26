@@ -32,13 +32,15 @@ use std::fmt;
 use std::sync::{Arc, LazyLock, Mutex, RwLock, Weak};
 
 use php2rs_compatibility_tools::value::lazy_properties::LazyProperties;
-use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject, Thrown, Value};
+use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject, Thrown, Value, ops};
+use php2rs_doctrine_collections::object::pairs;
 use php2rs_doctrine_collections::reflection::RawProperties;
 use php2rs_doctrine_event_manager::EventArgs;
 use php2rs_doctrine_persistence::php_reflection::{
     self, ClassInfo, ReflectionObject, ReflectionProperty, register_reflection_object,
 };
 
+use crate::array_collection::{self, is_collection};
 use crate::poison::IgnorePoison;
 
 /// The declared properties of an object, in order; `None` is an
@@ -447,6 +449,55 @@ impl PhpObject for DocumentObject {
         let this: Object = self.this.upgrade()?;
         Some(body(&this, Call::with(arguments)))
     }
+
+    fn methods(&self) -> Vec<String> {
+        method_names(&self.class)
+    }
+
+    fn php_count(&self) -> Option<Result<i64, Thrown>> {
+        if !is_collection(self) {
+            return None;
+        }
+        let count = self.call_method("count", &[])?;
+        Some(count.map(|count| ops::to_int(&count)))
+    }
+
+    fn traverse(&self) -> Option<Result<Vec<(Value, Value)>, Thrown>> {
+        is_collection(self).then(|| Ok(pairs(&array_collection::elements(self))))
+    }
+
+    fn offset_get(&self, offset: &Value) -> Option<Result<Value, Thrown>> {
+        if !is_collection(self) {
+            return None;
+        }
+        self.call_method("get", std::slice::from_ref(offset))
+    }
+
+    fn offset_exists(&self, offset: &Value) -> Option<Result<bool, Thrown>> {
+        if !is_collection(self) {
+            return None;
+        }
+        let exists = self.call_method("containsKey", std::slice::from_ref(offset))?;
+        Some(exists.map(|exists| exists.is_truthy()))
+    }
+
+    fn offset_set(&self, offset: Option<&Value>, value: Value) -> Option<Result<(), Thrown>> {
+        if !is_collection(self) {
+            return None;
+        }
+        let done = match offset.filter(|offset| !offset.is_null()) {
+            Some(offset) => self.call_method("set", &[offset.clone(), value]),
+            None => self.call_method("add", &[value]),
+        };
+        Some(done?.map(|_| ()))
+    }
+
+    fn offset_unset(&self, offset: &Value) -> Option<Result<(), Thrown>> {
+        if !is_collection(self) {
+            return None;
+        }
+        Some(self.call_method("remove", std::slice::from_ref(offset))?.map(|_| ()))
+    }
 }
 
 impl RawProperties for DocumentObject {
@@ -571,6 +622,22 @@ pub fn register_method(class: &str, method: &str, body: MethodBody) {
         .entry(class.to_ascii_lowercase())
         .or_default()
         .insert(method.to_ascii_lowercase(), body);
+}
+
+/// The names (in lowercase) of the methods of a class and its parents.
+fn method_names(class: &str) -> Vec<String> {
+    let mut classes = vec![class.to_owned()];
+    classes.extend(php_reflection::class_parents(class).unwrap_or_default());
+    let methods = METHODS.read().ignore_poison();
+    let mut names: Vec<String> = classes
+        .iter()
+        .filter_map(|class| methods.get(&class.to_ascii_lowercase()))
+        .flat_map(HashMap::keys)
+        .cloned()
+        .collect();
+    names.sort();
+    names.dedup();
+    names
 }
 
 /// The body of `$class::$method()`, looked up through the parent classes

@@ -90,6 +90,11 @@ pub fn declare() {
             )
         })
         .declare();
+    classes::class("Doctrine\\ODM\\MongoDB\\Repository\\UploadOptions")
+        .property(classes::property("id"))
+        .property(classes::typed_property("chunkSizeBytes", "?int").default(Value::Null))
+        .property(classes::typed_property("metadata", "?object").default(Value::Null))
+        .declare();
     classes::class("GeoJson\\Geometry\\Geometry")
         .is_abstract()
         .property(classes::property("coordinates").protected())
@@ -205,6 +210,25 @@ pub fn call_static(class: &str, name: &str, a: &[Value]) -> Option<R> {
                 .and_then(|vector| Binary::from_vector(vector, kind.unwrap()))
                 .map(Binary::object)
         }
+        ("Doctrine\\ODM\\MongoDB\\Mapping\\MappingException", "invalidTargetDocument") => {
+            Ok(super::exceptions::exception(
+                &mapping_exception::invalid_target_document(
+                    &text(&a[0]),
+                    &text(&a[1]),
+                    &text(&a[2]),
+                ),
+            ))
+        }
+        (
+            "Doctrine\\ODM\\MongoDB\\Mapping\\MappingException",
+            "invalidClassInReferenceDiscriminatorMap",
+        ) => Ok(super::exceptions::exception(
+            &mapping_exception::invalid_class_in_reference_discriminator_map(
+                &text(&a[0]),
+                &text(&a[1]),
+                &text(&a[2]),
+            ),
+        )),
         ("Doctrine\\ODM\\MongoDB\\Mapping\\MappingException", "timeSeriesFieldNotFound") => Ok(
             super::exceptions::exception(&mapping_exception::time_series_field_not_found(
                 &text(&a[0]),

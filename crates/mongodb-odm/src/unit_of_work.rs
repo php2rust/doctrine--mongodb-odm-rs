@@ -202,10 +202,16 @@ pub struct UnitOfWork {
 
 impl fmt::Debug for UnitOfWork {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let commits_in_progress = self.lock().commits_in_progress;
+        let state = self.lock();
+        let commits_in_progress = state.commits_in_progress;
+        let parent_associations = state.parent_associations.len();
+        let embedded_documents = state.embedded_documents_registry.len();
+        drop(state);
         f.debug_struct("UnitOfWork")
             .field("size", &self.size())
             .field("commits_in_progress", &commits_in_progress)
+            .field("parent_associations", &parent_associations)
+            .field("embedded_documents_registry", &embedded_documents)
             .finish_non_exhaustive()
     }
 }

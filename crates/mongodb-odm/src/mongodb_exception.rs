@@ -27,9 +27,6 @@ pub const MAPPING_EXCEPTION: &str = "Doctrine\\ODM\\MongoDB\\Mapping\\MappingExc
 /// `Doctrine\ODM\MongoDB\Types\InvalidTypeException`.
 pub const INVALID_TYPE_EXCEPTION: &str = "Doctrine\\ODM\\MongoDB\\Types\\InvalidTypeException";
 
-/// The interface that the collections of the documents have.
-const COLLECTION: &str = "Doctrine\\Common\\Collections\\Collection";
-
 /// Registers the ODM's exception classes (and PHP's SPL exceptions they
 /// extend) with persistence's class table, once,
 /// and the interface of the collections.
@@ -64,9 +61,7 @@ pub fn register_classes() {
                 php_reflection::register_class(ClassInfo::class(class).extends(parent));
             }
         }
-        if !php_reflection::interface_exists(COLLECTION) {
-            php_reflection::register_class(ClassInfo::interface(COLLECTION));
-        }
+        crate::array_collection::register();
     });
 }
 

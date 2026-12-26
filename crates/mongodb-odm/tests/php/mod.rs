@@ -17,6 +17,7 @@ pub mod bases;
 pub mod classes;
 pub mod exceptions;
 pub mod functions;
+pub mod library;
 pub mod mocks;
 pub mod natives;
 pub mod objects;
@@ -538,7 +539,10 @@ impl Reference {
 
 /// The values that a generator yields.
 #[derive(Debug, Default)]
-pub struct Yielded(PhpArray);
+pub struct Yielded {
+    pairs: Vec<(Value, Value)>,
+    next: i64,
+}
 
 impl Yielded {
     pub fn new() -> Self {
@@ -547,24 +551,23 @@ impl Yielded {
 
     /// `yield $value`.
     pub fn value(&mut self, value: impl ToValue) {
-        self.0.push(value.to_value()).unwrap();
+        self.pairs.push((Value::Int(self.next), value.to_value()));
+        self.next += 1;
     }
 
     /// `yield $key => $value`.
     pub fn pair(&mut self, key: impl ToValue, value: impl ToValue) {
-        self.0.insert(self::key(&key), value.to_value());
+        self.pairs.push((key.to_value(), value.to_value()));
     }
 
     /// `yield from $values`.
     pub fn from(&mut self, values: impl ToValue) -> R<()> {
-        for (key, value) in values.to_value().each()? {
-            self.0.insert(self::key(&key), value);
-        }
+        self.pairs.extend(values.to_value().each()?);
         Ok(())
     }
 
     pub fn finish(self) -> Value {
-        Value::Array(self.0)
+        library::Iter::generator(self.pairs, None)
     }
 }
 

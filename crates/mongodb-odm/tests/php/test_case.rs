@@ -4,7 +4,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
 
 use php2rs_compatibility_tools::value::PhpObject;
 use php2rs_compatibility_tools::value::version::version_compare;
@@ -79,7 +79,22 @@ struct Inner {
 
 thread_local! {
     static DATABASE: RefCell<String> = RefCell::default();
+    /// The server has one fail point: a test that sets it keeps it.
+    static FAIL_POINT: RefCell<Option<MutexGuard<'static, ()>>> = const { RefCell::new(None) };
 }
+
+static FAIL_POINTS: Mutex<()> = Mutex::new(());
+
+/// The field types are global: the tests that change them run alone.
+static TYPES: RwLock<()> = RwLock::new(());
+
+/// Such tests.
+const CHANGE_TYPES: [&str; 4] = [
+    "CustomTypeTest",
+    "CustomMappingTest",
+    "CustomFieldMappingTest",
+    "GH2789Test",
+];
 
 /// `DOCTRINE_MONGODB_DATABASE`: every test has its own.
 pub fn database() -> String {
@@ -131,6 +146,14 @@ fn run_set(class: &'static TestClass, test: &str, set: &str, body: impl Fn(&Case
         return;
     }
     eprintln!("{}::{test}{set}", class.name);
+    let short = class.name.rsplit('\\').next().unwrap();
+    let (mut _shared, mut _alone) = (None, None);
+    if CHANGE_TYPES.contains(&short) {
+        _alone = Some(TYPES.write().unwrap_or_else(PoisonError::into_inner));
+    } else {
+        _shared = Some(TYPES.read().unwrap_or_else(PoisonError::into_inner));
+    }
+    let _released = FailPoint;
     let this = Case::new(class, test);
     let result = (class.properties)(&this, &[])
         .and_then(|_| (class.set_up)(&this, &[]))
@@ -140,6 +163,15 @@ fn run_set(class: &'static TestClass, test: &str, set: &str, body: impl Fn(&Case
         Ok(_) => {}
         Err(thrown) if thrown.class == SKIPPED => eprintln!("skipped: {}", thrown.message),
         Err(thrown) => panic!("{}::{test}{set} threw {thrown}", class.name),
+    }
+}
+
+/// Gives the fail point back at the end of a test.
+struct FailPoint;
+
+impl Drop for FailPoint {
+    fn drop(&mut self) {
+        FAIL_POINT.set(None);
     }
 }
 
@@ -477,6 +509,10 @@ pub fn createFailPoint(this: &Case, a: &[Value]) -> R {
         array![]
     };
     let times = a.get(2).map_or(1, ops::to_int);
+    if FAIL_POINT.with_borrow(Option::is_none) {
+        let guard = FAIL_POINTS.lock().unwrap_or_else(PoisonError::into_inner);
+        FAIL_POINT.set(Some(guard));
+    }
     this.dm()
         .call("getClient", &[])?
         .call("getDatabase", args!["admin"])?

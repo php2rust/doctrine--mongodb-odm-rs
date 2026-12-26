@@ -13,6 +13,7 @@ use php2rs_compatibility_tools::value::object::{ArrayIterator, Closure, StdClass
 use php2rs_compatibility_tools::value::spl::SplObjectStorage;
 use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value, date_create, ops};
 use php2rs_doctrine_collections::object::ArrayCollectionObject;
+use php2rs_doctrine_mongodb_odm::id::GeneratorObject;
 use php2rs_doctrine_mongodb_odm::iterator::{CachingIterator, UnrewindableIterator};
 use php2rs_doctrine_mongodb_odm::mapping::class_metadata::ClassMetadata;
 use php2rs_doctrine_mongodb_odm::persistent_collection::PersistentCollection;
@@ -32,6 +33,7 @@ use super::objects::{
     self, ConfigurationHandle, EventManagerHandle, FromArgument, IntoPhp, SchemaManagerHandle,
     TypeHandle, argument, native, wrap,
 };
+use super::library::PartHandle;
 use super::{Php, R, ToValue, args, classes, error, exceptions, param, text};
 
 /// `new $class(...$arguments)`.
@@ -93,15 +95,15 @@ fn new_native(class: &str, a: &[Value]) -> Option<R> {
     if let Some(object) = super::bases::new(class, a) {
         return Some(object);
     }
+    if let Some(object) = super::library::new(class, a) {
+        return Some(object);
+    }
     let odm = class.strip_prefix("Doctrine\\ODM\\MongoDB\\");
     if let Some(class) = odm {
         return new_odm(class, a);
     }
     Some(match class {
         "stdClass" => Ok(StdClass::object(PhpArray::new())),
-        "ArrayIterator" => Ok(Value::new_object(ArrayIterator::new(
-            <PhpArray>::from_argument(a.first()).unwrap(),
-        ))),
         "SplObjectStorage" => Ok(Value::new_object(SplObjectStorage::new())),
         "DateTime" => date(a).map(DateTime::object),
         "DateTimeImmutable" => date(a).map(DateTimeImmutable::object),
@@ -283,6 +285,7 @@ fn native_static(class: &str, name: &str, a: &[Value]) -> Option<R> {
                 None => Value::Bool(false),
             })
         }
+        (class, "getDateTime") => super::library::get_date_time(class, &a[0])?,
         ("DateTimeImmutable", "createFromMutable") => Ok(a[0]
             .object()
             .downcast_ref::<DateTime>()
@@ -472,11 +475,17 @@ pub fn call(this: &Value, name: &str, a: &[Value]) -> Option<R> {
     }
     let object = this.object();
     if let Some(date) = date_of(object) {
-        return Some(Ok(match name {
-            "format" => Value::from(date.format(&text(&a[0]))),
-            "getTimestamp" => Value::Int(date.timestamp()),
-            _ => return None,
-        }));
+        return super::library::date_method(this, &date, name, a);
+    }
+    if let Some(generator) = object.downcast_ref::<GeneratorObject>()
+        && let Some(answer) = super::library::generator(generator, name, a)
+    {
+        return Some(answer);
+    }
+    if let Some(collection) = PersistentCollection::of(this)
+        && let Some(answer) = super::library::persistent_collection(collection, name, a)
+    {
+        return Some(answer);
     }
     if object.class() == "Doctrine\\ODM\\MongoDB\\Query\\Expr" && name == "setClassMetadata" {
         return Some(argument(a, 0).map(|class: Arc<ClassMetadata>| {
@@ -486,6 +495,7 @@ pub fn call(this: &Value, name: &str, a: &[Value]) -> Option<R> {
     }
     if let Some(repository) = object.downcast_ref::<RepositoryObject>()
         && let Some(answer) = repository_method(&repository.0, name, a)
+            .or_else(|| super::library::repository_method(&repository.0, name, a))
     {
         return Some(answer);
     }
@@ -530,7 +540,21 @@ fn repository_method(this: &Arc<DocumentRepository>, name: &str, a: &[Value]) ->
 
 /// The methods of a collection that take a closure.
 fn collection(this: &Value, name: &str, a: &[Value]) -> Option<R> {
-    let new_collection = |elements: PhpArray| ArrayCollectionObject::value(elements);
+    // `createFrom()`: a collection of the same class.
+    let new_collection = |elements: PhpArray| {
+        let inner = PersistentCollection::of(this).map_or_else(
+            || this.clone(),
+            |collection| Value::Object(collection.unwrap()),
+        );
+        if inner.class() == "Doctrine\\Common\\Collections\\ArrayCollection"
+            || !matches!(classes::new_declared(&inner.class(), &[]), Some(Ok(_)))
+        {
+            return ArrayCollectionObject::value(elements);
+        }
+        classes::new_declared(&inner.class(), args![elements])
+            .unwrap()
+            .unwrap()
+    };
     let pairs = || this.each();
     Some((|| {
         Ok(match name {
@@ -558,6 +582,14 @@ fn collection(this: &Value, name: &str, a: &[Value]) -> Option<R> {
                 }
                 Value::Bool(false)
             }
+            "forAll" => {
+                for (key, value) in pairs()? {
+                    if !a[0].invoke(&[key, value])?.is_truthy() {
+                        return Ok(Value::Bool(false));
+                    }
+                }
+                Value::Bool(true)
+            }
             "matching" => {
                 super::bases::criteria(a, |criteria| match PersistentCollection::of(this) {
                     Some(collection) => collection.matching(criteria),
@@ -573,7 +605,7 @@ fn collection(this: &Value, name: &str, a: &[Value]) -> Option<R> {
                     .into_iter()
                     .map(|(key, value)| (super::key(&key), value))
                     .collect::<PhpArray>();
-                Value::new_object(ArrayIterator::new(elements))
+                new("ArrayIterator", args![elements])?
             }
             _ => return Err(Thrown::new("", "", 0)),
         })
@@ -786,6 +818,19 @@ pub fn configuration(
         "getclientencryptionoptions" => this.read(Configuration::get_client_encryption_options).into_php(),
         "setassertsearchindexexistsforemptyresult" => { this.write(|c| c.set_assert_search_index_exists_for_empty_result(flag())); Ok(Value::Null) },
         "assertsearchindexexistsforemptyresult" => this.read(Configuration::assert_search_index_exists_for_empty_result).into_php(),
+        "setrepositoryfactory" => {
+            let factory = super::library::repository_factory(&a[0]);
+            this.write(|c| c.set_repository_factory(factory));
+            Ok(Value::Null)
+        },
+        "getpersistentcollectionfactory" => {
+            PartHandle::Collections(this.read(Configuration::get_persistent_collection_factory))
+                .into_php()
+        },
+        "getpersistentcollectiongenerator" => this
+            .read(Configuration::get_persistent_collection_generator)
+            .map(PartHandle::CollectionClasses)
+            .into_php(),
         "getfilterclassname" => this.read(|c| c.get_filter_class_name(&string()).into_php()),
         "getfilterparameters" => this.read(|c| c.get_filter_parameters(&string())).into_php(),
         "addfilter" => {
@@ -928,7 +973,7 @@ pub fn query_builder(
 }
 
 /// `$primer` of `prime($primer)`: a closure.
-fn primer(function: Value) -> Primer {
+pub fn primer(function: Value) -> Primer {
     Primer::new(move |dm, class, ids, hints| {
         function.invoke(&[
             dm.clone().into_php()?,
