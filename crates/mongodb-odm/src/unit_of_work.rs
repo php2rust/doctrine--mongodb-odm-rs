@@ -786,7 +786,7 @@ impl UnitOfWork {
                         }
                     }
                     state.document_change_sets.insert(id, change_set);
-                    state.original_document_data.insert(id, actual_data.clone());
+                    state.original_document_data.insert(id, actual_data);
                 }
                 self.schedule_for_update(document)?;
             }
@@ -2101,6 +2101,10 @@ impl UnitOfWork {
     /// # Errors
     ///
     /// For a class without metadata.
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "what the guard gives is used to the end"
+    )]
     pub fn property_changed(
         &self,
         sender: &Object,

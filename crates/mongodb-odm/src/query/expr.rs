@@ -55,7 +55,7 @@ impl fmt::Debug for Expr {
 
 /// `jsonSerialize()` of a `GeoJson\Geometry\Geometry`; another value as it
 /// is.
-pub(crate) fn geometry(value: impl Into<Value>) -> Result<Value, Thrown> {
+pub fn geometry(value: impl Into<Value>) -> Result<Value, Thrown> {
     let value = value.into();
     if let Value::Object(object) = &value
         && object.instance_of("GeoJson\\Geometry\\Geometry")
@@ -472,6 +472,7 @@ impl Expr {
     /// The name of the current reference, and the parts of the reference to
     /// `$document` that a query compares: all of it (`Err` in the inner
     /// result) for an identifier.
+    #[expect(clippy::type_complexity, reason = "private, and described above")]
     fn reference_parts(
         &mut self,
         method: &str,
@@ -640,10 +641,6 @@ impl Expr {
     }
 
     /// `not($expression)`.
-    #[expect(
-        clippy::should_implement_trait,
-        reason = "upstream's name of the query operator"
-    )]
     pub fn not(&mut self, expression: impl Into<Value>) -> &mut Self {
         self.operator("$not", expression)
     }

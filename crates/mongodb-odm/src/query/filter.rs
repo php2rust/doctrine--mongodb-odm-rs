@@ -59,6 +59,10 @@ impl FilterParameters {
 /// `BsonFilter`.
 pub trait BsonFilter: fmt::Debug + Send + Sync {
     /// `$filter::class`.
+    #[expect(
+        clippy::unnecessary_literal_bound,
+        reason = "a filter of a project can give a name that it holds"
+    )]
     fn class(&self) -> &str {
         "Doctrine\\ODM\\MongoDB\\Query\\Filter\\BsonFilter"
     }

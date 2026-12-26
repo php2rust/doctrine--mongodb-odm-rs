@@ -9,11 +9,11 @@ use crate::util;
 
 /// What a method called by its name gives: `None` when there is no such
 /// method.
-pub(crate) type Answer = Option<Result<Value, Thrown>>;
+pub type Answer = Option<Result<Value, Thrown>>;
 
 /// The arguments of a call (`func_get_args()`).
 #[derive(Clone, Copy)]
-pub(crate) struct Arguments<'a>(pub(crate) &'a [Value]);
+pub struct Arguments<'a>(pub(crate) &'a [Value]);
 
 impl Arguments<'_> {
     /// The argument, or `null`.
@@ -125,7 +125,7 @@ tuple_arguments!(A 0, B 1, C 2, D 3, E 4);
 tuple_arguments!(A 0, B 1, C 2, D 3, E 4, F 5);
 
 /// The result of a typed method, as the value that PHP sees.
-pub(crate) trait IntoAnswer {
+pub trait IntoAnswer {
     /// The value, or what the method threw.
     fn into_answer(self) -> Result<Value, Thrown>;
 }

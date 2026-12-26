@@ -27,7 +27,7 @@ use crate::persistent_collection::generator::{
 };
 use crate::query::FilterClass;
 use crate::repository::{DefaultRepositoryFactory, DocumentRepository, RepositoryFactory};
-use crate::{mongodb_exception, util};
+use crate::{deprecation, mongodb_exception, util};
 
 /// `Configuration::AUTOGENERATE_NEVER`.
 pub const AUTOGENERATE_NEVER: i64 = 0;
@@ -142,8 +142,19 @@ impl Configuration {
     }
 
     /// `setDefaultCommitOptions($defaultCommitOptions)`.
-    pub fn set_default_commit_options(&mut self, options: PhpArray) {
+    pub fn set_default_commit_options(&mut self, options: PhpArray) -> Result<(), Thrown> {
+        for option in deprecation::WRITE_OPTIONS {
+            if options.contains_key(&Key::from(option)) {
+                deprecation::trigger(
+                    "2.6",
+                    &format!(
+                        "The \"{option}\" commit option used in the configuration is deprecated."
+                    ),
+                )?;
+            }
+        }
         self.default_commit_options = Some(options);
+        Ok(())
     }
 
     /// `setProxyDir($dir)`.
@@ -307,10 +318,17 @@ impl Configuration {
     }
 
     /// `addDocumentNamespace($alias, $namespace)`.
-    pub fn add_document_namespace(&mut self, alias: &str, namespace: &str) {
+    pub fn add_document_namespace(&mut self, alias: &str, namespace: &str) -> Result<(), Thrown> {
+        deprecation::trigger(
+            "2.3",
+            &format!(
+                "Document short namespace aliases such as \"{alias}\" are deprecated, use ::class constant instead."
+            ),
+        )?;
         self.document_namespaces.retain(|(known, _)| known != alias);
         self.document_namespaces
             .push((alias.to_owned(), namespace.to_owned()));
+        Ok(())
     }
 
     /// `getDocumentNamespace($documentNamespaceAlias)`.
@@ -319,6 +337,12 @@ impl Configuration {
     ///
     /// `MongoDBException` for an alias that is not known.
     pub fn get_document_namespace(&self, alias: &str) -> Result<&str, Thrown> {
+        deprecation::trigger(
+            "2.3",
+            &format!(
+                "Document short namespace aliases such as \"{alias}\" are deprecated, use ::class constant instead."
+            ),
+        )?;
         self.document_namespaces
             .iter()
             .find(|(known, _)| known == alias)
@@ -327,13 +351,25 @@ impl Configuration {
     }
 
     /// `getDocumentNamespaces()`: `(alias, namespace)`.
-    pub fn get_document_namespaces(&self) -> &[(String, String)] {
-        &self.document_namespaces
+    pub fn get_document_namespaces(&self) -> Result<&[(String, String)], Thrown> {
+        deprecation::trigger(
+            "2.3",
+            "Document short namespace aliases are deprecated, use ::class constant instead.",
+        )?;
+        Ok(&self.document_namespaces)
     }
 
     /// `setDocumentNamespaces($documentNamespaces)`.
-    pub fn set_document_namespaces(&mut self, document_namespaces: Vec<(String, String)>) {
+    pub fn set_document_namespaces(
+        &mut self,
+        document_namespaces: Vec<(String, String)>,
+    ) -> Result<(), Thrown> {
+        deprecation::trigger(
+            "2.3",
+            "Document short namespace aliases are deprecated, use ::class constant instead.",
+        )?;
         self.document_namespaces = document_namespaces;
+        Ok(())
     }
 
     /// `addFilter($name, $className, $parameters)`.

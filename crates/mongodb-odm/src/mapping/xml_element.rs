@@ -11,7 +11,9 @@ use std::sync::Arc;
 
 use php2rs_compatibility_tools::dom::{self, Document, LoadOptions, NodeId, NodeType};
 
-/// An element of a mapping file: a node of its parsed document. As in
+/// An element of a mapping file: a node of its parsed document.
+///
+/// As in
 /// `SimpleXML`, `$element->name` and iteration see the child elements that
 /// have no namespace prefix, `$element['name']` the attributes without
 /// one, and `(string) $element` the element's own text.
@@ -98,8 +100,7 @@ impl XmlElement {
     /// `$element->$parent->$name`, iterated.
     pub(crate) fn grandchildren(&self, parent: &str, name: &str) -> Vec<Self> {
         self.child(parent)
-            .map(|parent| parent.children_named(name).collect())
-            .unwrap_or_default()
+            .map_or_default(|parent| parent.children_named(name).collect())
     }
 
     /// `(string) $element`: its text and CDATA children.

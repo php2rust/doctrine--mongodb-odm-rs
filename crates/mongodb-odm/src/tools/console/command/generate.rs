@@ -7,6 +7,7 @@
     reason = "the metadata factory shares the metadata"
 )]
 
+use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -82,7 +83,7 @@ pub(super) fn destination(what: &str, dest_path: &str) -> Result<String> {
     let path = Path::new(dest_path);
     if !path.is_dir() {
         // `mkdir()` that fails gives a warning; the check below throws.
-        drop(std::fs::create_dir_all(path));
+        drop(fs::create_dir_all(path));
     }
     let error = |problem: &str| {
         ConsoleError::Thrown(mongodb_exception::invalid_argument(format!(

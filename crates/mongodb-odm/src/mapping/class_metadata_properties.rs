@@ -3,6 +3,8 @@
 //!
 //! Upstream: none
 
+#![expect(clippy::disallowed_types, reason = "the generator is shared")]
+
 use std::sync::Arc;
 
 use php2rs_compatibility_tools::value::object::{EnumCase, GenericObject};
@@ -13,7 +15,7 @@ use crate::mapping::class_metadata::{
     CHANGETRACKING_DEFERRED_IMPLICIT, ClassMetadataInfo, INHERITANCE_TYPE_NONE, TimeSeries,
 };
 use crate::mapping::property_accessors;
-use crate::util;
+use crate::{id, util};
 
 /// The class of `$timeSeriesOptions`.
 const TIME_SERIES: &str = "Doctrine\\ODM\\MongoDB\\Mapping\\Attribute\\TimeSeries";
@@ -21,7 +23,7 @@ const TIME_SERIES: &str = "Doctrine\\ODM\\MongoDB\\Mapping\\Attribute\\TimeSerie
 const GRANULARITY: &str = "Doctrine\\ODM\\MongoDB\\Mapping\\TimeSeries\\Granularity";
 
 /// `Granularity::from($value)`.
-pub(crate) fn granularity_case(value: &str) -> Value {
+pub fn granularity_case(value: &str) -> Value {
     let mut name = value.to_owned();
     if let Some(first) = name.get_mut(..1) {
         first.make_ascii_uppercase();
@@ -174,7 +176,7 @@ impl<T: Property> Property for Vec<(String, T)> {
     clippy::disallowed_types,
     reason = "the metadata shares its generator with PHP code"
 )]
-impl Property for Arc<dyn crate::id::IdGenerator> {
+impl Property for Arc<dyn id::IdGenerator> {
     fn to_php(&self) -> Value {
         Value::new_object(GeneratorObject(Self::clone(self)))
     }
@@ -219,8 +221,7 @@ impl Property for TimeSeries {
     fn from_php(value: &Value) -> Result<Self, Thrown> {
         let properties = value
             .as_object()
-            .map(|object| object.properties())
-            .unwrap_or_default();
+            .map_or_default(|object| object.properties());
         let get = |name: &str| {
             properties
                 .get(&Key::from(name))

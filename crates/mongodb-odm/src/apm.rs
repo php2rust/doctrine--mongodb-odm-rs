@@ -9,6 +9,7 @@
 )]
 
 use std::collections::HashMap;
+use std::fmt;
 use std::sync::{Arc, Mutex};
 
 use php2rs_compatibility_tools::value::{Thrown, Value};
@@ -156,8 +157,8 @@ struct State {
 /// The subscriber that the driver has.
 struct Registered(Subscriber);
 
-impl std::fmt::Debug for Registered {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl fmt::Debug for Registered {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("Registered")
     }
 }
@@ -215,6 +216,7 @@ impl CommandLogger {
         let mut state = self.0.lock().ignore_poison();
         if let Some(started_event) = state.started_commands.remove(request_id) {
             state.commands.push(command(started_event)?);
+            drop(state);
         }
         Ok(())
     }

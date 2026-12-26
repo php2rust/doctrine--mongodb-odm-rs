@@ -17,11 +17,11 @@ pub const UUID_V7: &str = "Symfony\\Component\\Uid\\UuidV7";
 mod package {
     use php2rs_compatibility_tools::value::{Thrown, Value};
     use symfony_uid::value::{Uid, UidValue};
-    use symfony_uid::{AbstractUid as _, Uuid, UuidClass};
+    use symfony_uid::{AbstractUid as _, Uuid, UuidClass, exception};
 
     use super::{UUID_V1, UUID_V4};
 
-    fn thrown(error: &symfony_uid::exception::Error) -> Thrown {
+    fn thrown(error: &exception::Error) -> Thrown {
         Thrown::new(error.class().name(), error.message(), 0)
     }
 
@@ -72,16 +72,16 @@ mod package {
 }
 
 /// `new $class()`: a new UUID.
-pub(crate) fn generate(class: &str) -> Result<Value, Thrown> {
+pub fn generate(class: &str) -> Result<Value, Thrown> {
     package::generate(class)
 }
 
 /// `$value->toBinary()` when `$value instanceof Uuid`.
-pub(crate) fn bytes_of(value: &Value) -> Option<Vec<u8>> {
+pub fn bytes_of(value: &Value) -> Option<Vec<u8>> {
     package::bytes_of(value)
 }
 
 /// `Uuid::fromString($uuid)` and `Uuid::fromBinary($uuid)`.
-pub(crate) fn from_string(uuid: &[u8]) -> Result<Value, Thrown> {
+pub fn from_string(uuid: &[u8]) -> Result<Value, Thrown> {
     package::from_string(uuid)
 }

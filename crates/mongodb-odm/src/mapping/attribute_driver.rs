@@ -27,7 +27,7 @@ use crate::mapping::class_metadata::{
     INHERITANCE_TYPE_SINGLE_COLLECTION,
 };
 use crate::mapping::mapping_exception;
-use crate::util;
+use crate::{deprecation, util};
 
 /// `AttributeDriver`.
 pub struct AttributeDriver {
@@ -96,6 +96,12 @@ impl AttributeDriver {
             match attribute {
                 MappingAttribute::Index(index) => add_index(metadata, index, PhpArray::new()),
                 MappingAttribute::Indexes(indexes) => {
+                    deprecation::trigger(
+                        "2.2",
+                        &format!(
+                            "The \"@Indexes\" attribute used in class \"{class_name}\" is deprecated. Specify all \"@Index\" and \"@UniqueIndex\" attributes on the class."
+                        ),
+                    )?;
                     for index in indexes {
                         add_index(metadata, index, PhpArray::new());
                     }
@@ -173,6 +179,7 @@ impl AttributeDriver {
                 if !document.write_concern.is_null() {
                     metadata.write_concern = document.write_concern.clone();
                 }
+                indexes_parameter("Document", class_name, &document.indexes)?;
                 for index in &document.indexes {
                     add_index(metadata, index, PhpArray::new());
                 }
@@ -217,6 +224,7 @@ impl AttributeDriver {
                 if !file.write_concern.is_null() {
                     metadata.write_concern = file.write_concern.clone();
                 }
+                indexes_parameter("File", class_name, &file.indexes)?;
                 for index in &file.indexes {
                     add_index(metadata, index, PhpArray::new());
                 }
@@ -245,7 +253,16 @@ impl AttributeDriver {
                 match attribute {
                     MappingAttribute::Field(field) => field_attribute = Some(field),
                     MappingAttribute::Index(index) => indexes.push(index),
-                    MappingAttribute::Indexes(list) => indexes.extend(list),
+                    MappingAttribute::Indexes(list) => {
+                        deprecation::trigger(
+                            "2.2",
+                            &format!(
+                                "The \"@Indexes\" attribute used in property \"{}\" of class \"{class_name}\" is deprecated. Specify all \"@Index\" and \"@UniqueIndex\" attributes on the class.",
+                                property.get_name()
+                            ),
+                        )?;
+                        indexes.extend(list);
+                    }
                     MappingAttribute::Encrypt(encrypt) => {
                         mapping.insert("encrypt", Value::Array(encrypt.to_array()?));
                     }
@@ -500,4 +517,17 @@ impl MappingDriver for AttributeDriver {
     fn is_transient(&self, class_name: &str) -> Result<bool, Thrown> {
         Ok(Self::is_transient_class(class_name))
     }
+}
+
+/// The deprecation of the parameter `indexes` of `#[Document]` and `#[File]`.
+fn indexes_parameter(attribute: &str, class_name: &str, indexes: &[Index]) -> Result<(), Thrown> {
+    if indexes.is_empty() {
+        return Ok(());
+    }
+    deprecation::trigger(
+        "2.2",
+        &format!(
+            "The \"indexes\" parameter in the \"Doctrine\\ODM\\MongoDB\\Mapping\\Attribute\\{attribute}\" attribute for class \"{class_name}\" is deprecated. Specify all \"@Index\" and \"@UniqueIndex\" attributes on the class."
+        ),
+    )
 }

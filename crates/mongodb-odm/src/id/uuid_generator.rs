@@ -56,7 +56,7 @@ fn hexadecimal(bytes: &[u8]) -> String {
     })
 }
 
-fn nibble(digit: u8) -> u8 {
+const fn nibble(digit: u8) -> u8 {
     match digit {
         b'0'..=b'9' => digit - b'0',
         b'a'..=b'f' => digit - b'a' + 10,
@@ -81,6 +81,7 @@ impl UuidGenerator {
 
     /// `isValid($uuid)`: 32 hexadecimal digits, with or without hyphens
     /// and braces.
+    #[expect(clippy::unused_self, reason = "upstream's method of an object")]
     pub fn is_valid(&self, uuid: &str) -> bool {
         digits(uuid).is_some()
     }
@@ -90,6 +91,7 @@ impl UuidGenerator {
     /// # Errors
     ///
     /// `Random\RandomException` without a source of random numbers.
+    #[expect(clippy::unused_self, reason = "upstream's method of an object")]
     pub fn generate_v4(&self) -> Result<String, Thrown> {
         let mut bytes = random_array::<16>()?;
         bytes[6] = bytes[6] & 0x0f | 0x40;
@@ -103,6 +105,7 @@ impl UuidGenerator {
     /// # Errors
     ///
     /// `Exception` for a namespace that is not a UUID.
+    #[expect(clippy::unused_self, reason = "upstream's method of an object")]
     pub fn generate_v5(&self, namespace: &str, salt: &str) -> Result<String, Thrown> {
         let Some(digits) = digits(namespace) else {
             return Err(Thrown::new(

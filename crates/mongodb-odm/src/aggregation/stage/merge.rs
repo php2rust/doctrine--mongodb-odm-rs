@@ -78,13 +78,15 @@ impl Stage<MergeState> {
     /// `into($collection)`: a document class, the name of a collection or an
     /// array for the server.
     #[must_use]
+    #[expect(
+        clippy::wrong_self_convention,
+        reason = "upstream's name `into()`, which is an option of the stage"
+    )]
     pub fn into_collection(&self, collection: impl Into<Value>) -> Self {
         let collection = collection.into();
         self.try_update(|state, builder| {
-            state.into = match collection_class(builder, &collection)? {
-                Some(class) => class.get_collection().into(),
-                None => collection,
-            };
+            state.into = collection_class(builder, &collection)?
+                .map_or(collection, |class| class.get_collection().into());
             Ok(())
         })
     }

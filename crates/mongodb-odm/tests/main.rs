@@ -23,6 +23,7 @@ mod documents;
     clippy::redundant_closure_call,
     clippy::disallowed_methods,
     clippy::should_implement_trait,
+    clippy::wrong_self_convention,
     reason = "PHP's functions and classes for the converted tests, with PHP's names and signatures"
 )]
 mod php;

@@ -28,8 +28,8 @@
 )]
 
 use std::collections::HashMap;
-use std::fmt;
 use std::sync::{Arc, LazyLock, Mutex, RwLock, Weak};
+use std::{fmt, slice};
 
 use php2rs_compatibility_tools::value::lazy_properties::LazyProperties;
 use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject, Thrown, Value, ops};
@@ -470,14 +470,14 @@ impl PhpObject for DocumentObject {
         if !is_collection(self) {
             return None;
         }
-        self.call_method("get", std::slice::from_ref(offset))
+        self.call_method("get", slice::from_ref(offset))
     }
 
     fn offset_exists(&self, offset: &Value) -> Option<Result<bool, Thrown>> {
         if !is_collection(self) {
             return None;
         }
-        let exists = self.call_method("containsKey", std::slice::from_ref(offset))?;
+        let exists = self.call_method("containsKey", slice::from_ref(offset))?;
         Some(exists.map(|exists| exists.is_truthy()))
     }
 
@@ -497,7 +497,7 @@ impl PhpObject for DocumentObject {
             return None;
         }
         Some(
-            self.call_method("remove", std::slice::from_ref(offset))?
+            self.call_method("remove", slice::from_ref(offset))?
                 .map(|_| ()),
         )
     }

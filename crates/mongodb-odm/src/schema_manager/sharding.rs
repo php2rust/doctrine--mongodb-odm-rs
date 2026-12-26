@@ -93,6 +93,10 @@ impl SchemaManager {
     }
 
     /// `runShardCollectionCommand($documentName, $writeConcern)`.
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "what the guard gives is used to the end"
+    )]
     fn run_shard_collection_command(
         &self,
         document_name: &str,

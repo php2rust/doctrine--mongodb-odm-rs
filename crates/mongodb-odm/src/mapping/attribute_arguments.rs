@@ -77,7 +77,7 @@ impl Named<'_> {
         self.array(name)
             .values()
             .filter_map(|value| match value {
-                Value::Array(array) => Some(Named(array).index(Index::default())),
+                Value::Array(array) => Some(Named(array).index(&Index::default())),
                 _ => None,
             })
             .collect()
@@ -124,7 +124,7 @@ impl Named<'_> {
         }
     }
 
-    fn index(&self, default: Index) -> Index {
+    fn index(&self, default: &Index) -> Index {
         Index {
             keys: self.array("keys"),
             name: self.string("name"),
@@ -231,8 +231,8 @@ impl Named<'_> {
     /// An attribute of a class or a property that maps no field.
     fn other_attribute(&self, name: &str) -> Option<MappingAttribute> {
         Some(match name {
-            "Index" => MappingAttribute::Index(self.index(Index::default())),
-            "UniqueIndex" => MappingAttribute::Index(self.index(Index::unique())),
+            "Index" => MappingAttribute::Index(self.index(&Index::default())),
+            "UniqueIndex" => MappingAttribute::Index(self.index(&Index::unique())),
             "Indexes" => MappingAttribute::Indexes(self.indexes("value")),
             "SearchIndex" => MappingAttribute::SearchIndex(SearchIndex {
                 name: self.string("name"),

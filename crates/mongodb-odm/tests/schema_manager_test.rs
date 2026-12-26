@@ -17,8 +17,8 @@ use crate::documents::{
     self, CMS_ARTICLE, CMS_COMMENT, COMMENT, GROUP, PROJECT, SIMPLE_REFERENCE_USER, SUB_PROJECT,
     USER, new_group,
 };
-use crate::require_server;
 use crate::support::{TestCase, declare, thrown};
+use crate::{require_server, upstream};
 
 const CAPPED: &str = "Php2Rust\\Schema\\Capped";
 const OTHER_DATABASE: &str = "Php2Rust\\Schema\\OtherDatabase";
@@ -68,7 +68,7 @@ fn setup(test: &str, classes: &[&str]) -> TestCase {
     });
     // Not Comment: MongoDB refuses its index, see
     // `an_index_order_is_sent_as_it_is_written`.
-    crate::upstream::declare();
+    upstream::declare();
     let classes: Vec<&str> = documents::ALL
         .iter()
         .chain(classes)
@@ -288,7 +288,7 @@ fn drop_databases_removes_every_mapped_database() {
             .filter(|name| name == OTHER_DATABASE_NAME || *name == default)
             .collect()
     };
-    let both = names([OTHER_DATABASE_NAME, &default]);
+    let both = names([OTHER_DATABASE_NAME, default]);
 
     schema.create_collections(None, None).unwrap();
     assert_eq!(both, databases());
@@ -296,7 +296,7 @@ fn drop_databases_removes_every_mapped_database() {
     schema
         .drop_document_database(OTHER_DATABASE, None, None)
         .unwrap();
-    assert_eq!(names([&default]), databases());
+    assert_eq!(names([default]), databases());
 
     schema.drop_collections(None, None).unwrap();
     schema.create_collections(None, None).unwrap();

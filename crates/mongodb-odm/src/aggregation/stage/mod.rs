@@ -25,6 +25,7 @@ use super::expr::Expr;
 use super::operators::{AccumulatorOperators, ExpressionOperators, Operate, WindowOperators};
 use crate::arguments::{Answer, Arguments, IntoAnswer};
 use crate::poison::IgnorePoison;
+use crate::{iterator, mongodb_exception};
 
 mod bucket;
 mod fill;
@@ -385,17 +386,14 @@ impl<S> From<&Stage<S>> for Value {
 
 impl<S: StageState> IntoAnswer for Stage<S> {
     fn into_answer(self) -> Result<Value, Thrown> {
-        match self.take_error() {
-            Some(error) => Err(error),
-            None => Ok(self.into()),
-        }
+        self.take_error().map_or_else(|| Ok(self.into()), Err)
     }
 }
 
 impl<S: WithExpr> Operate for Stage<S> {
     fn operate(&self, method: &str, arguments: Vec<Value>) -> Self {
         let expr = self.state().expr().clone();
-        expr.operate(method, arguments);
+        drop(expr.operate(method, arguments));
         self.clone()
     }
 }
@@ -427,7 +425,7 @@ impl Pipeline {
             return Ok(Self::Value(pipeline));
         };
         if builder.same(owner) {
-            return Err(crate::mongodb_exception::invalid_argument(format!(
+            return Err(mongodb_exception::invalid_argument(format!(
                 "Cannot use the same Builder instance for {usage} pipeline."
             )));
         }
@@ -445,6 +443,10 @@ impl Pipeline {
 }
 
 /// `[$name => $value]`.
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "the type of `StageState::get_expression()`"
+)]
 fn stage(name: &str, value: impl Into<Value>) -> Result<Option<PhpArray>, Thrown> {
     let mut array = PhpArray::new();
     array.insert(Key::from(name), value.into());
@@ -457,7 +459,7 @@ fn stage(name: &str, value: impl Into<Value>) -> Result<Option<PhpArray>, Thrown
 fn sort_fields(field_name: &Value, order: Value, meta: &[&str]) -> Result<PhpArray, Thrown> {
     let fields = match field_name {
         Value::Array(fields) => fields.clone(),
-        name => PhpArray::from_iter([(crate::iterator::key_of(name)?, order)]),
+        name => PhpArray::from_iter([(iterator::key_of(name)?, order)]),
     };
     let mut sort = PhpArray::new();
     for (field, order) in fields.iter() {

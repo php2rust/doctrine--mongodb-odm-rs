@@ -16,7 +16,7 @@ use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject, Thrown, Val
 use super::expr::{CLASS, Expr};
 use crate::arguments::{Answer, Arguments};
 use crate::poison::IgnorePoison;
-use crate::util;
+use crate::{iterator, util};
 
 /// An [`Expr`] as a value.
 pub(super) struct ExprObject {
@@ -49,7 +49,7 @@ impl ExprObject {
 }
 
 /// `$expr->getQuery()`, for a value that is an expression.
-pub(crate) fn expression_query(value: &Value) -> Option<Result<PhpArray, Thrown>> {
+pub fn expression_query(value: &Value) -> Option<Result<PhpArray, Thrown>> {
     ExprObject::change(value, |expr| expr.get_query())
 }
 
@@ -232,12 +232,12 @@ impl Expr {
             "slice" => self.slice(a.int(0)),
             "sort" => self.sort(&match a.value(0) {
                 Value::Array(fields) => fields,
-                field => [(
-                    crate::iterator::key_of(&field).unwrap_or_else(|_| "".into()),
-                    a.value(1),
-                )]
-                .into_iter()
-                .collect(),
+                field => {
+                    let mut fields = PhpArray::new();
+                    let field = iterator::key_of(&field).unwrap_or_else(|_| "".into());
+                    fields.insert(field, a.value(1));
+                    fields
+                }
             }),
             "unsetfield" => self.unset_field(),
             _ => return false,

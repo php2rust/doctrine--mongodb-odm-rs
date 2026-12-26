@@ -1020,7 +1020,7 @@ impl Native for Arc<ClassMetadata> {
             }
             _ => {}
         }
-        if let Some(answer) = metadata_interface(&**self, name, a) {
+        if let Some(answer) = metadata_interface(self, name, a) {
             return Some(answer);
         }
         if let Some(answer) = metadata_read(&self.read(), name, a) {
@@ -1495,7 +1495,10 @@ impl Native for Event {
                 );
                 if name == "disableException" {
                     let disable = a.first().is_none_or(Value::is_truthy);
-                    return Some(event.disable_exception(disable).into_php());
+                    return Some({
+                        let _: () = event.disable_exception(disable);
+                        ().into_php()
+                    });
                 }
             }
             Self::OnClassMetadataNotFound(event) => {

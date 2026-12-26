@@ -3,6 +3,8 @@
 //!
 //! Upstream: none
 
+#![expect(clippy::disallowed_types, reason = "the generator is shared")]
+
 use std::sync::Arc;
 
 use php2rs_compatibility_tools::value::{PhpArray, Value};
@@ -116,7 +118,7 @@ impl ClassMetadataInfo {
     }
 
     /// `hasWriteConcern()`.
-    pub fn has_write_concern(&self) -> bool {
+    pub const fn has_write_concern(&self) -> bool {
         !self.write_concern.is_null()
     }
 

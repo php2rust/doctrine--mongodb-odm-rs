@@ -422,6 +422,8 @@ impl Builder {
         }
     }
 
+    /// `None` takes the current field out; `Some(None)` is the default primer.
+    #[expect(clippy::option_option, reason = "both levels have a meaning")]
     fn set_primer(&mut self, primer: Option<Option<Primer>>) -> &mut Self {
         let field = self.current_field.clone();
         let primers: &mut Primers = &mut self.options.primers;
@@ -883,10 +885,6 @@ impl Builder {
         self
     }
 
-    #[expect(
-        clippy::should_implement_trait,
-        reason = "upstream's name of the query operator"
-    )]
     /// `not($valueOrExpression)` of the expression ([`Expr`]).
     pub fn not(&mut self, value_or_expression: impl Into<Value>) -> &mut Self {
         self.expr.not(value_or_expression);
@@ -1024,6 +1022,6 @@ impl Builder {
 }
 
 /// `new ReadPreference($mode, $tags)`.
-pub(crate) fn read_preference(mode: &str, tags: &PhpArray) -> Result<Value, Thrown> {
+pub fn read_preference(mode: &str, tags: &PhpArray) -> Result<Value, Thrown> {
     Ok(ReadPreference::with_options(mode, Some(tags), &PhpArray::new())?.object())
 }

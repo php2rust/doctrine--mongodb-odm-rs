@@ -32,11 +32,12 @@ impl ShardCommand {
 /// `processDocumentSharding()` and `processSharding()`.
 fn process(sm: &SchemaManager, class: Option<&str>, input: &Input) -> Result<()> {
     let write_concern = get_write_concern_from_input(input)?;
-    match class {
-        Some(class) => sm.ensure_document_sharding(class, write_concern.as_ref()),
-        None => sm.ensure_sharding(write_concern.as_ref()),
-    }
-    .map_err(ConsoleError::Thrown)
+    class
+        .map_or_else(
+            || sm.ensure_sharding(write_concern.as_ref()),
+            |class| sm.ensure_document_sharding(class, write_concern.as_ref()),
+        )
+        .map_err(ConsoleError::Thrown)
 }
 
 impl CommandHandler for ShardCommand {

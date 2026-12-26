@@ -253,6 +253,7 @@ impl AbstractClassMetadataFactory for ClassMetadataFactory {
             && !info.is_view
     }
 
+    #[expect(clippy::too_many_lines, reason = "upstream's method, step by step")]
     fn do_load_metadata(
         &self,
         class: &Arc<ClassMetadata>,

@@ -72,7 +72,7 @@ impl PhpObject for App {
             "addCommands" => {
                 for (_, command) in a[0].each().unwrap() {
                     let class = text(
-                        &command
+                        command
                             .object()
                             .properties()
                             .get(&Key::from("class"))

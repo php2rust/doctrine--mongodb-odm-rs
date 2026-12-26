@@ -69,6 +69,7 @@ fn get_class_names_with_search_indexes(
 
 /// `waitForSearchIndexes($sm, $output, $documentName, $waitTimeMs)`: waits
 /// until the search indexes of the class (or of all classes) are queryable.
+///
 /// It does nothing without a time, or without a search index.
 pub fn wait_for_search_indexes(
     dm: &DocumentManager,

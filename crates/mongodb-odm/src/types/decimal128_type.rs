@@ -31,10 +31,10 @@ struct Decimal {
 impl Decimal {
     /// The number of a string in ext-bcmath's format (`-1.50`).
     fn parse(text: &str) -> Option<Self> {
-        let (negative, number) = match text.strip_prefix('-') {
-            Some(number) => (true, number),
-            None => (false, text.strip_prefix('+').unwrap_or(text)),
-        };
+        let (negative, number) = text.strip_prefix('-').map_or_else(
+            || (false, text.strip_prefix('+').unwrap_or(text)),
+            |number| (true, number),
+        );
         let (integer, fraction) = number.split_once('.').unwrap_or((number, ""));
         if !integer
             .bytes()

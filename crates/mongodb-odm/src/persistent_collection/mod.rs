@@ -19,6 +19,7 @@ pub mod exception;
 pub mod factory;
 pub mod generator;
 
+use std::slice;
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 use php2rs_compatibility_tools::value::object::GenericObject;
@@ -36,6 +37,7 @@ use crate::unit_of_work::Hints;
 use crate::{mongodb_exception, util};
 
 #[derive(Debug)]
+#[expect(clippy::struct_excessive_bools, reason = "upstream's two flags")]
 struct State {
     collection: Object,
     snapshot: PhpArray,
@@ -312,7 +314,7 @@ impl PersistentCollection {
             if hash {
                 call(&collection, "set", &[key.to_value(), object.clone()])?;
             } else {
-                call(&collection, "add", std::slice::from_ref(object))?;
+                call(&collection, "add", slice::from_ref(object))?;
             }
         }
         self.lock().dirty = true;
@@ -409,7 +411,7 @@ impl PersistentCollection {
             let elements = array_of(&collection)?;
             call(&collection, "clear", &[])?;
             for element in elements.values() {
-                call(&collection, "add", std::slice::from_ref(element))?;
+                call(&collection, "add", slice::from_ref(element))?;
             }
         }
         let snapshot = array_of(&collection)?;
@@ -552,6 +554,7 @@ impl PersistentCollection {
             copied.mapping.clone_from(&state.mapping);
             copied.mongo_data = state.mongo_data.clone();
             copied.hints = state.hints.clone();
+            drop(state);
             drop(copied);
             copy
         };
@@ -641,12 +644,16 @@ impl PersistentCollection {
     /// # Errors
     ///
     /// What loading the elements, or the collection, throws.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "the collection keeps the element"
+    )]
     pub fn add(&self, element: Value) -> Result<(), Thrown> {
-        self.do_add(element, false)
+        self.do_add(&element, false)
     }
 
     /// `doAdd($value, $arrayAccess)`.
-    fn do_add(&self, element: Value, array_access: bool) -> Result<(), Thrown> {
+    fn do_add(&self, element: &Value, array_access: bool) -> Result<(), Thrown> {
         /* Initialize the collection before calling add() so this append
          * operation uses the appropriate key. */
         if util::string(&self.get_mapping(), "strategy")
@@ -661,10 +668,10 @@ impl PersistentCollection {
                 .offset_set(None, element.clone())
                 .unwrap_or(Ok(()))?;
         } else {
-            call(&collection, "add", std::slice::from_ref(&element))?;
+            call(&collection, "add", slice::from_ref(element))?;
         }
         self.changed()?;
-        self.unschedule_orphan_removal(&element);
+        self.unschedule_orphan_removal(element);
         Ok(())
     }
 
@@ -673,12 +680,16 @@ impl PersistentCollection {
     /// # Errors
     ///
     /// What the collection throws.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "the collection keeps the element"
+    )]
     pub fn set(&self, key: &Key, value: Value) -> Result<(), Thrown> {
-        self.do_set(key, value, false)
+        self.do_set(key, &value, false)
     }
 
     /// `doSet($offset, $value, $arrayAccess)`.
-    fn do_set(&self, key: &Key, value: Value, array_access: bool) -> Result<(), Thrown> {
+    fn do_set(&self, key: &Key, value: &Value, array_access: bool) -> Result<(), Thrown> {
         let collection = self.collection();
         if array_access {
             collection
@@ -687,7 +698,7 @@ impl PersistentCollection {
         } else {
             call(&collection, "set", &[key.to_value(), value.clone()])?;
         }
-        self.unschedule_orphan_removal(&value);
+        self.unschedule_orphan_removal(value);
         self.changed()
     }
 
@@ -711,7 +722,7 @@ impl PersistentCollection {
     /// What loading the elements throws.
     pub fn remove_element(&self, element: &Value) -> Result<bool, Thrown> {
         let removed = self
-            .read("removeElement", std::slice::from_ref(element))?
+            .read("removeElement", slice::from_ref(element))?
             .is_truthy();
         if removed {
             self.changed()?;
@@ -761,9 +772,7 @@ impl PersistentCollection {
     ///
     /// What loading the elements throws.
     pub fn contains(&self, element: &Value) -> Result<bool, Thrown> {
-        Ok(self
-            .read("contains", std::slice::from_ref(element))?
-            .is_truthy())
+        Ok(self.read("contains", slice::from_ref(element))?.is_truthy())
     }
 
     /// `containsKey($key)`.
@@ -967,6 +976,7 @@ impl PhpObject for PersistentCollection {
         ] {
             data.insert(format!("\0{}\0{name}", self.class), value);
         }
+        drop(state);
         Some(data)
     }
 
@@ -1034,8 +1044,8 @@ impl PhpObject for PersistentCollection {
 
     fn offset_set(&self, offset: Option<&Value>, value: Value) -> Option<Result<(), Thrown>> {
         Some(match offset {
-            None | Some(Value::Null) => self.do_add(value, true),
-            Some(offset) => key_of(offset).and_then(|key| self.do_set(&key, value, true)),
+            None | Some(Value::Null) => self.do_add(&value, true),
+            Some(offset) => key_of(offset).and_then(|key| self.do_set(&key, &value, true)),
         })
     }
 
@@ -1071,10 +1081,8 @@ impl PhpObject for PersistentCollection {
 ///
 /// What the collection throws.
 pub fn loaded_elements_of(value: &Value) -> Result<PhpArray, Thrown> {
-    match PersistentCollection::of(value) {
-        Some(collection) => collection.unwrapped(),
-        None => elements_of(value),
-    }
+    PersistentCollection::of(value)
+        .map_or_else(|| elements_of(value), PersistentCollection::unwrapped)
 }
 
 /// The elements of a collection value: a PHP array, a

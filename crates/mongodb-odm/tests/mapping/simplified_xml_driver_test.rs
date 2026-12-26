@@ -2,6 +2,7 @@
 
 use std::fs::{File, create_dir_all, remove_dir_all};
 use std::path::PathBuf;
+use std::{env, process};
 
 use php2rs_doctrine_mongodb_odm::mapping::xml_driver::XmlDriver;
 use php2rs_doctrine_persistence::mapping::driver::FileDriver;
@@ -13,10 +14,7 @@ struct Directory(PathBuf);
 
 impl Directory {
     fn new(test: &str) -> Self {
-        let path = std::env::temp_dir().join(format!(
-            "abstract_driver_test-{test}-{}",
-            std::process::id()
-        ));
+        let path = env::temp_dir().join(format!("abstract_driver_test-{test}-{}", process::id()));
         create_dir_all(&path).unwrap();
         Self(path)
     }

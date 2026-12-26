@@ -34,7 +34,7 @@ use crate::poison::IgnorePoison as _;
 use crate::query::{Builder, CriteriaMerger, Primers, Query, ReferencePrimer};
 use crate::types::TypeRef;
 use crate::unit_of_work::Hints;
-use crate::{hydrator, lock_mode, mongodb_exception, types, util};
+use crate::{deprecation, hydrator, lock_mode, mongodb_exception, types, util};
 
 /// `DocumentPersister`.
 #[derive(Debug)]
@@ -115,6 +115,10 @@ impl DocumentPersister {
             result.insert(key.clone(), value.clone());
         }
         if let Some(w) = result.remove(&Key::from("w")) {
+            deprecation::trigger(
+                "2.2",
+                "The \"w\" option as commit option is deprecated, please pass \"MongoDB\\Driver\\WriteConcern\" object in \"writeConcern\" option.",
+            )?;
             result.insert("writeConcern", WriteConcern::new(&w, None, None)?.object());
         }
         let in_transaction = util::get(options, "session")
@@ -128,6 +132,10 @@ impl DocumentPersister {
     }
 
     /// The name of the version field in the database, and its type.
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "what the guard gives is used to the end"
+    )]
     fn versioning(&self) -> Result<Option<Versioning>, Thrown> {
         let info = self.class.read();
         let Some(field) = info.version_field.clone().filter(|_| info.is_versioned) else {
@@ -148,6 +156,7 @@ impl DocumentPersister {
             return Ok(None);
         };
         let name = util::string(info.get_field_mapping(&field)?, "name").unwrap_or_default();
+        drop(info);
         Ok(Some((field, name)))
     }
 
@@ -299,16 +308,17 @@ impl DocumentPersister {
         // Include versioning logic to set the new version value in the database
         // and to ensure the version has not changed since this document object
         // instance was fetched from the database
-        let mut next_version = None;
-        if let Some(versioning) = self.versioning()? {
+        let next_version = if let Some(versioning) = self.versioning()? {
             let current = self.class.accessor_value(document, &versioning.field)?;
             let next = versioning.next(&current)?;
             let to_database = |version| versioning.r#type.convert_to_database_value(version);
             util::sub_array(&mut update, &set)
                 .insert(versioning.name.as_str(), to_database(&next)?);
             query.insert(versioning.name.as_str(), to_database(&current)?);
-            next_version = Some((versioning.field, next));
-        }
+            Some((versioning.field, next))
+        } else {
+            None
+        };
         if update.is_empty() {
             return self.handle_collections(document, options);
         }

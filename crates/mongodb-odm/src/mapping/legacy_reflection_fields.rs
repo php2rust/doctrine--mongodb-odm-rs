@@ -44,6 +44,10 @@ impl<'a> LegacyReflectionFields<'a> {
     /// # Errors
     ///
     /// `OutOfBoundsException` for a field that the class does not have.
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "what the guard gives is used to the end"
+    )]
     pub fn offset_get(self, field: &str) -> Result<Accessor, Thrown> {
         deprecated()?;
         let info = self.class.read();

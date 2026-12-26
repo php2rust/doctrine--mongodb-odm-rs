@@ -128,10 +128,9 @@ pub fn sub_array<'a>(array: &'a mut PhpArray, key: &Key) -> &'a mut PhpArray {
     if !array.contains_key(key) {
         array.insert(key.clone(), Value::Array(PhpArray::new()));
     }
-    match array.get_mut(key) {
-        Some(value) => make_array(value),
-        None => unreachable!("the key was inserted"),
-    }
+    array
+        .get_mut(key)
+        .map_or_else(|| unreachable!("the key was inserted"), make_array)
 }
 
 /// `$array[$path[0]][$path[1]]... = $value`.
@@ -186,7 +185,7 @@ pub fn lossy(value: &Value) -> Result<String, Thrown> {
 /// # Errors
 ///
 /// The key after the last one is occupied.
-pub(crate) fn push(array: &mut PhpArray, value: impl Into<Value>) -> Result<(), Thrown> {
+pub fn push(array: &mut PhpArray, value: impl Into<Value>) -> Result<(), Thrown> {
     match array.push(value.into()) {
         Ok(_) => Ok(()),
         Err(error) => Err(Thrown::new("Error", error.to_string(), 0)),

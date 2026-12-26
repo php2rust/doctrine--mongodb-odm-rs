@@ -8,7 +8,7 @@ use php2rs_compatibility_tools::value::Thrown;
 pub const SCHEMA_EXCEPTION: &str = "Doctrine\\ODM\\MongoDB\\SchemaException";
 
 /// `SchemaException::missingSearchIndex($documentClass, $missingIndexes)`.
-pub(crate) fn missing_search_index(document_class: &str, missing_indexes: &[String]) -> Thrown {
+pub fn missing_search_index(document_class: &str, missing_indexes: &[String]) -> Thrown {
     Thrown::new(
         SCHEMA_EXCEPTION,
         format!(
@@ -20,7 +20,7 @@ pub(crate) fn missing_search_index(document_class: &str, missing_indexes: &[Stri
 }
 
 /// `SchemaException::searchIndexNotFound($namespace, $indexName)`.
-pub(crate) fn search_index_not_found(namespace: &str, index_name: &str) -> Thrown {
+pub fn search_index_not_found(namespace: &str, index_name: &str) -> Thrown {
     Thrown::new(
         SCHEMA_EXCEPTION,
         format!(

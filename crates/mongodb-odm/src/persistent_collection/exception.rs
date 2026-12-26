@@ -4,12 +4,14 @@
 
 use php2rs_compatibility_tools::value::Thrown;
 
+use crate::mongodb_exception;
+
 /// The PHP class.
 pub const CLASS: &str =
     "Doctrine\\ODM\\MongoDB\\PersistentCollection\\PersistentCollectionException";
 
 fn new(message: impl Into<String>) -> Thrown {
-    crate::mongodb_exception::register_classes();
+    mongodb_exception::register_classes();
     Thrown::new(CLASS, message.into(), 0)
 }
 

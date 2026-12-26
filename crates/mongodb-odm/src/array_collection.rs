@@ -7,9 +7,12 @@
 //!
 //! Upstream: none
 
+#![expect(clippy::disallowed_types, reason = "a class shares its constructor")]
+
+use std::sync;
 use std::sync::Once;
 
-use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject, Thrown, Value};
 use php2rs_doctrine_collections::ArrayCollection;
 use php2rs_doctrine_collections::object::{
     ARRAY_COLLECTION, ArrayCollectionObject, METHODS, MethodCall,
@@ -24,7 +27,7 @@ const COLLECTION: &str = "Doctrine\\Common\\Collections\\Collection";
 const ELEMENTS: &str = "elements";
 
 /// Declares the interface and the class for PHP's reflection.
-pub(crate) fn register() {
+pub fn register() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
         if !php_reflection::interface_exists(COLLECTION) {
@@ -40,7 +43,7 @@ pub(crate) fn register() {
                     .private()
                     .default_value(Value::Array(PhpArray::new())),
             )
-            .new_instance(std::sync::Arc::new(|| {
+            .new_instance(sync::Arc::new(|| {
                 let object: Object = ArrayCollectionObject::new(PhpArray::new());
                 Ok(object)
             }));
@@ -71,16 +74,13 @@ pub(crate) fn register() {
 }
 
 /// Whether the object is of a class that extends `ArrayCollection`.
-pub(crate) fn is_collection(object: &DocumentObject) -> bool {
+pub fn is_collection(object: &DocumentObject) -> bool {
     object.get(ELEMENTS).is_some()
-        && php_reflection::is_a(
-            php2rs_compatibility_tools::value::PhpObject::class(object),
-            ARRAY_COLLECTION,
-        )
+        && php_reflection::is_a(PhpObject::class(object), ARRAY_COLLECTION)
 }
 
 /// The elements of an object of a class that extends `ArrayCollection`.
-pub(crate) fn elements(object: &DocumentObject) -> PhpArray {
+pub fn elements(object: &DocumentObject) -> PhpArray {
     match object.get(ELEMENTS) {
         Some(Value::Array(elements)) => elements,
         _ => PhpArray::new(),

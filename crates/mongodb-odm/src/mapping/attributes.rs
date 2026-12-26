@@ -560,6 +560,10 @@ pub struct File {
 
 /// `#[View]`.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[expect(
+    clippy::struct_field_names,
+    reason = "upstream's name of the parameter"
+)]
 pub struct View {
     /// `$db`.
     pub db: Option<String>,

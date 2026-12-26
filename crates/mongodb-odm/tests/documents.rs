@@ -10,6 +10,7 @@ use php2rs_compatibility_tools::value::{Object, Value};
 
 use crate::array_collection::array_collection;
 use crate::support::{TestCase, new_object, set};
+use crate::upstream;
 
 pub const BASE_DOCUMENT: &str = "Documents\\BaseDocument";
 pub const USER: &str = "Documents\\User";
@@ -70,7 +71,7 @@ pub const ALL: [&str; 26] = [
 
 /// `setUp()` with the shared documents, and the test's own `classes`.
 pub fn test_case(test: &str, classes: &[&str]) -> TestCase {
-    crate::upstream::declare();
+    upstream::declare();
     let classes: Vec<&str> = ALL.iter().chain(classes).copied().collect();
     TestCase::new(test, &classes)
 }

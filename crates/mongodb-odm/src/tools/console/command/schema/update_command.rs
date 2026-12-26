@@ -32,6 +32,7 @@ impl UpdateCommand {
 }
 
 /// What `--disable-validators`, `--skip-search-indexes` and `--wait` say.
+#[expect(clippy::struct_excessive_bools, reason = "one for each option")]
 struct Updates {
     validators: bool,
     search_indexes: bool,
@@ -51,11 +52,12 @@ fn update(
     let write_concern = get_write_concern_from_input(input)?;
     let write_concern = write_concern.as_ref();
 
-    match class {
-        Some(class) => sm.update_document_indexes(class, max_time_ms, write_concern),
-        None => sm.update_indexes(max_time_ms, write_concern),
-    }
-    .map_err(ConsoleError::Thrown)?;
+    class
+        .map_or_else(
+            || sm.update_indexes(max_time_ms, write_concern),
+            |class| sm.update_document_indexes(class, max_time_ms, write_concern),
+        )
+        .map_err(ConsoleError::Thrown)?;
     let name = if class.is_some() {
         "index(es)"
     } else {
@@ -66,22 +68,24 @@ fn update(
     ))?;
 
     if updates.validators {
-        match class {
-            Some(class) => sm.update_document_validator(class, max_time_ms, write_concern),
-            None => sm.update_validators(max_time_ms, write_concern),
-        }
-        .map_err(ConsoleError::Thrown)?;
+        class
+            .map_or_else(
+                || sm.update_validators(max_time_ms, write_concern),
+                |class| sm.update_document_validator(class, max_time_ms, write_concern),
+            )
+            .map_err(ConsoleError::Thrown)?;
         output.writeln(&format!(
             "Updated <comment>validation</comment> for <info>{target}</info>"
         ))?;
     }
 
     if updates.search_indexes {
-        match class {
-            Some(class) => sm.update_document_search_indexes(class),
-            None => sm.update_search_indexes(),
-        }
-        .map_err(ConsoleError::Thrown)?;
+        class
+            .map_or_else(
+                || sm.update_search_indexes(),
+                |class| sm.update_document_search_indexes(class),
+            )
+            .map_err(ConsoleError::Thrown)?;
         output.writeln(&format!(
             "Updated <comment>search {name}</comment> for <info>{target}</info>"
         ))?;

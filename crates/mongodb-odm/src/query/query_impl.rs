@@ -7,8 +7,8 @@
     reason = "the document manager and metadata are shared"
 )]
 
-use std::fmt;
 use std::sync::Arc;
+use std::{fmt, slice};
 
 use php2rs_compatibility_tools::value::iteration::PhpIterator;
 use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
@@ -166,6 +166,7 @@ impl QueryResult {
 }
 
 /// `Doctrine\ODM\MongoDB\Query\Query`.
+#[expect(clippy::struct_field_names, reason = "upstream's name of the property")]
 pub struct Query {
     dm: Arc<DocumentManager>,
     class: Arc<ClassMetadata>,
@@ -335,7 +336,7 @@ impl Query {
             for (field_name, function) in &self.settings.primers {
                 primer.prime_references(
                     &self.class,
-                    std::slice::from_ref(&document),
+                    slice::from_ref(&document),
                     field_name,
                     &self.hints,
                     function.as_ref(),
@@ -351,6 +352,10 @@ impl Query {
     /// # Errors
     ///
     /// As [`IterableResult::get_iterator`].
+    #[expect(
+        clippy::wrong_self_convention,
+        reason = "upstream's name; it reads the iterator"
+    )]
     pub fn to_array(&mut self) -> Result<PhpArray, Thrown> {
         self.get_iterator()?.to_array()
     }

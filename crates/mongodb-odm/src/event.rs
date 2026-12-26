@@ -285,7 +285,7 @@ impl fmt::Debug for ManagerEventArgs {
 
 impl ManagerEventArgs {
     /// `new ManagerEventArgs($dm)`.
-    pub fn new(dm: Arc<DocumentManager>) -> Self {
+    pub const fn new(dm: Arc<DocumentManager>) -> Self {
         Self { dm }
     }
 

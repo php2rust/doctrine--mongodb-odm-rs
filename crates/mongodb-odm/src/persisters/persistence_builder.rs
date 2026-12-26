@@ -1,6 +1,8 @@
 //! `Doctrine\ODM\MongoDB\Persisters\PersistenceBuilder`: turns a
-//! document's change set into the data MongoDB stores (insert documents,
-//! `$set`/`$unset`/`$inc` updates, embedded documents and references). The
+//! document's change set into the data MongoDB stores.
+//!
+//! That is: insert documents,
+//! `$set`/`$unset`/`$inc` updates, embedded documents and references. The
 //! collections with a strategy that is not atomic are left to the
 //! collection persister.
 //!

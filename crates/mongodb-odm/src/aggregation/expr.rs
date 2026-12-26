@@ -124,10 +124,10 @@ impl Expr {
     /// What a method that built the expression threw.
     pub fn get_expression(&self) -> Result<PhpArray, Thrown> {
         let state = self.state();
-        match &state.error {
-            Some(error) => Err(error.clone()),
-            None => Ok(state.expr.clone()),
-        }
+        state
+            .error
+            .as_ref()
+            .map_or_else(|| Ok(state.expr.clone()), |error| Err(error.clone()))
     }
 
     /// `Expr::convertExpression($expression)`: the expressions in a value,
@@ -140,10 +140,10 @@ impl Expr {
         if let Value::Array(array) = expression {
             return map_array(array, Self::convert_expression);
         }
-        match Self::of(expression) {
-            Some(expr) => expr.get_expression().map(Value::Array),
-            None => Ok(expression.clone()),
-        }
+        Self::of(expression).map_or_else(
+            || Ok(expression.clone()),
+            |expr| expr.get_expression().map(Value::Array),
+        )
     }
 
     fn state(&self) -> MutexGuard<'_, State> {
@@ -165,10 +165,8 @@ impl Expr {
         if let Some(expr) = Self::of(expression) {
             return expr.get_expression().map(Value::Array);
         }
-        match prepare_field_reference(expression, || self.persister())? {
-            Some(reference) => Ok(reference),
-            None => types::convert_php_to_database_value(expression),
-        }
+        prepare_field_reference(expression, || self.persister())?
+            .map_or_else(|| types::convert_php_to_database_value(expression), Ok)
     }
 
     fn prepare_arguments(&self, arguments: &[Value]) -> Result<PhpArray, Thrown> {
@@ -209,7 +207,7 @@ impl Expr {
     fn set_field(&self, field_name: &str) -> Result<(), Thrown> {
         let field = self.persister()?.prepare_field_name(field_name)?;
         self.state().current_field =
-            Some(Key::from(field.as_str())).filter(|_| !field.is_empty() && field != "0");
+            (!field.is_empty() && field != "0").then(|| Key::from(field.as_str()));
         Ok(())
     }
 
@@ -224,6 +222,10 @@ impl Expr {
         Ok(())
     }
 
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "what the guard gives is used to the end"
+    )]
     fn append(&self, operator: &str, arguments: &[Value]) -> Result<(), Thrown> {
         let arguments = self.prepare_arguments(arguments)?;
         let mut state = self.state();
@@ -239,6 +241,10 @@ impl Expr {
         Ok(())
     }
 
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "what the guard gives is used to the end"
+    )]
     fn end_case(&self, expression: Value) -> Result<(), Thrown> {
         let Some(mut branch) = self.state().switch_branch.take() else {
             return Err(bad_method_call(format!(

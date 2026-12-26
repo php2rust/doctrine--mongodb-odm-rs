@@ -12,6 +12,7 @@
     reason = "persistence shares the locator of the files"
 )]
 
+use std::fs;
 use std::sync::{Arc, OnceLock};
 
 use php2rs_compatibility_tools::dom::Schema;
@@ -1083,7 +1084,7 @@ impl FileDriverImpl for XmlDriver {
 
     /// `loadMappingFile()`.
     fn load_mapping_file(&self, file: &str) -> Result<Vec<(String, XmlElement)>, Thrown> {
-        let source = std::fs::read(file).map_err(|error| {
+        let source = fs::read(file).map_err(|error| {
             Thrown::new(
                 "ErrorException",
                 format!("DOMDocument::load(): I/O warning : failed to load \"{file}\": {error}"),

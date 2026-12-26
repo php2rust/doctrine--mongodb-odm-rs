@@ -33,7 +33,7 @@ use crate::mapping::property_accessors::{self, Accessor};
 use crate::object::{self, Call, DocumentObject};
 use crate::poison::IgnorePoison;
 use crate::uuid::{UUID_V1, UUID_V4, UUID_V7};
-use crate::{mongodb_exception, types, util};
+use crate::{deprecation, mongodb_exception, types, util};
 
 /// `ClassMetadata::GENERATOR_TYPE_AUTO`.
 pub const GENERATOR_TYPE_AUTO: i64 = 1;
@@ -1166,6 +1166,15 @@ impl ClassMetadataInfo {
                 ),
             );
         }
+        if util::isset(&mapping, "targetDocument") && util::isset(&mapping, "discriminatorMap") {
+            deprecation::trigger(
+                "2.2",
+                &format!(
+                    "Mapping both \"targetDocument\" and \"discriminatorMap\" on field \"{field_name}\" in class \"{}\" is deprecated. Only one of them can be used at a time",
+                    self.name
+                ),
+            )?;
+        }
         let type_name = lossy(&util::get(&mapping, "type"))?;
         if self.is_embedded_document
             && type_name == MANY
@@ -1274,6 +1283,20 @@ impl ClassMetadataInfo {
 
         self.apply_storage_strategy(&mut mapping, &field_name, &type_name)?;
         self.check_duplicate_mapping(&mapping, &field_name, &name)?;
+
+        let replacement = match type_name.as_str() {
+            types::BOOLEAN => Some(types::BOOL),
+            types::INTEGER | types::INTID => Some(types::INT),
+            _ => None,
+        };
+        if let Some(replacement) = replacement {
+            deprecation::trigger(
+                "2.1",
+                &format!(
+                    "The \"{type_name}\" mapping type is deprecated. Use \"{replacement}\" instead."
+                ),
+            )?;
+        }
 
         put(&mut self.field_mappings, &field_name, mapping.clone());
         if association.is_some() {

@@ -7,7 +7,7 @@ use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value, php_array};
 use super::super::expr::{map_array, prepare_field_reference};
 use super::{Builder, Expr, Operate, Stage, StageState, WithExpr, call_expr, stage};
 use crate::arguments::{Answer, Arguments, answers};
-use crate::types;
+use crate::{types, util};
 
 /// A stage that is only an operator with an expression.
 macro_rules! expression_stage {
@@ -108,7 +108,7 @@ impl StageState for ProjectState {
 }
 
 fn name(value: &Value) -> Option<String> {
-    crate::util::lossy(value).ok()
+    util::lossy(value).ok()
 }
 
 impl WithExpr for ProjectState {
@@ -132,8 +132,10 @@ impl Stage<ProjectState> {
 
     fn fields(&self, fields: impl IntoIterator<Item = impl AsRef<str>>, include: bool) -> Self {
         for field in fields {
-            self.operate("field", vec![field.as_ref().into()])
-                .operate("expression", vec![include.into()]);
+            drop(
+                self.operate("field", vec![field.as_ref().into()])
+                    .operate("expression", vec![include.into()]),
+            );
         }
         self.clone()
     }

@@ -175,8 +175,8 @@ impl<S: OperatorState, P: Parent> StageState for OperatorStage<S, P> {
         let known = answers!(method, {
             "getOperatorName" => Value::from(S::NAME),
             "getOperatorParams" => {
-                let params = stage.state().params(stage.builder());
-                params
+
+                stage.state().params(stage.builder())
             },
         });
         known.or_else(|| P::of(&OperatorObject(stage.object.clone()))?.call(method, arguments))

@@ -12,6 +12,8 @@ use std::sync::Once;
 use php2rs_compatibility_tools::value::{Object, Thrown, Value, json, ops};
 use php2rs_doctrine_persistence::php_reflection::{self, ClassInfo};
 
+use crate::array_collection;
+
 /// `Doctrine\ODM\MongoDB\MongoDBException`.
 pub const MONGODB_EXCEPTION: &str = "Doctrine\\ODM\\MongoDB\\MongoDBException";
 /// `Doctrine\ODM\MongoDB\DocumentNotFoundException`.
@@ -61,7 +63,7 @@ pub fn register_classes() {
                 php_reflection::register_class(ClassInfo::class(class).extends(parent));
             }
         }
-        crate::array_collection::register();
+        array_collection::register();
     });
 }
 

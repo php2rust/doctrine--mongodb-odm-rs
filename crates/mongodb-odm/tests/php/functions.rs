@@ -68,7 +68,7 @@ pub fn array_map(a: &[Value]) -> R {
     if let [callback, elements] = a {
         return Ok(array(elements)
             .iter()
-            .map(|(name, value)| Ok((name.clone(), callback.invoke(&[value.clone()])?)))
+            .map(|(name, value)| Ok((name.clone(), callback.invoke(std::slice::from_ref(value))?)))
             .collect::<R<PhpArray>>()?
             .into());
     }
@@ -94,7 +94,7 @@ pub fn array_filter(a: &[Value]) -> R {
     let mut result = PhpArray::new();
     for (name, value) in array(&a[0]).iter() {
         let keep = match a.get(1) {
-            Some(callback) => callback.invoke(&[value.clone()])?.is_truthy(),
+            Some(callback) => callback.invoke(std::slice::from_ref(value))?.is_truthy(),
             None => value.is_truthy(),
         };
         if keep {
@@ -206,7 +206,7 @@ pub fn array_shift(target: &mut Value) -> R {
 /// `sort($array)`.
 pub fn sort(target: &mut Value) -> R {
     let mut values: Vec<Value> = array(target).values().cloned().collect();
-    values.sort_by(|a, b| ops::compare(a, b));
+    values.sort_by(ops::compare);
     *target = values.to_value();
     Ok(Value::Bool(true))
 }
@@ -573,7 +573,8 @@ pub fn unserialize(a: &[Value]) -> R {
             }),
         );
     }
-    for class in ["Doctrine\\ODM\\MongoDB\\PersistentCollection"] {
+    {
+        let class = "Doctrine\\ODM\\MongoDB\\PersistentCollection";
         persistent_collection::allow_unserialize(&mut classes, class);
     }
     Ok(

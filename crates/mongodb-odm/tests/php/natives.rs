@@ -182,14 +182,13 @@ fn new_odm(class: &str, a: &[Value]) -> Option<R> {
     Some(match class {
         "Configuration" => ConfigurationHandle::new(Configuration::new()).into_php(),
         "Mapping\\ClassMetadata" => argument::<String>(a, 0)
-            .map(|name| {
+            .inspect(|name| {
                 // The class of a test is one without a declaration here.
                 if name.ends_with("Test")
-                    && !php2rs_doctrine_persistence::php_reflection::class_exists(&name)
+                    && !php2rs_doctrine_persistence::php_reflection::class_exists(name)
                 {
                     super::class(Box::leak(name.clone().into_boxed_str())).declare();
                 }
-                name
             })
             .as_deref()
             .map_err(Clone::clone)
@@ -796,7 +795,7 @@ pub fn configuration(
         "getdefaultdb" => this.read(|c| c.get_default_db().into_php()),
         "getdefaultcommitoptions" => this.read(Configuration::get_default_commit_options).into_php(),
         "setdefaultcommitoptions" => {
-            argument(a, 0).map(|options| this.write(|c| c.set_default_commit_options(options))).into_php()
+            argument(a, 0).and_then(|options| this.write(|c| c.set_default_commit_options(options))).into_php()
         },
         "setproxydir" => { this.write(|c| c.set_proxy_dir(&string())); Ok(Value::Null) },
         "getproxydir" => this.read(|c| c.get_proxy_dir().into_php()),

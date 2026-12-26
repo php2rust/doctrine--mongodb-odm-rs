@@ -31,10 +31,11 @@ use super::stage::{
 };
 use crate::arguments::{Answer, Arguments, IntoAnswer, answers};
 use crate::document_manager::DocumentManager;
+use crate::iterator::ResultIterator;
 use crate::mapping::class_metadata::ClassMetadata;
 use crate::persisters::document_persister::DocumentPersister;
 use crate::poison::IgnorePoison;
-use crate::{query, util};
+use crate::{deprecation, iterator, query, util};
 
 const CLASS: &str = "Doctrine\\ODM\\MongoDB\\Aggregation\\Builder";
 
@@ -73,10 +74,10 @@ impl Entry {
             }
             Self::Object(object) => object,
         };
-        match object.call_method("getExpression", &[]) {
-            Some(expression) => expression.map(|e| Some(e).filter(|e| !e.is_null())),
-            None => Err(undefined_method(object.class(), "getExpression")),
-        }
+        object.call_method("getExpression", &[]).map_or_else(
+            || Err(undefined_method(object.class(), "getExpression")),
+            |expression| expression.map(|e| Some(e).filter(|e| !e.is_null())),
+        )
     }
 }
 
@@ -171,8 +172,8 @@ impl Builder {
     }
 
     /// `addStage($stage)`: adds a stage with this data, and gives it.
-    pub fn add<S: StageState>(&self, state: S) -> Stage<S> {
-        let stage = Stage::new(self, state);
+    pub fn add<S: StageState>(&self, data: S) -> Stage<S> {
+        let stage = Stage::new(self, data);
         self.state().stages.push(Entry::Stage(stage.shared()));
         stage
     }
@@ -253,6 +254,17 @@ impl Builder {
     /// `y` is `Value::Null`.
     pub fn geo_near(&self, x: impl Into<Value>, y: impl Into<Value>) -> GeoNear {
         self.add(GeoNearState::new(self)).near(x, y)
+    }
+
+    /// `execute($options)`: the iterator of [`Self::get_aggregation`]. The
+    /// method is deprecated upstream.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::get_aggregation`], and what the driver throws.
+    pub fn execute(&self, options: PhpArray) -> Result<Box<dyn ResultIterator>, Thrown> {
+        execute_is_deprecated()?;
+        self.get_aggregation(options)?.execute()
     }
 
     /// `getAggregation($options)`.
@@ -476,7 +488,7 @@ impl Builder {
         self.add(SortState::new()).fields(|builder| {
             let fields = match field_name {
                 Value::Array(fields) => fields,
-                name => PhpArray::from_iter([(crate::iterator::key_of(&name)?, order)]),
+                name => PhpArray::from_iter([(iterator::key_of(&name)?, order)]),
             };
             builder.persister()?.prepare_sort(&fields)
         })
@@ -529,18 +541,15 @@ impl Builder {
             "addStage" => {
                 let stage = a.value(0);
                 self.add_stage(stage.clone());
-                match self.state().error.take() {
-                    Some(error) => Err(error),
-                    None => Ok(stage),
-                }
+                self.state().error.take().map_or_else(|| Ok(stage), Err)
             },
             "bucket" => self.bucket(),
             "bucketAuto" => self.bucket_auto(),
             "collStats" => self.coll_stats(),
             "count" => self.count(&a.string(0)),
             "densify" => self.densify(&a.string(0)),
-            "execute" => self
-                .get_aggregation(a.array(0))
+            "execute" => execute_is_deprecated()
+                .and_then(|()| self.get_aggregation(a.array(0)))
                 .and_then(|aggregation| aggregation.execute_value()),
             "expr" => Value::from(self.expr()),
             "facet" => self.facet(),
@@ -621,4 +630,11 @@ impl From<&Builder> for Value {
     fn from(builder: &Builder) -> Self {
         builder.clone().into()
     }
+}
+
+fn execute_is_deprecated() -> Result<(), Thrown> {
+    deprecation::trigger(
+        "2.2",
+        "Using \"Doctrine\\ODM\\MongoDB\\Aggregation\\Builder::execute\" is deprecated. Please use \"Doctrine\\ODM\\MongoDB\\Aggregation\\Builder::getAggregation()\" instead.",
+    )
 }
