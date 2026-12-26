@@ -12,7 +12,6 @@
 )]
 
 use std::any::Any;
-use std::collections::HashMap;
 use std::fmt;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, RwLock, Weak};
@@ -71,9 +70,9 @@ pub struct DocumentManager {
     schema_manager: SchemaManager,
     proxy_factory: ProxyFactory,
     repository_factory: Arc<dyn RepositoryFactory>,
-    document_databases: Mutex<HashMap<String, Database>>,
-    document_collections: Mutex<HashMap<String, Collection>>,
-    document_buckets: Mutex<HashMap<String, Bucket>>,
+    document_databases: Mutex<Vec<(String, Database)>>,
+    document_collections: Mutex<Vec<(String, Collection)>>,
+    document_buckets: Mutex<Vec<(String, Bucket)>>,
     filter_collection: FilterCollection,
     closed: AtomicBool,
     this: Weak<Self>,
@@ -116,9 +115,9 @@ impl DocumentManager {
             schema_manager: SchemaManager::new(weak.clone()),
             proxy_factory: ProxyFactory::new(weak.clone()),
             repository_factory,
-            document_databases: Mutex::new(HashMap::new()),
-            document_collections: Mutex::new(HashMap::new()),
-            document_buckets: Mutex::new(HashMap::new()),
+            document_databases: Mutex::new(Vec::new()),
+            document_collections: Mutex::new(Vec::new()),
+            document_buckets: Mutex::new(Vec::new()),
             filter_collection: FilterCollection::new(weak.clone()),
             closed: AtomicBool::new(false),
             this: weak.clone(),
@@ -190,8 +189,8 @@ impl DocumentManager {
     pub fn get_document_database(&self, class_name: &str) -> Result<Database, Thrown> {
         let metadata = self.get_class_metadata(class_name)?;
         let name = metadata.name().to_owned();
-        if let Some(db) = self.document_databases.lock().ignore_poison().get(&name) {
-            return Ok(db.clone());
+        if let Some(db) = of_class(&self.document_databases, &name) {
+            return Ok(db);
         }
         let db_name = metadata
             .get_database()
@@ -207,7 +206,7 @@ impl DocumentManager {
         self.document_databases
             .lock()
             .ignore_poison()
-            .insert(name, db.clone());
+            .push((name, db.clone()));
         Ok(db)
     }
 
@@ -216,8 +215,8 @@ impl DocumentManager {
         self.document_databases
             .lock()
             .ignore_poison()
-            .values()
-            .cloned()
+            .iter()
+            .map(|(_, value)| value.clone())
             .collect()
     }
 
@@ -236,13 +235,8 @@ impl DocumentManager {
                 class_name,
             ));
         }
-        if let Some(collection) = self
-            .document_collections
-            .lock()
-            .ignore_poison()
-            .get(class_name)
-        {
-            return Ok(collection.clone());
+        if let Some(collection) = of_class(&self.document_collections, class_name) {
+            return Ok(collection);
         }
         let db = self.get_document_database(class_name)?;
         let mut options = PhpArray::new();
@@ -254,7 +248,7 @@ impl DocumentManager {
         self.document_collections
             .lock()
             .ignore_poison()
-            .insert(class_name.to_owned(), collection.clone());
+            .push((class_name.to_owned(), collection.clone()));
         Ok(collection)
     }
 
@@ -279,8 +273,8 @@ impl DocumentManager {
                 class_name,
             ));
         }
-        if let Some(bucket) = self.document_buckets.lock().ignore_poison().get(class_name) {
-            return Ok(bucket.clone());
+        if let Some(bucket) = of_class(&self.document_buckets, class_name) {
+            return Ok(bucket);
         }
         let mut options =
             php_array! { "bucketName" => bucket_name, "typeMap" => client_type_map() };
@@ -293,7 +287,7 @@ impl DocumentManager {
         self.document_buckets
             .lock()
             .ignore_poison()
-            .insert(class_name.to_owned(), bucket.clone());
+            .push((class_name.to_owned(), bucket.clone()));
         Ok(bucket)
     }
 
@@ -389,8 +383,8 @@ impl DocumentManager {
         self.document_collections
             .lock()
             .ignore_poison()
-            .values()
-            .cloned()
+            .iter()
+            .map(|(_, value)| value.clone())
             .collect()
     }
 
@@ -767,4 +761,14 @@ pub fn document_manager_of(manager: Arc<dyn ObjectManager>) -> Option<Arc<Docume
         .downcast::<Arc<DocumentManager>>()
         .ok()
         .map(|dm| *dm)
+}
+
+/// The database, collection or bucket of a class, in the order of first use.
+fn of_class<T: Clone>(values: &Mutex<Vec<(String, T)>>, class: &str) -> Option<T> {
+    values
+        .lock()
+        .ignore_poison()
+        .iter()
+        .find(|(name, _)| name == class)
+        .map(|(_, value)| value.clone())
 }

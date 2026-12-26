@@ -7,7 +7,7 @@
 //! the repository object). The methods that such a class adds are those that
 //! `object::register_method()` got; their `$this` is a [`RepositoryObject`].
 //!
-//! Upstream: doctrine/mongodb-odm src/Repository/DocumentRepository.php src/Repository/RepositoryFactory.php src/Repository/AbstractRepositoryFactory.php src/Repository/DefaultRepositoryFactory.php
+//! Upstream: doctrine/mongodb-odm src/Repository/DocumentRepository.php src/Repository/RepositoryFactory.php src/Repository/AbstractRepositoryFactory.php src/Repository/DefaultRepositoryFactory.php src/Repository/ViewRepository.php
 
 #![expect(
     clippy::disallowed_types,

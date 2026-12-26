@@ -5,7 +5,7 @@
 //! `&dyn EventArgs`; a listener downcasts them (`(args as &dyn
 //! Any).downcast_ref::<LifecycleEventArgs>()`).
 //!
-//! Upstream: doctrine/mongodb-odm src/Events.php src/Event/LifecycleEventArgs.php src/Event/PreUpdateEventArgs.php src/Event/LoadClassMetadataEventArgs.php src/Event/ManagerEventArgs.php src/Event/PreFlushEventArgs.php src/Event/OnFlushEventArgs.php src/Event/PostFlushEventArgs.php src/Event/OnClearEventArgs.php src/Event/PreLoadEventArgs.php src/Event/DocumentNotFoundEventArgs.php src/Event/OnClassMetadataNotFoundEventArgs.php
+//! Upstream: doctrine/mongodb-odm src/Events.php src/Event/LifecycleEventArgs.php src/Event/PreUpdateEventArgs.php src/Event/LoadClassMetadataEventArgs.php src/Event/ManagerEventArgs.php src/Event/PreFlushEventArgs.php src/Event/OnFlushEventArgs.php src/Event/PostFlushEventArgs.php src/Event/OnClearEventArgs.php src/Event/PreLoadEventArgs.php src/Event/PostCollectionLoadEventArgs.php src/Event/DocumentNotFoundEventArgs.php src/Event/OnClassMetadataNotFoundEventArgs.php
 
 #![expect(
     clippy::disallowed_types,

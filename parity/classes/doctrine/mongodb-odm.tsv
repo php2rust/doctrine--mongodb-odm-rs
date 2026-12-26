@@ -1,127 +1,127 @@
 # doctrine/mongodb-odm at 2f95a18734d8c93a22ed80705173508c5a3a8e15: upstream file	classes	code lines	status	rust files
-src/APM/Command.php	Command	78	pending	
-src/APM/CommandLogger.php	CommandLogger	73	pending	
-src/APM/CommandLoggerInterface.php	CommandLoggerInterface	8	pending	
-src/Aggregation/Aggregation.php	Aggregation	66	pending	
-src/Aggregation/Builder.php	Builder	298	pending	
-src/Aggregation/Expr.php	Expr	1096	pending	
-src/Aggregation/Operator/AccumulatorOperators.php	AccumulatorOperators	12	pending	
-src/Aggregation/Operator/ArithmeticOperators.php	ArithmeticOperators	22	pending	
-src/Aggregation/Operator/ArrayOperators.php	ArrayOperators	28	pending	
-src/Aggregation/Operator/BooleanOperators.php	BooleanOperators	9	pending	
-src/Aggregation/Operator/ComparisonOperators.php	ComparisonOperators	13	pending	
-src/Aggregation/Operator/ConditionalOperators.php	ConditionalOperators	12	pending	
-src/Aggregation/Operator/CustomOperators.php	CustomOperators	9	pending	
-src/Aggregation/Operator/DataSizeOperators.php	DataSizeOperators	8	pending	
-src/Aggregation/Operator/DateOperators.php	DateOperators	28	pending	
-src/Aggregation/Operator/GroupAccumulatorOperators.php	GroupAccumulatorOperators	26	pending	
-src/Aggregation/Operator/MiscOperators.php	MiscOperators	12	pending	
-src/Aggregation/Operator/ObjectOperators.php	ObjectOperators	10	pending	
-src/Aggregation/Operator/ProvidesGroupAccumulatorOperators.php	ProvidesGroupAccumulatorOperators	118	pending	
-src/Aggregation/Operator/ProvidesWindowOperators.php	ProvidesWindowOperators	158	pending	
-src/Aggregation/Operator/SetOperators.php	SetOperators	13	pending	
-src/Aggregation/Operator/StringOperators.php	StringOperators	29	pending	
-src/Aggregation/Operator/TimestampOperators.php	TimestampOperators	8	pending	
-src/Aggregation/Operator/TrigonometryOperators.php	TrigonometryOperators	21	pending	
-src/Aggregation/Operator/TypeOperators.php	TypeOperators	18	pending	
-src/Aggregation/Operator/WindowOperators.php	WindowOperators	36	pending	
-src/Aggregation/Stage.php	Stage	167	pending	
-src/Aggregation/Stage/AbstractBucket.php	AbstractBucket	55	pending	
-src/Aggregation/Stage/AbstractReplace.php	AbstractReplace	37	pending	
-src/Aggregation/Stage/AddFields.php	AddFields	10	pending	
-src/Aggregation/Stage/Bucket.php	Bucket	38	pending	
-src/Aggregation/Stage/Bucket/AbstractOutput.php	AbstractOutput	37	pending	
-src/Aggregation/Stage/Bucket/BucketAutoOutput.php	BucketAutoOutput	28	pending	
-src/Aggregation/Stage/Bucket/BucketOutput.php	BucketOutput	28	pending	
-src/Aggregation/Stage/BucketAuto.php	BucketAuto	38	pending	
-src/Aggregation/Stage/CollStats.php	CollStats	37	pending	
-src/Aggregation/Stage/Count.php	Count	17	pending	
-src/Aggregation/Stage/Densify.php	Densify	45	pending	
-src/Aggregation/Stage/Facet.php	Facet	37	pending	
-src/Aggregation/Stage/Fill.php	Fill	65	pending	
-src/Aggregation/Stage/Fill/Output.php	Output	65	pending	
-src/Aggregation/Stage/GeoNear.php	GeoNear	98	pending	
-src/Aggregation/Stage/GraphLookup.php	GraphLookup	175	pending	
-src/Aggregation/Stage/GraphLookup/MatchStage.php	MatchStage	45	pending	
-src/Aggregation/Stage/Group.php	Group	26	pending	
-src/Aggregation/Stage/IndexStats.php	IndexStats	13	pending	
-src/Aggregation/Stage/Limit.php	Limit	17	pending	
-src/Aggregation/Stage/Lookup.php	Lookup	153	pending	
-src/Aggregation/Stage/MatchStage.php	MatchStage	182	pending	
-src/Aggregation/Stage/Merge.php	Merge	85	pending	
-src/Aggregation/Stage/Operator.php	Operator	795	pending	
-src/Aggregation/Stage/Out.php	Out	46	pending	
-src/Aggregation/Stage/Project.php	Project	26	pending	
-src/Aggregation/Stage/Redact.php	Redact	12	pending	
-src/Aggregation/Stage/ReplaceRoot.php	ReplaceRoot	14	pending	
-src/Aggregation/Stage/ReplaceWith.php	ReplaceWith	10	pending	
-src/Aggregation/Stage/Sample.php	Sample	17	pending	
-src/Aggregation/Stage/Search.php	Search	125	pending	
-src/Aggregation/Stage/Search/AbstractSearchOperator.php	AbstractSearchOperator	58	pending	
-src/Aggregation/Stage/Search/Autocomplete.php	Autocomplete	66	pending	
-src/Aggregation/Stage/Search/Compound.php	Compound	83	pending	
-src/Aggregation/Stage/Search/Compound/CompoundedAutocomplete.php	CompoundedAutocomplete	11	pending	
-src/Aggregation/Stage/Search/Compound/CompoundedEmbeddedDocument.php	CompoundedEmbeddedDocument	16	pending	
-src/Aggregation/Stage/Search/Compound/CompoundedEquals.php	CompoundedEquals	11	pending	
-src/Aggregation/Stage/Search/Compound/CompoundedExists.php	CompoundedExists	11	pending	
-src/Aggregation/Stage/Search/Compound/CompoundedGeoShape.php	CompoundedGeoShape	11	pending	
-src/Aggregation/Stage/Search/Compound/CompoundedGeoWithin.php	CompoundedGeoWithin	11	pending	
-src/Aggregation/Stage/Search/Compound/CompoundedMoreLikeThis.php	CompoundedMoreLikeThis	11	pending	
-src/Aggregation/Stage/Search/Compound/CompoundedNear.php	CompoundedNear	11	pending	
-src/Aggregation/Stage/Search/Compound/CompoundedPhrase.php	CompoundedPhrase	11	pending	
-src/Aggregation/Stage/Search/Compound/CompoundedQueryString.php	CompoundedQueryString	11	pending	
-src/Aggregation/Stage/Search/Compound/CompoundedRange.php	CompoundedRange	11	pending	
-src/Aggregation/Stage/Search/Compound/CompoundedRegex.php	CompoundedRegex	11	pending	
-src/Aggregation/Stage/Search/Compound/CompoundedText.php	CompoundedText	11	pending	
-src/Aggregation/Stage/Search/Compound/CompoundedWildcard.php	CompoundedWildcard	11	pending	
-src/Aggregation/Stage/Search/CompoundSearchOperatorInterface.php	CompoundSearchOperatorInterface	29	pending	
-src/Aggregation/Stage/Search/CompoundedSearchOperatorTrait.php	CompoundedSearchOperatorTrait	43	pending	
-src/Aggregation/Stage/Search/EmbeddedDocument.php	EmbeddedDocument	37	pending	
-src/Aggregation/Stage/Search/Equals.php	Equals	41	pending	
-src/Aggregation/Stage/Search/Exists.php	Exists	19	pending	
-src/Aggregation/Stage/Search/GeoShape.php	GeoShape	54	pending	
-src/Aggregation/Stage/Search/GeoWithin.php	GeoWithin	73	pending	
-src/Aggregation/Stage/Search/MoreLikeThis.php	MoreLikeThis	24	pending	
-src/Aggregation/Stage/Search/Near.php	Near	52	pending	
-src/Aggregation/Stage/Search/Phrase.php	Phrase	40	pending	
-src/Aggregation/Stage/Search/QueryString.php	QueryString	39	pending	
-src/Aggregation/Stage/Search/Range.php	Range	58	pending	
-src/Aggregation/Stage/Search/Regex.php	Regex	39	pending	
-src/Aggregation/Stage/Search/ScoredSearchOperator.php	ScoredSearchOperator	7	pending	
-src/Aggregation/Stage/Search/ScoredSearchOperatorTrait.php	ScoredSearchOperatorTrait	36	pending	
-src/Aggregation/Stage/Search/SearchOperator.php	SearchOperator	8	pending	
-src/Aggregation/Stage/Search/SupportsAllSearchOperators.php	SupportsAllSearchOperators	5	pending	
-src/Aggregation/Stage/Search/SupportsAllSearchOperatorsTrait.php	SupportsAllSearchOperatorsTrait	76	pending	
-src/Aggregation/Stage/Search/SupportsAutocompleteOperator.php	SupportsAutocompleteOperator	6	pending	
-src/Aggregation/Stage/Search/SupportsCompoundOperator.php	SupportsCompoundOperator	6	pending	
-src/Aggregation/Stage/Search/SupportsCompoundableOperatorsTrait.php	SupportsCompoundableOperatorsTrait	89	pending	
-src/Aggregation/Stage/Search/SupportsCompoundableSearchOperators.php	SupportsCompoundableSearchOperators	5	pending	
-src/Aggregation/Stage/Search/SupportsEmbeddableSearchOperators.php	SupportsEmbeddableSearchOperators	5	pending	
-src/Aggregation/Stage/Search/SupportsEmbeddedDocumentOperator.php	SupportsEmbeddedDocumentOperator	6	pending	
-src/Aggregation/Stage/Search/SupportsEqualsOperator.php	SupportsEqualsOperator	8	pending	
-src/Aggregation/Stage/Search/SupportsExistsOperator.php	SupportsExistsOperator	6	pending	
-src/Aggregation/Stage/Search/SupportsGeoShapeOperator.php	SupportsGeoShapeOperator	10	pending	
-src/Aggregation/Stage/Search/SupportsGeoWithinOperator.php	SupportsGeoWithinOperator	6	pending	
-src/Aggregation/Stage/Search/SupportsMoreLikeThisOperator.php	SupportsMoreLikeThisOperator	6	pending	
-src/Aggregation/Stage/Search/SupportsNearOperator.php	SupportsNearOperator	8	pending	
-src/Aggregation/Stage/Search/SupportsPhraseOperator.php	SupportsPhraseOperator	6	pending	
-src/Aggregation/Stage/Search/SupportsQueryStringOperator.php	SupportsQueryStringOperator	6	pending	
-src/Aggregation/Stage/Search/SupportsRangeOperator.php	SupportsRangeOperator	6	pending	
-src/Aggregation/Stage/Search/SupportsRegexOperator.php	SupportsRegexOperator	6	pending	
-src/Aggregation/Stage/Search/SupportsTextOperator.php	SupportsTextOperator	6	pending	
-src/Aggregation/Stage/Search/SupportsWildcardOperator.php	SupportsWildcardOperator	6	pending	
-src/Aggregation/Stage/Search/Text.php	Text	58	pending	
-src/Aggregation/Stage/Search/Wildcard.php	Wildcard	39	pending	
-src/Aggregation/Stage/Set.php	Set	10	pending	
-src/Aggregation/Stage/SetWindowFields.php	SetWindowFields	55	pending	
-src/Aggregation/Stage/SetWindowFields/Output.php	Output	75	pending	
-src/Aggregation/Stage/Skip.php	Skip	17	pending	
-src/Aggregation/Stage/Sort.php	Sort	34	pending	
-src/Aggregation/Stage/SortByCount.php	SortByCount	23	pending	
-src/Aggregation/Stage/UnionWith.php	UnionWith	42	pending	
-src/Aggregation/Stage/UnsetStage.php	UnsetStage	22	pending	
-src/Aggregation/Stage/Unwind.php	Unwind	39	pending	
-src/Aggregation/Stage/VectorSearch.php	VectorSearch	135	pending	
+src/APM/Command.php	Command	78	ported	crates/mongodb-odm/src/apm.rs
+src/APM/CommandLogger.php	CommandLogger	73	ported	crates/mongodb-odm/src/apm.rs
+src/APM/CommandLoggerInterface.php	CommandLoggerInterface	8	ported	crates/mongodb-odm/src/apm.rs
+src/Aggregation/Aggregation.php	Aggregation	66	ported	crates/mongodb-odm/src/aggregation/aggregation_impl.rs
+src/Aggregation/Builder.php	Builder	298	ported	crates/mongodb-odm/src/aggregation/builder.rs
+src/Aggregation/Expr.php	Expr	1096	ported	crates/mongodb-odm/src/aggregation/expr.rs
+src/Aggregation/Operator/AccumulatorOperators.php	AccumulatorOperators	12	ported	crates/mongodb-odm/src/aggregation/operators.rs
+src/Aggregation/Operator/ArithmeticOperators.php	ArithmeticOperators	22	ported	crates/mongodb-odm/src/aggregation/operators.rs
+src/Aggregation/Operator/ArrayOperators.php	ArrayOperators	28	ported	crates/mongodb-odm/src/aggregation/operators.rs
+src/Aggregation/Operator/BooleanOperators.php	BooleanOperators	9	ported	crates/mongodb-odm/src/aggregation/operators.rs
+src/Aggregation/Operator/ComparisonOperators.php	ComparisonOperators	13	ported	crates/mongodb-odm/src/aggregation/operators.rs
+src/Aggregation/Operator/ConditionalOperators.php	ConditionalOperators	12	ported	crates/mongodb-odm/src/aggregation/operators.rs
+src/Aggregation/Operator/CustomOperators.php	CustomOperators	9	ported	crates/mongodb-odm/src/aggregation/operators.rs
+src/Aggregation/Operator/DataSizeOperators.php	DataSizeOperators	8	ported	crates/mongodb-odm/src/aggregation/operators.rs
+src/Aggregation/Operator/DateOperators.php	DateOperators	28	ported	crates/mongodb-odm/src/aggregation/operators.rs
+src/Aggregation/Operator/GroupAccumulatorOperators.php	GroupAccumulatorOperators	26	ported	crates/mongodb-odm/src/aggregation/operators.rs
+src/Aggregation/Operator/MiscOperators.php	MiscOperators	12	ported	crates/mongodb-odm/src/aggregation/operators.rs
+src/Aggregation/Operator/ObjectOperators.php	ObjectOperators	10	ported	crates/mongodb-odm/src/aggregation/operators.rs
+src/Aggregation/Operator/ProvidesGroupAccumulatorOperators.php	ProvidesGroupAccumulatorOperators	118	ported	crates/mongodb-odm/src/aggregation/operators.rs crates/mongodb-odm/src/aggregation/stage/operator_stages.rs
+src/Aggregation/Operator/ProvidesWindowOperators.php	ProvidesWindowOperators	158	ported	crates/mongodb-odm/src/aggregation/operators.rs crates/mongodb-odm/src/aggregation/stage/set_window_fields.rs
+src/Aggregation/Operator/SetOperators.php	SetOperators	13	ported	crates/mongodb-odm/src/aggregation/operators.rs
+src/Aggregation/Operator/StringOperators.php	StringOperators	29	ported	crates/mongodb-odm/src/aggregation/operators.rs
+src/Aggregation/Operator/TimestampOperators.php	TimestampOperators	8	ported	crates/mongodb-odm/src/aggregation/operators.rs
+src/Aggregation/Operator/TrigonometryOperators.php	TrigonometryOperators	21	ported	crates/mongodb-odm/src/aggregation/operators.rs
+src/Aggregation/Operator/TypeOperators.php	TypeOperators	18	ported	crates/mongodb-odm/src/aggregation/operators.rs
+src/Aggregation/Operator/WindowOperators.php	WindowOperators	36	ported	crates/mongodb-odm/src/aggregation/operators.rs
+src/Aggregation/Stage.php	Stage	167	ported	crates/mongodb-odm/src/aggregation/stage/mod.rs
+src/Aggregation/Stage/AbstractBucket.php	AbstractBucket	55	ported	crates/mongodb-odm/src/aggregation/stage/bucket.rs
+src/Aggregation/Stage/AbstractReplace.php	AbstractReplace	37	ported	crates/mongodb-odm/src/aggregation/stage/operator_stages.rs
+src/Aggregation/Stage/AddFields.php	AddFields	10	ported	crates/mongodb-odm/src/aggregation/stage/operator_stages.rs
+src/Aggregation/Stage/Bucket.php	Bucket	38	ported	crates/mongodb-odm/src/aggregation/stage/bucket.rs
+src/Aggregation/Stage/Bucket/AbstractOutput.php	AbstractOutput	37	ported	crates/mongodb-odm/src/aggregation/stage/bucket.rs
+src/Aggregation/Stage/Bucket/BucketAutoOutput.php	BucketAutoOutput	28	ported	crates/mongodb-odm/src/aggregation/stage/bucket.rs
+src/Aggregation/Stage/Bucket/BucketOutput.php	BucketOutput	28	ported	crates/mongodb-odm/src/aggregation/stage/bucket.rs
+src/Aggregation/Stage/BucketAuto.php	BucketAuto	38	ported	crates/mongodb-odm/src/aggregation/stage/bucket.rs
+src/Aggregation/Stage/CollStats.php	CollStats	37	ported	crates/mongodb-odm/src/aggregation/stage/simple.rs
+src/Aggregation/Stage/Count.php	Count	17	ported	crates/mongodb-odm/src/aggregation/stage/simple.rs
+src/Aggregation/Stage/Densify.php	Densify	45	ported	crates/mongodb-odm/src/aggregation/stage/simple.rs
+src/Aggregation/Stage/Facet.php	Facet	37	ported	crates/mongodb-odm/src/aggregation/stage/simple.rs
+src/Aggregation/Stage/Fill.php	Fill	65	ported	crates/mongodb-odm/src/aggregation/stage/fill.rs
+src/Aggregation/Stage/Fill/Output.php	Output	65	ported	crates/mongodb-odm/src/aggregation/stage/fill.rs
+src/Aggregation/Stage/GeoNear.php	GeoNear	98	ported	crates/mongodb-odm/src/aggregation/stage/geo_near.rs
+src/Aggregation/Stage/GraphLookup.php	GraphLookup	175	ported	crates/mongodb-odm/src/aggregation/stage/graph_lookup.rs
+src/Aggregation/Stage/GraphLookup/MatchStage.php	MatchStage	45	ported	crates/mongodb-odm/src/aggregation/stage/graph_lookup.rs
+src/Aggregation/Stage/Group.php	Group	26	ported	crates/mongodb-odm/src/aggregation/stage/operator_stages.rs
+src/Aggregation/Stage/IndexStats.php	IndexStats	13	ported	crates/mongodb-odm/src/aggregation/stage/simple.rs
+src/Aggregation/Stage/Limit.php	Limit	17	ported	crates/mongodb-odm/src/aggregation/stage/simple.rs
+src/Aggregation/Stage/Lookup.php	Lookup	153	ported	crates/mongodb-odm/src/aggregation/stage/lookup.rs
+src/Aggregation/Stage/MatchStage.php	MatchStage	182	ported	crates/mongodb-odm/src/aggregation/stage/match_stage.rs
+src/Aggregation/Stage/Merge.php	Merge	85	ported	crates/mongodb-odm/src/aggregation/stage/merge.rs
+src/Aggregation/Stage/Operator.php	Operator	795	ported	crates/mongodb-odm/src/aggregation/stage/operator_stages.rs
+src/Aggregation/Stage/Out.php	Out	46	ported	crates/mongodb-odm/src/aggregation/stage/simple.rs
+src/Aggregation/Stage/Project.php	Project	26	ported	crates/mongodb-odm/src/aggregation/stage/operator_stages.rs
+src/Aggregation/Stage/Redact.php	Redact	12	ported	crates/mongodb-odm/src/aggregation/stage/operator_stages.rs
+src/Aggregation/Stage/ReplaceRoot.php	ReplaceRoot	14	ported	crates/mongodb-odm/src/aggregation/stage/operator_stages.rs
+src/Aggregation/Stage/ReplaceWith.php	ReplaceWith	10	ported	crates/mongodb-odm/src/aggregation/stage/operator_stages.rs
+src/Aggregation/Stage/Sample.php	Sample	17	ported	crates/mongodb-odm/src/aggregation/stage/simple.rs
+src/Aggregation/Stage/Search.php	Search	125	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/AbstractSearchOperator.php	AbstractSearchOperator	58	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/Autocomplete.php	Autocomplete	66	ported	crates/mongodb-odm/src/aggregation/stage/search/operators.rs
+src/Aggregation/Stage/Search/Compound.php	Compound	83	ported	crates/mongodb-odm/src/aggregation/stage/search/compound.rs
+src/Aggregation/Stage/Search/Compound/CompoundedAutocomplete.php	CompoundedAutocomplete	11	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/Compound/CompoundedEmbeddedDocument.php	CompoundedEmbeddedDocument	16	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/Compound/CompoundedEquals.php	CompoundedEquals	11	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/Compound/CompoundedExists.php	CompoundedExists	11	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/Compound/CompoundedGeoShape.php	CompoundedGeoShape	11	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/Compound/CompoundedGeoWithin.php	CompoundedGeoWithin	11	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/Compound/CompoundedMoreLikeThis.php	CompoundedMoreLikeThis	11	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/Compound/CompoundedNear.php	CompoundedNear	11	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/Compound/CompoundedPhrase.php	CompoundedPhrase	11	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/Compound/CompoundedQueryString.php	CompoundedQueryString	11	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/Compound/CompoundedRange.php	CompoundedRange	11	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/Compound/CompoundedRegex.php	CompoundedRegex	11	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/Compound/CompoundedText.php	CompoundedText	11	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/Compound/CompoundedWildcard.php	CompoundedWildcard	11	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/CompoundSearchOperatorInterface.php	CompoundSearchOperatorInterface	29	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/CompoundedSearchOperatorTrait.php	CompoundedSearchOperatorTrait	43	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/EmbeddedDocument.php	EmbeddedDocument	37	ported	crates/mongodb-odm/src/aggregation/stage/search/compound.rs
+src/Aggregation/Stage/Search/Equals.php	Equals	41	ported	crates/mongodb-odm/src/aggregation/stage/search/operators.rs
+src/Aggregation/Stage/Search/Exists.php	Exists	19	ported	crates/mongodb-odm/src/aggregation/stage/search/operators.rs
+src/Aggregation/Stage/Search/GeoShape.php	GeoShape	54	ported	crates/mongodb-odm/src/aggregation/stage/search/operators.rs
+src/Aggregation/Stage/Search/GeoWithin.php	GeoWithin	73	ported	crates/mongodb-odm/src/aggregation/stage/search/operators.rs
+src/Aggregation/Stage/Search/MoreLikeThis.php	MoreLikeThis	24	ported	crates/mongodb-odm/src/aggregation/stage/search/operators.rs
+src/Aggregation/Stage/Search/Near.php	Near	52	ported	crates/mongodb-odm/src/aggregation/stage/search/operators.rs
+src/Aggregation/Stage/Search/Phrase.php	Phrase	40	ported	crates/mongodb-odm/src/aggregation/stage/search/operators.rs
+src/Aggregation/Stage/Search/QueryString.php	QueryString	39	ported	crates/mongodb-odm/src/aggregation/stage/search/operators.rs
+src/Aggregation/Stage/Search/Range.php	Range	58	ported	crates/mongodb-odm/src/aggregation/stage/search/operators.rs
+src/Aggregation/Stage/Search/Regex.php	Regex	39	ported	crates/mongodb-odm/src/aggregation/stage/search/operators.rs
+src/Aggregation/Stage/Search/ScoredSearchOperator.php	ScoredSearchOperator	7	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/ScoredSearchOperatorTrait.php	ScoredSearchOperatorTrait	36	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/SearchOperator.php	SearchOperator	8	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/SupportsAllSearchOperators.php	SupportsAllSearchOperators	5	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/SupportsAllSearchOperatorsTrait.php	SupportsAllSearchOperatorsTrait	76	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/SupportsAutocompleteOperator.php	SupportsAutocompleteOperator	6	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/SupportsCompoundOperator.php	SupportsCompoundOperator	6	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/SupportsCompoundableOperatorsTrait.php	SupportsCompoundableOperatorsTrait	89	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/SupportsCompoundableSearchOperators.php	SupportsCompoundableSearchOperators	5	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/SupportsEmbeddableSearchOperators.php	SupportsEmbeddableSearchOperators	5	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/SupportsEmbeddedDocumentOperator.php	SupportsEmbeddedDocumentOperator	6	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/SupportsEqualsOperator.php	SupportsEqualsOperator	8	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/SupportsExistsOperator.php	SupportsExistsOperator	6	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/SupportsGeoShapeOperator.php	SupportsGeoShapeOperator	10	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/SupportsGeoWithinOperator.php	SupportsGeoWithinOperator	6	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/SupportsMoreLikeThisOperator.php	SupportsMoreLikeThisOperator	6	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/SupportsNearOperator.php	SupportsNearOperator	8	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/SupportsPhraseOperator.php	SupportsPhraseOperator	6	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/SupportsQueryStringOperator.php	SupportsQueryStringOperator	6	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/SupportsRangeOperator.php	SupportsRangeOperator	6	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/SupportsRegexOperator.php	SupportsRegexOperator	6	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/SupportsTextOperator.php	SupportsTextOperator	6	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/SupportsWildcardOperator.php	SupportsWildcardOperator	6	ported	crates/mongodb-odm/src/aggregation/stage/search/mod.rs
+src/Aggregation/Stage/Search/Text.php	Text	58	ported	crates/mongodb-odm/src/aggregation/stage/search/operators.rs
+src/Aggregation/Stage/Search/Wildcard.php	Wildcard	39	ported	crates/mongodb-odm/src/aggregation/stage/search/operators.rs
+src/Aggregation/Stage/Set.php	Set	10	ported	crates/mongodb-odm/src/aggregation/stage/operator_stages.rs
+src/Aggregation/Stage/SetWindowFields.php	SetWindowFields	55	ported	crates/mongodb-odm/src/aggregation/stage/set_window_fields.rs
+src/Aggregation/Stage/SetWindowFields/Output.php	Output	75	ported	crates/mongodb-odm/src/aggregation/stage/set_window_fields.rs
+src/Aggregation/Stage/Skip.php	Skip	17	ported	crates/mongodb-odm/src/aggregation/stage/simple.rs
+src/Aggregation/Stage/Sort.php	Sort	34	ported	crates/mongodb-odm/src/aggregation/stage/simple.rs
+src/Aggregation/Stage/SortByCount.php	SortByCount	23	ported	crates/mongodb-odm/src/aggregation/stage/simple.rs
+src/Aggregation/Stage/UnionWith.php	UnionWith	42	ported	crates/mongodb-odm/src/aggregation/stage/union_with.rs
+src/Aggregation/Stage/UnsetStage.php	UnsetStage	22	ported	crates/mongodb-odm/src/aggregation/stage/simple.rs
+src/Aggregation/Stage/Unwind.php	Unwind	39	ported	crates/mongodb-odm/src/aggregation/stage/simple.rs
+src/Aggregation/Stage/VectorSearch.php	VectorSearch	135	ported	crates/mongodb-odm/src/aggregation/stage/vector_search.rs
 src/Configuration.php	Configuration	517	ported	crates/mongodb-odm/src/configuration.rs
 src/ConfigurationException.php	ConfigurationException	43	ported	crates/mongodb-odm/src/mongodb_exception.rs
 src/DocumentManager.php	DocumentManager	476	ported	crates/mongodb-odm/src/document_manager.rs
@@ -143,72 +143,72 @@ src/Hydrator/HydratorException.php	HydratorException	40	ported	crates/mongodb-od
 src/Hydrator/HydratorFactory.php	HydratorFactory	380	ported	crates/mongodb-odm/src/hydrator.rs
 src/Hydrator/HydratorInterface.php	HydratorInterface	7	ported	crates/mongodb-odm/src/hydrator.rs
 src/Id/AbstractIdGenerator.php	AbstractIdGenerator	5	ported	crates/mongodb-odm/src/id/mod.rs
-src/Id/AlnumGenerator.php	AlnumGenerator	44	pending	
-src/Id/AutoGenerator.php	AutoGenerator	11	pending	
+src/Id/AlnumGenerator.php	AlnumGenerator	44	ported	crates/mongodb-odm/src/id/alnum_generator.rs
+src/Id/AutoGenerator.php	AutoGenerator	11	ported	crates/mongodb-odm/src/id/mod.rs
 src/Id/IdGenerator.php	IdGenerator	7	ported	crates/mongodb-odm/src/id/mod.rs
 src/Id/IncrementGenerator.php	IncrementGenerator	42	ported	crates/mongodb-odm/src/id/mod.rs
 src/Id/ObjectIdGenerator.php	ObjectIdGenerator	11	ported	crates/mongodb-odm/src/id/mod.rs
-src/Id/SymfonyUuidGenerator.php	SymfonyUuidGenerator	30	pending	
-src/Id/UuidGenerator.php	UuidGenerator	70	pending	
-src/Iterator/CachingIterator.php	CachingIterator	93	pending	
-src/Iterator/HydratingIterator.php	HydratingIterator	55	pending	
-src/Iterator/IterableResult.php	IterableResult	10	pending	
-src/Iterator/Iterator.php	Iterator	6	pending	
-src/Iterator/PrimingIterator.php	PrimingIterator	54	pending	
-src/Iterator/UnrewindableIterator.php	UnrewindableIterator	79	pending	
+src/Id/SymfonyUuidGenerator.php	SymfonyUuidGenerator	30	ported	crates/mongodb-odm/src/id/symfony_uuid_generator.rs
+src/Id/UuidGenerator.php	UuidGenerator	70	ported	crates/mongodb-odm/src/id/uuid_generator.rs
+src/Iterator/CachingIterator.php	CachingIterator	93	ported	crates/mongodb-odm/src/iterator/caching_iterator.rs
+src/Iterator/HydratingIterator.php	HydratingIterator	55	ported	crates/mongodb-odm/src/iterator/hydrating_iterator.rs
+src/Iterator/IterableResult.php	IterableResult	10	ported	crates/mongodb-odm/src/iterator/mod.rs
+src/Iterator/Iterator.php	Iterator	6	ported	crates/mongodb-odm/src/iterator/mod.rs
+src/Iterator/PrimingIterator.php	PrimingIterator	54	ported	crates/mongodb-odm/src/iterator/priming_iterator.rs
+src/Iterator/UnrewindableIterator.php	UnrewindableIterator	79	ported	crates/mongodb-odm/src/iterator/unrewindable_iterator.rs
 src/LockException.php	LockException	33	ported	crates/mongodb-odm/src/mongodb_exception.rs
-src/LockMode.php	LockMode	12	pending	
-src/Mapping/Annotations/AbstractDocument.php	AbstractDocument	9	pending	
-src/Mapping/Annotations/AbstractField.php	AbstractField	9	pending	
-src/Mapping/Annotations/AbstractIndex.php	AbstractIndex	9	pending	
-src/Mapping/Annotations/AlsoLoad.php	AlsoLoad	9	pending	
-src/Mapping/Annotations/Annotation.php	Annotation	5	pending	
-src/Mapping/Annotations/ChangeTrackingPolicy.php	ChangeTrackingPolicy	9	pending	
-src/Mapping/Annotations/DefaultDiscriminatorValue.php	DefaultDiscriminatorValue	9	pending	
-src/Mapping/Annotations/DiscriminatorField.php	DiscriminatorField	9	pending	
-src/Mapping/Annotations/DiscriminatorMap.php	DiscriminatorMap	9	pending	
-src/Mapping/Annotations/DiscriminatorValue.php	DiscriminatorValue	9	pending	
-src/Mapping/Annotations/Document.php	Document	9	pending	
-src/Mapping/Annotations/EmbedMany.php	EmbedMany	9	pending	
-src/Mapping/Annotations/EmbedOne.php	EmbedOne	9	pending	
-src/Mapping/Annotations/EmbeddedDocument.php	EmbeddedDocument	9	pending	
-src/Mapping/Annotations/Encrypt.php	Encrypt	9	pending	
-src/Mapping/Annotations/EncryptQuery.php	-	7	pending	
-src/Mapping/Annotations/Field.php	Field	9	pending	
-src/Mapping/Annotations/File.php	File	9	pending	
-src/Mapping/Annotations/File/ChunkSize.php	ChunkSize	10	pending	
-src/Mapping/Annotations/File/Filename.php	Filename	10	pending	
-src/Mapping/Annotations/File/Length.php	Length	10	pending	
-src/Mapping/Annotations/File/Metadata.php	Metadata	10	pending	
-src/Mapping/Annotations/File/UploadDate.php	UploadDate	10	pending	
-src/Mapping/Annotations/HasLifecycleCallbacks.php	HasLifecycleCallbacks	8	pending	
-src/Mapping/Annotations/Id.php	Id	9	pending	
-src/Mapping/Annotations/Index.php	Index	9	pending	
-src/Mapping/Annotations/Indexes.php	Indexes	9	pending	
-src/Mapping/Annotations/InheritanceType.php	InheritanceType	9	pending	
-src/Mapping/Annotations/Lock.php	Lock	8	pending	
-src/Mapping/Annotations/MappedSuperclass.php	MappedSuperclass	9	pending	
-src/Mapping/Annotations/PostLoad.php	PostLoad	9	pending	
-src/Mapping/Annotations/PostPersist.php	PostPersist	9	pending	
-src/Mapping/Annotations/PostRemove.php	PostRemove	9	pending	
-src/Mapping/Annotations/PostUpdate.php	PostUpdate	9	pending	
-src/Mapping/Annotations/PreFlush.php	PreFlush	9	pending	
-src/Mapping/Annotations/PreLoad.php	PreLoad	9	pending	
-src/Mapping/Annotations/PrePersist.php	PrePersist	9	pending	
-src/Mapping/Annotations/PreRemove.php	PreRemove	9	pending	
-src/Mapping/Annotations/PreUpdate.php	PreUpdate	9	pending	
-src/Mapping/Annotations/QueryResultDocument.php	QueryResultDocument	9	pending	
-src/Mapping/Annotations/ReadPreference.php	ReadPreference	9	pending	
-src/Mapping/Annotations/ReferenceMany.php	ReferenceMany	9	pending	
-src/Mapping/Annotations/ReferenceOne.php	ReferenceOne	9	pending	
-src/Mapping/Annotations/SearchIndex.php	SearchIndex	10	pending	
-src/Mapping/Annotations/ShardKey.php	ShardKey	9	pending	
-src/Mapping/Annotations/TimeSeries.php	TimeSeries	9	pending	
-src/Mapping/Annotations/UniqueIndex.php	UniqueIndex	9	pending	
-src/Mapping/Annotations/Validation.php	Validation	9	pending	
-src/Mapping/Annotations/VectorSearchIndex.php	VectorSearchIndex	10	pending	
-src/Mapping/Annotations/Version.php	Version	8	pending	
-src/Mapping/Annotations/View.php	View	9	pending	
+src/LockMode.php	LockMode	12	ported	crates/mongodb-odm/src/lock_mode.rs
+src/Mapping/Annotations/AbstractDocument.php	AbstractDocument	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/AbstractField.php	AbstractField	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/AbstractIndex.php	AbstractIndex	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/AlsoLoad.php	AlsoLoad	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/Annotation.php	Annotation	5	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/ChangeTrackingPolicy.php	ChangeTrackingPolicy	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/DefaultDiscriminatorValue.php	DefaultDiscriminatorValue	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/DiscriminatorField.php	DiscriminatorField	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/DiscriminatorMap.php	DiscriminatorMap	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/DiscriminatorValue.php	DiscriminatorValue	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/Document.php	Document	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/EmbedMany.php	EmbedMany	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/EmbedOne.php	EmbedOne	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/EmbeddedDocument.php	EmbeddedDocument	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/Encrypt.php	Encrypt	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/EncryptQuery.php	-	7	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/Field.php	Field	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/File.php	File	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/File/ChunkSize.php	ChunkSize	10	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/File/Filename.php	Filename	10	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/File/Length.php	Length	10	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/File/Metadata.php	Metadata	10	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/File/UploadDate.php	UploadDate	10	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/HasLifecycleCallbacks.php	HasLifecycleCallbacks	8	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/Id.php	Id	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/Index.php	Index	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/Indexes.php	Indexes	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/InheritanceType.php	InheritanceType	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/Lock.php	Lock	8	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/MappedSuperclass.php	MappedSuperclass	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/PostLoad.php	PostLoad	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/PostPersist.php	PostPersist	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/PostRemove.php	PostRemove	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/PostUpdate.php	PostUpdate	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/PreFlush.php	PreFlush	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/PreLoad.php	PreLoad	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/PrePersist.php	PrePersist	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/PreRemove.php	PreRemove	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/PreUpdate.php	PreUpdate	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/QueryResultDocument.php	QueryResultDocument	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/ReadPreference.php	ReadPreference	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/ReferenceMany.php	ReferenceMany	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/ReferenceOne.php	ReferenceOne	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/SearchIndex.php	SearchIndex	10	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/ShardKey.php	ShardKey	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/TimeSeries.php	TimeSeries	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/UniqueIndex.php	UniqueIndex	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/Validation.php	Validation	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/VectorSearchIndex.php	VectorSearchIndex	10	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/Version.php	Version	8	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
+src/Mapping/Annotations/View.php	View	9	n/a: deprecated name of the attribute class in src/Mapping/Attribute	
 src/Mapping/Attribute/AbstractDocument.php	AbstractDocument	7	ported	crates/mongodb-odm/src/mapping/attributes.rs
 src/Mapping/Attribute/AbstractField.php	AbstractField	28	ported	crates/mongodb-odm/src/mapping/attributes.rs
 src/Mapping/Attribute/AbstractIndex.php	AbstractIndex	35	ported	crates/mongodb-odm/src/mapping/attributes.rs
@@ -222,14 +222,14 @@ src/Mapping/Attribute/Document.php	Document	27	ported	crates/mongodb-odm/src/map
 src/Mapping/Attribute/EmbedMany.php	EmbedMany	37	ported	crates/mongodb-odm/src/mapping/attributes.rs
 src/Mapping/Attribute/EmbedOne.php	EmbedOne	30	ported	crates/mongodb-odm/src/mapping/attributes.rs
 src/Mapping/Attribute/EmbeddedDocument.php	EmbeddedDocument	12	ported	crates/mongodb-odm/src/mapping/attributes.rs
-src/Mapping/Attribute/Encrypt.php	Encrypt	26	pending	
+src/Mapping/Attribute/Encrypt.php	Encrypt	26	ported	crates/mongodb-odm/src/mapping/attributes.rs
 src/Mapping/Attribute/Field.php	Field	21	ported	crates/mongodb-odm/src/mapping/attributes.rs
-src/Mapping/Attribute/File.php	File	32	pending	
-src/Mapping/Attribute/File/ChunkSize.php	ChunkSize	13	pending	
-src/Mapping/Attribute/File/Filename.php	Filename	13	pending	
-src/Mapping/Attribute/File/Length.php	Length	13	pending	
-src/Mapping/Attribute/File/Metadata.php	Metadata	31	pending	
-src/Mapping/Attribute/File/UploadDate.php	UploadDate	13	pending	
+src/Mapping/Attribute/File.php	File	32	ported	crates/mongodb-odm/src/mapping/attributes.rs
+src/Mapping/Attribute/File/ChunkSize.php	ChunkSize	13	ported	crates/mongodb-odm/src/mapping/attributes.rs
+src/Mapping/Attribute/File/Filename.php	Filename	13	ported	crates/mongodb-odm/src/mapping/attributes.rs
+src/Mapping/Attribute/File/Length.php	Length	13	ported	crates/mongodb-odm/src/mapping/attributes.rs
+src/Mapping/Attribute/File/Metadata.php	Metadata	31	ported	crates/mongodb-odm/src/mapping/attributes.rs
+src/Mapping/Attribute/File/UploadDate.php	UploadDate	13	ported	crates/mongodb-odm/src/mapping/attributes.rs
 src/Mapping/Attribute/HasLifecycleCallbacks.php	HasLifecycleCallbacks	7	ported	crates/mongodb-odm/src/mapping/attributes.rs
 src/Mapping/Attribute/Id.php	Id	18	ported	crates/mongodb-odm/src/mapping/attributes.rs
 src/Mapping/Attribute/Index.php	Index	7	ported	crates/mongodb-odm/src/mapping/attributes.rs
@@ -250,129 +250,129 @@ src/Mapping/Attribute/QueryResultDocument.php	QueryResultDocument	7	ported	crate
 src/Mapping/Attribute/ReadPreference.php	ReadPreference	14	ported	crates/mongodb-odm/src/mapping/attributes.rs
 src/Mapping/Attribute/ReferenceMany.php	ReferenceMany	68	ported	crates/mongodb-odm/src/mapping/attributes.rs
 src/Mapping/Attribute/ReferenceOne.php	ReferenceOne	58	ported	crates/mongodb-odm/src/mapping/attributes.rs
-src/Mapping/Attribute/SearchIndex.php	SearchIndex	19	pending	
-src/Mapping/Attribute/ShardKey.php	ShardKey	16	pending	
-src/Mapping/Attribute/TimeSeries.php	TimeSeries	17	pending	
+src/Mapping/Attribute/SearchIndex.php	SearchIndex	19	ported	crates/mongodb-odm/src/mapping/attributes.rs
+src/Mapping/Attribute/ShardKey.php	ShardKey	16	ported	crates/mongodb-odm/src/mapping/attributes.rs
+src/Mapping/Attribute/TimeSeries.php	TimeSeries	17	ported	crates/mongodb-odm/src/mapping/attributes.rs
 src/Mapping/Attribute/UniqueIndex.php	UniqueIndex	29	ported	crates/mongodb-odm/src/mapping/attributes.rs
-src/Mapping/Attribute/Validation.php	Validation	17	pending	
-src/Mapping/Attribute/VectorSearchIndex.php	VectorSearchIndex	13	pending	
+src/Mapping/Attribute/Validation.php	Validation	17	ported	crates/mongodb-odm/src/mapping/attributes.rs
+src/Mapping/Attribute/VectorSearchIndex.php	VectorSearchIndex	13	ported	crates/mongodb-odm/src/mapping/attributes.rs
 src/Mapping/Attribute/Version.php	Version	7	ported	crates/mongodb-odm/src/mapping/attributes.rs
-src/Mapping/Attribute/View.php	View	22	pending	
+src/Mapping/Attribute/View.php	View	22	ported	crates/mongodb-odm/src/mapping/attributes.rs
 src/Mapping/ClassMetadata.php	ClassMetadata	1385	ported	crates/mongodb-odm/src/mapping/class_metadata.rs
 src/Mapping/ClassMetadataFactory.php	ClassMetadataFactory	315	ported	crates/mongodb-odm/src/mapping/class_metadata_factory.rs
 src/Mapping/ClassMetadataFactoryInterface.php	ClassMetadataFactoryInterface	14	ported	crates/mongodb-odm/src/mapping/class_metadata_factory.rs
-src/Mapping/Driver/AnnotationDriver.php	AnnotationDriver	18	pending	
+src/Mapping/Driver/AnnotationDriver.php	AnnotationDriver	18	n/a: the port has no PHP doc comments to read annotations from	
 src/Mapping/Driver/AttributeDriver.php	AttributeDriver	365	ported	crates/mongodb-odm/src/mapping/attribute_driver.rs
 src/Mapping/Driver/AttributeReader.php	AttributeReader	38	ported	crates/mongodb-odm/src/mapping/attribute_driver.rs
-src/Mapping/Driver/SimplifiedXmlDriver.php	SimplifiedXmlDriver	12	pending	
-src/Mapping/Driver/XmlDriver.php	XmlDriver	770	pending	
-src/Mapping/EncryptQuery.php	EncryptQuery	10	pending	
-src/Mapping/LegacyReflectionFields.php	LegacyReflectionFields	87	pending	
+src/Mapping/Driver/SimplifiedXmlDriver.php	SimplifiedXmlDriver	12	ported	crates/mongodb-odm/src/mapping/xml_driver.rs
+src/Mapping/Driver/XmlDriver.php	XmlDriver	770	ported	crates/mongodb-odm/src/mapping/xml_driver.rs
+src/Mapping/EncryptQuery.php	EncryptQuery	10	ported	crates/mongodb-odm/src/mapping/attributes.rs
+src/Mapping/LegacyReflectionFields.php	LegacyReflectionFields	87	ported	crates/mongodb-odm/src/mapping/legacy_reflection_fields.rs
 src/Mapping/MappingException.php	MappingException	283	ported	crates/mongodb-odm/src/mapping/mapping_exception.rs
 src/Mapping/PropertyAccessors/EnumPropertyAccessor.php	EnumPropertyAccessor	55	ported	crates/mongodb-odm/src/mapping/property_accessors.rs
-src/Mapping/PropertyAccessors/ObjectCastPropertyAccessor.php	ObjectCastPropertyAccessor	55	pending	
+src/Mapping/PropertyAccessors/ObjectCastPropertyAccessor.php	ObjectCastPropertyAccessor	55	n/a: only for PHP before 8.4	
 src/Mapping/PropertyAccessors/PropertyAccessor.php	PropertyAccessor	9	ported	crates/mongodb-odm/src/mapping/property_accessors.rs
 src/Mapping/PropertyAccessors/PropertyAccessorFactory.php	PropertyAccessorFactory	21	ported	crates/mongodb-odm/src/mapping/property_accessors.rs
 src/Mapping/PropertyAccessors/RawValuePropertyAccessor.php	RawValuePropertyAccessor	50	ported	crates/mongodb-odm/src/mapping/property_accessors.rs
 src/Mapping/PropertyAccessors/ReadonlyAccessor.php	ReadonlyAccessor	43	ported	crates/mongodb-odm/src/mapping/property_accessors.rs
-src/Mapping/PropertyAccessors/ReflectionReadonlyProperty.php	ReflectionReadonlyProperty	36	pending	
+src/Mapping/PropertyAccessors/ReflectionReadonlyProperty.php	ReflectionReadonlyProperty	36	ported	crates/mongodb-odm/src/mapping/legacy_reflection_fields.rs
 src/Mapping/PropertyAccessors/TypedNoDefaultPropertyAccessor.php	TypedNoDefaultPropertyAccessor	52	ported	crates/mongodb-odm/src/mapping/property_accessors.rs
-src/Mapping/TimeSeries/Granularity.php	Granularity	8	pending	
+src/Mapping/TimeSeries/Granularity.php	Granularity	8	ported	crates/mongodb-odm/src/mapping/attributes.rs
 src/MongoDBException.php	MongoDBException	129	ported	crates/mongodb-odm/src/mongodb_exception.rs
-src/PersistentCollection.php	PersistentCollection	15	ported	crates/mongodb-odm/src/persistent_collection.rs
-src/PersistentCollection/AbstractPersistentCollectionFactory.php	AbstractPersistentCollectionFactory	24	pending	
-src/PersistentCollection/DefaultPersistentCollectionFactory.php	DefaultPersistentCollectionFactory	10	pending	
-src/PersistentCollection/DefaultPersistentCollectionGenerator.php	DefaultPersistentCollectionGenerator	285	pending	
-src/PersistentCollection/PersistentCollectionCompatibility.php	PersistentCollectionCompatibility PersistentCollectionCompatibility	376	pending	
-src/PersistentCollection/PersistentCollectionException.php	PersistentCollectionException	63	pending	
-src/PersistentCollection/PersistentCollectionFactory.php	PersistentCollectionFactory	9	pending	
-src/PersistentCollection/PersistentCollectionGenerator.php	PersistentCollectionGenerator	7	pending	
-src/PersistentCollection/PersistentCollectionInterface.php	PersistentCollectionInterface	33	ported	crates/mongodb-odm/src/persistent_collection.rs
-src/PersistentCollection/PersistentCollectionTrait.php	PersistentCollectionTrait	285	ported	crates/mongodb-odm/src/persistent_collection.rs
-src/Persisters/CollectionPersister.php	CollectionPersister	311	pending	
+src/PersistentCollection.php	PersistentCollection	15	ported	crates/mongodb-odm/src/persistent_collection/mod.rs
+src/PersistentCollection/AbstractPersistentCollectionFactory.php	AbstractPersistentCollectionFactory	24	ported	crates/mongodb-odm/src/persistent_collection/factory.rs
+src/PersistentCollection/DefaultPersistentCollectionFactory.php	DefaultPersistentCollectionFactory	10	ported	crates/mongodb-odm/src/persistent_collection/factory.rs
+src/PersistentCollection/DefaultPersistentCollectionGenerator.php	DefaultPersistentCollectionGenerator	285	ported	crates/mongodb-odm/src/persistent_collection/generator.rs
+src/PersistentCollection/PersistentCollectionCompatibility.php	PersistentCollectionCompatibility PersistentCollectionCompatibility	376	ported	crates/mongodb-odm/src/persistent_collection/mod.rs
+src/PersistentCollection/PersistentCollectionException.php	PersistentCollectionException	63	ported	crates/mongodb-odm/src/persistent_collection/exception.rs
+src/PersistentCollection/PersistentCollectionFactory.php	PersistentCollectionFactory	9	ported	crates/mongodb-odm/src/persistent_collection/factory.rs
+src/PersistentCollection/PersistentCollectionGenerator.php	PersistentCollectionGenerator	7	ported	crates/mongodb-odm/src/persistent_collection/generator.rs
+src/PersistentCollection/PersistentCollectionInterface.php	PersistentCollectionInterface	33	ported	crates/mongodb-odm/src/persistent_collection/mod.rs
+src/PersistentCollection/PersistentCollectionTrait.php	PersistentCollectionTrait	285	ported	crates/mongodb-odm/src/persistent_collection/mod.rs
+src/Persisters/CollectionPersister.php	CollectionPersister	311	ported	crates/mongodb-odm/src/persisters/collection_persister.rs
 src/Persisters/DocumentPersister.php	DocumentPersister	1005	ported	crates/mongodb-odm/src/persisters/document_persister.rs
 src/Persisters/PersistenceBuilder.php	PersistenceBuilder	312	ported	crates/mongodb-odm/src/persisters/persistence_builder.rs
-src/Proxy/Autoloader.php	Autoloader	47	pending	
-src/Proxy/Factory/LazyGhostProxyFactory.php	LazyGhostProxyFactory	270	pending	
+src/Proxy/Autoloader.php	Autoloader	47	n/a: the port generates no PHP classes	
+src/Proxy/Factory/LazyGhostProxyFactory.php	LazyGhostProxyFactory	270	n/a: the port makes lazy objects without proxy classes	
 src/Proxy/Factory/NativeLazyObjectFactory.php	NativeLazyObjectFactory	96	ported	crates/mongodb-odm/src/proxy.rs
 src/Proxy/Factory/ProxyFactory.php	ProxyFactory	8	ported	crates/mongodb-odm/src/proxy.rs
-src/Proxy/Factory/StaticProxyFactory.php	StaticProxyFactory	118	pending	
-src/Proxy/FileLocator.php	FileLocator	16	pending	
-src/Proxy/InternalProxy.php	InternalProxy	7	pending	
-src/Proxy/Resolver/CachingClassNameResolver.php	CachingClassNameResolver	18	pending	
-src/Proxy/Resolver/ClassNameResolver.php	ClassNameResolver	6	pending	
-src/Proxy/Resolver/LazyGhostProxyClassNameResolver.php	LazyGhostProxyClassNameResolver	21	pending	
-src/Proxy/Resolver/ProxyManagerClassNameResolver.php	ProxyManagerClassNameResolver	24	pending	
-src/Query/Builder.php	Builder	666	pending	
-src/Query/CriteriaMerger.php	CriteriaMerger	20	pending	
-src/Query/Expr.php	Expr	628	pending	
-src/Query/Filter/BsonFilter.php	BsonFilter	28	pending	
-src/Query/FilterCollection.php	FilterCollection	78	pending	
-src/Query/Query.php	Query	295	pending	
-src/Query/QueryExpressionVisitor.php	QueryExpressionVisitor	69	pending	
-src/Query/ReferencePrimer.php	ReferencePrimer	149	pending	
+src/Proxy/Factory/StaticProxyFactory.php	StaticProxyFactory	118	n/a: the port makes lazy objects without proxy classes	
+src/Proxy/FileLocator.php	FileLocator	16	n/a: the port generates no PHP classes	
+src/Proxy/InternalProxy.php	InternalProxy	7	n/a: the port makes lazy objects without proxy classes	
+src/Proxy/Resolver/CachingClassNameResolver.php	CachingClassNameResolver	18	n/a: a lazy object has the class of its document	
+src/Proxy/Resolver/ClassNameResolver.php	ClassNameResolver	6	n/a: a lazy object has the class of its document	
+src/Proxy/Resolver/LazyGhostProxyClassNameResolver.php	LazyGhostProxyClassNameResolver	21	n/a: a lazy object has the class of its document	
+src/Proxy/Resolver/ProxyManagerClassNameResolver.php	ProxyManagerClassNameResolver	24	n/a: a lazy object has the class of its document	
+src/Query/Builder.php	Builder	666	ported	crates/mongodb-odm/src/query/builder.rs
+src/Query/CriteriaMerger.php	CriteriaMerger	20	ported	crates/mongodb-odm/src/query/criteria_merger.rs
+src/Query/Expr.php	Expr	628	ported	crates/mongodb-odm/src/query/expr.rs
+src/Query/Filter/BsonFilter.php	BsonFilter	28	ported	crates/mongodb-odm/src/query/filter.rs
+src/Query/FilterCollection.php	FilterCollection	78	ported	crates/mongodb-odm/src/query/filter_collection.rs
+src/Query/Query.php	Query	295	ported	crates/mongodb-odm/src/query/query_impl.rs
+src/Query/QueryExpressionVisitor.php	QueryExpressionVisitor	69	ported	crates/mongodb-odm/src/query/query_expression_visitor.rs
+src/Query/ReferencePrimer.php	ReferencePrimer	149	ported	crates/mongodb-odm/src/query/reference_primer.rs
 src/Repository/AbstractRepositoryFactory.php	AbstractRepositoryFactory	56	ported	crates/mongodb-odm/src/repository.rs
-src/Repository/DefaultGridFSRepository.php	DefaultGridFSRepository	81	pending	
+src/Repository/DefaultGridFSRepository.php	DefaultGridFSRepository	81	ported	crates/mongodb-odm/src/repository/grid_fs.rs
 src/Repository/DefaultRepositoryFactory.php	DefaultRepositoryFactory	12	ported	crates/mongodb-odm/src/repository.rs
 src/Repository/DocumentRepository.php	DocumentRepository	140	ported	crates/mongodb-odm/src/repository.rs
-src/Repository/GridFSRepository.php	GridFSRepository	11	pending	
+src/Repository/GridFSRepository.php	GridFSRepository	11	ported	crates/mongodb-odm/src/repository/grid_fs.rs
 src/Repository/RepositoryFactory.php	RepositoryFactory	8	ported	crates/mongodb-odm/src/repository.rs
-src/Repository/UploadOptions.php	UploadOptions	8	pending	
+src/Repository/UploadOptions.php	UploadOptions	8	ported	crates/mongodb-odm/src/repository/grid_fs.rs
 src/Repository/ViewRepository.php	ViewRepository	8	pending	
-src/SchemaException.php	SchemaException	16	pending	
-src/SchemaManager.php	SchemaManager	784	ported	crates/mongodb-odm/src/schema_manager.rs
-src/Tools/Console/Command/ClearCache/MetadataCommand.php	MetadataCommand	42	pending	
-src/Tools/Console/Command/CommandCompatibility.php	CommandCompatibility CommandCompatibility CommandCompatibility	43	pending	
-src/Tools/Console/Command/GenerateHydratorsCommand.php	GenerateHydratorsCommand	85	pending	
-src/Tools/Console/Command/GeneratePersistentCollectionsCommand.php	GeneratePersistentCollectionsCommand	97	pending	
-src/Tools/Console/Command/GenerateProxiesCommand.php	GenerateProxiesCommand	85	pending	
-src/Tools/Console/Command/QueryCommand.php	QueryCommand	90	pending	
+src/SchemaException.php	SchemaException	16	ported	crates/mongodb-odm/src/schema_exception.rs
+src/SchemaManager.php	SchemaManager	784	ported	crates/mongodb-odm/src/schema_manager.rs crates/mongodb-odm/src/schema_manager/search_indexes.rs crates/mongodb-odm/src/schema_manager/sharding.rs crates/mongodb-odm/src/schema_manager/validators.rs
+src/Tools/Console/Command/ClearCache/MetadataCommand.php	MetadataCommand	42	ported	crates/mongodb-odm/src/tools/console/command/clear_cache/metadata_command.rs
+src/Tools/Console/Command/CommandCompatibility.php	CommandCompatibility CommandCompatibility CommandCompatibility	43	n/a: only for the method signatures of different Symfony versions	
+src/Tools/Console/Command/GenerateHydratorsCommand.php	GenerateHydratorsCommand	85	ported	crates/mongodb-odm/src/tools/console/command/generate_hydrators_command.rs
+src/Tools/Console/Command/GeneratePersistentCollectionsCommand.php	GeneratePersistentCollectionsCommand	97	ported	crates/mongodb-odm/src/tools/console/command/generate_persistent_collections_command.rs
+src/Tools/Console/Command/GenerateProxiesCommand.php	GenerateProxiesCommand	85	ported	crates/mongodb-odm/src/tools/console/command/generate_proxies_command.rs
+src/Tools/Console/Command/QueryCommand.php	QueryCommand	90	ported	crates/mongodb-odm/src/tools/console/command/query_command.rs
 src/Tools/Console/Command/Schema/AbstractCommand.php	AbstractCommand	96	ported	crates/mongodb-odm/src/tools/console/command/schema/abstract_command.rs
-src/Tools/Console/Command/Schema/AbstractCommandCompatibility.php	AbstractCommandCompatibility AbstractCommandCompatibility	21	pending	
+src/Tools/Console/Command/Schema/AbstractCommandCompatibility.php	AbstractCommandCompatibility AbstractCommandCompatibility	21	n/a: only for the method signatures of different Symfony versions	
 src/Tools/Console/Command/Schema/CreateCommand.php	CreateCommand	110	ported	crates/mongodb-odm/src/tools/console/command/schema/create_command.rs
 src/Tools/Console/Command/Schema/DropCommand.php	DropCommand	107	ported	crates/mongodb-odm/src/tools/console/command/schema/drop_command.rs
 src/Tools/Console/Command/Schema/SearchIndexWaitTrait.php	SearchIndexWaitTrait	74	ported	crates/mongodb-odm/src/tools/console/command/schema/search_index_wait_trait.rs
-src/Tools/Console/Command/Schema/ShardCommand.php	ShardCommand	50	pending	
-src/Tools/Console/Command/Schema/UpdateCommand.php	UpdateCommand	91	pending	
-src/Tools/Console/Command/Schema/ValidateCommand.php	ValidateCommand	46	pending	
+src/Tools/Console/Command/Schema/ShardCommand.php	ShardCommand	50	ported	crates/mongodb-odm/src/tools/console/command/schema/shard_command.rs
+src/Tools/Console/Command/Schema/UpdateCommand.php	UpdateCommand	91	ported	crates/mongodb-odm/src/tools/console/command/schema/update_command.rs
+src/Tools/Console/Command/Schema/ValidateCommand.php	ValidateCommand	46	ported	crates/mongodb-odm/src/tools/console/command/schema/validate_command.rs
 src/Tools/Console/Helper/DocumentManagerHelper.php	DocumentManagerHelperCompatibility DocumentManagerHelperCompatibility DocumentManagerHelper	36	ported	crates/mongodb-odm/src/tools/console/helper/document_manager_helper.rs
-src/Tools/Console/MetadataFilter.php	MetadataFilter	42	pending	
-src/Tools/ResolveTargetDocumentListener.php	ResolveTargetDocumentListener	75	pending	
-src/Types/AbstractVectorType.php	AbstractVectorType	91	pending	
-src/Types/BinDataByteArrayType.php	BinDataByteArrayType	7	ported	crates/mongodb-odm/src/types.rs
-src/Types/BinDataCustomType.php	BinDataCustomType	7	ported	crates/mongodb-odm/src/types.rs
-src/Types/BinDataFuncType.php	BinDataFuncType	7	ported	crates/mongodb-odm/src/types.rs
-src/Types/BinDataMD5Type.php	BinDataMD5Type	7	ported	crates/mongodb-odm/src/types.rs
-src/Types/BinDataType.php	BinDataType	33	ported	crates/mongodb-odm/src/types.rs
-src/Types/BinDataUUIDRFC4122Type.php	BinDataUUIDRFC4122Type	7	ported	crates/mongodb-odm/src/types.rs
-src/Types/BinDataUUIDType.php	BinDataUUIDType	7	ported	crates/mongodb-odm/src/types.rs
-src/Types/BinaryUuidType.php	BinaryUuidType	60	pending	
-src/Types/BooleanType.php	BooleanType	21	ported	crates/mongodb-odm/src/types.rs
-src/Types/ClosureToPHP.php	ClosureToPHP	12	ported	crates/mongodb-odm/src/types.rs
-src/Types/CollectionType.php	CollectionType	23	ported	crates/mongodb-odm/src/types.rs
-src/Types/CustomIdType.php	CustomIdType	21	ported	crates/mongodb-odm/src/types.rs
-src/Types/DateImmutableType.php	DateImmutableType	29	ported	crates/mongodb-odm/src/types.rs
-src/Types/DateType.php	DateType	85	ported	crates/mongodb-odm/src/types.rs
-src/Types/Decimal128Type.php	Decimal128Type	34	pending	
-src/Types/FloatType.php	FloatType	25	ported	crates/mongodb-odm/src/types.rs
-src/Types/HashType.php	HashType	22	ported	crates/mongodb-odm/src/types.rs
-src/Types/IdType.php	IdType	33	ported	crates/mongodb-odm/src/types.rs
-src/Types/Incrementable.php	Incrementable	6	ported	crates/mongodb-odm/src/types.rs
-src/Types/Int64Type.php	Int64Type	17	ported	crates/mongodb-odm/src/types.rs
-src/Types/IntIdType.php	IntIdType	5	ported	crates/mongodb-odm/src/types.rs
-src/Types/IntType.php	IntType	30	ported	crates/mongodb-odm/src/types.rs
-src/Types/InvalidTypeException.php	InvalidTypeException	11	ported	crates/mongodb-odm/src/types.rs
-src/Types/KeyType.php	KeyType	22	ported	crates/mongodb-odm/src/types.rs
-src/Types/ObjectIdType.php	ObjectIdType	32	ported	crates/mongodb-odm/src/types.rs
-src/Types/RawType.php	RawType	21	ported	crates/mongodb-odm/src/types.rs
-src/Types/StringType.php	StringType	22	ported	crates/mongodb-odm/src/types.rs
-src/Types/TimestampType.php	TimestampType	25	ported	crates/mongodb-odm/src/types.rs
-src/Types/Type.php	Type	172	ported	crates/mongodb-odm/src/types.rs
-src/Types/VectorFloat32Type.php	VectorFloat32Type	10	pending	
-src/Types/VectorInt8Type.php	VectorInt8Type	10	pending	
-src/Types/VectorPackedBitType.php	VectorPackedBitType	10	pending	
-src/Types/Versionable.php	Versionable	6	ported	crates/mongodb-odm/src/types.rs
+src/Tools/Console/MetadataFilter.php	MetadataFilter	42	ported	crates/mongodb-odm/src/tools/console/metadata_filter.rs
+src/Tools/ResolveTargetDocumentListener.php	ResolveTargetDocumentListener	75	ported	crates/mongodb-odm/src/tools/resolve_target_document_listener.rs
+src/Types/AbstractVectorType.php	AbstractVectorType	91	ported	crates/mongodb-odm/src/types/vector_type.rs
+src/Types/BinDataByteArrayType.php	BinDataByteArrayType	7	ported	crates/mongodb-odm/src/types/mod.rs
+src/Types/BinDataCustomType.php	BinDataCustomType	7	ported	crates/mongodb-odm/src/types/mod.rs
+src/Types/BinDataFuncType.php	BinDataFuncType	7	ported	crates/mongodb-odm/src/types/mod.rs
+src/Types/BinDataMD5Type.php	BinDataMD5Type	7	ported	crates/mongodb-odm/src/types/mod.rs
+src/Types/BinDataType.php	BinDataType	33	ported	crates/mongodb-odm/src/types/mod.rs
+src/Types/BinDataUUIDRFC4122Type.php	BinDataUUIDRFC4122Type	7	ported	crates/mongodb-odm/src/types/mod.rs
+src/Types/BinDataUUIDType.php	BinDataUUIDType	7	ported	crates/mongodb-odm/src/types/mod.rs
+src/Types/BinaryUuidType.php	BinaryUuidType	60	ported	crates/mongodb-odm/src/types/binary_uuid_type.rs
+src/Types/BooleanType.php	BooleanType	21	ported	crates/mongodb-odm/src/types/mod.rs
+src/Types/ClosureToPHP.php	ClosureToPHP	12	ported	crates/mongodb-odm/src/types/mod.rs
+src/Types/CollectionType.php	CollectionType	23	ported	crates/mongodb-odm/src/types/mod.rs
+src/Types/CustomIdType.php	CustomIdType	21	ported	crates/mongodb-odm/src/types/mod.rs
+src/Types/DateImmutableType.php	DateImmutableType	29	ported	crates/mongodb-odm/src/types/mod.rs
+src/Types/DateType.php	DateType	85	ported	crates/mongodb-odm/src/types/mod.rs
+src/Types/Decimal128Type.php	Decimal128Type	34	ported	crates/mongodb-odm/src/types/decimal128_type.rs
+src/Types/FloatType.php	FloatType	25	ported	crates/mongodb-odm/src/types/mod.rs
+src/Types/HashType.php	HashType	22	ported	crates/mongodb-odm/src/types/mod.rs
+src/Types/IdType.php	IdType	33	ported	crates/mongodb-odm/src/types/mod.rs
+src/Types/Incrementable.php	Incrementable	6	ported	crates/mongodb-odm/src/types/mod.rs
+src/Types/Int64Type.php	Int64Type	17	ported	crates/mongodb-odm/src/types/mod.rs
+src/Types/IntIdType.php	IntIdType	5	ported	crates/mongodb-odm/src/types/mod.rs
+src/Types/IntType.php	IntType	30	ported	crates/mongodb-odm/src/types/mod.rs
+src/Types/InvalidTypeException.php	InvalidTypeException	11	ported	crates/mongodb-odm/src/types/mod.rs
+src/Types/KeyType.php	KeyType	22	ported	crates/mongodb-odm/src/types/mod.rs
+src/Types/ObjectIdType.php	ObjectIdType	32	ported	crates/mongodb-odm/src/types/mod.rs
+src/Types/RawType.php	RawType	21	ported	crates/mongodb-odm/src/types/mod.rs
+src/Types/StringType.php	StringType	22	ported	crates/mongodb-odm/src/types/mod.rs
+src/Types/TimestampType.php	TimestampType	25	ported	crates/mongodb-odm/src/types/mod.rs
+src/Types/Type.php	Type	172	ported	crates/mongodb-odm/src/types/mod.rs
+src/Types/VectorFloat32Type.php	VectorFloat32Type	10	ported	crates/mongodb-odm/src/types/vector_type.rs
+src/Types/VectorInt8Type.php	VectorInt8Type	10	ported	crates/mongodb-odm/src/types/vector_type.rs
+src/Types/VectorPackedBitType.php	VectorPackedBitType	10	ported	crates/mongodb-odm/src/types/vector_type.rs
+src/Types/Versionable.php	Versionable	6	ported	crates/mongodb-odm/src/types/mod.rs
 src/UnitOfWork.php	UnitOfWork	1782	ported	crates/mongodb-odm/src/unit_of_work.rs
-src/Utility/CollectionHelper.php	CollectionHelper	32	ported	crates/mongodb-odm/src/mapping/class_metadata.rs
-src/Utility/EncryptedFieldsMapGenerator.php	EncryptedFieldsMapGenerator	102	pending	
-src/Utility/LifecycleEventManager.php	LifecycleEventManager	183	ported	crates/mongodb-odm/src/proxy.rs crates/mongodb-odm/src/unit_of_work.rs
+src/Utility/CollectionHelper.php	CollectionHelper	32	ported	crates/mongodb-odm/src/mapping/class_metadata.rs crates/mongodb-odm/src/persistent_collection/mod.rs
+src/Utility/EncryptedFieldsMapGenerator.php	EncryptedFieldsMapGenerator	102	ported	crates/mongodb-odm/src/utility.rs
+src/Utility/LifecycleEventManager.php	LifecycleEventManager	183	ported	crates/mongodb-odm/src/lifecycle_event_manager.rs crates/mongodb-odm/src/proxy.rs

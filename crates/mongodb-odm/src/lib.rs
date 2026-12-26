@@ -1,6 +1,6 @@
 //! Rust port of [doctrine/mongodb-odm](https://github.com/doctrine/mongodb-odm),
-//! the Doctrine MongoDB Object Document Mapper: the parts
-//! doctrine/mongodb-odm-bundle and zenstruck/foundry use.
+//! the Doctrine MongoDB Object Document Mapper. `docs/differences.md` of the
+//! repository lists the differences from PHP.
 //!
 //! Upstream: none
 

@@ -15,6 +15,16 @@
 
 mod array_collection;
 mod documents;
+#[allow(
+    clippy::pedantic,
+    clippy::nursery,
+    clippy::absolute_paths,
+    clippy::type_complexity,
+    clippy::redundant_closure_call,
+    clippy::disallowed_methods,
+    clippy::should_implement_trait,
+    reason = "PHP's functions and classes for the converted tests, with PHP's names and signatures"
+)]
 mod php;
 mod support;
 #[allow(
@@ -36,6 +46,9 @@ mod schema_manager_test;
 mod functional {
     mod references_test;
     mod remove_test;
+}
+mod mapping {
+    mod simplified_xml_driver_test;
 }
 mod proxy {
     mod factory {
