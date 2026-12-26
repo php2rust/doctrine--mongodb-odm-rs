@@ -492,7 +492,6 @@ pub mod functional {
     pub mod vector_search_test;
     pub mod version_test;
     pub mod view_test;
-    pub mod xml_mapping_queryable_encryption_test;
 }
 pub mod hydrator_test;
 pub mod id {

@@ -60,7 +60,10 @@ fn is_equal(a: &Value, b: &Value, delta: f64, depth: usize) -> bool {
                 return true;
             }
             if let (Some(x), Some(y)) = (date(x), date(y)) {
-                return x.timestamp() == y.timestamp() && x.microsecond() == y.microsecond();
+                let seconds = |date: &DateTimeImmutable| {
+                    date.timestamp() as f64 + f64::from(date.microsecond()) / 1e6
+                };
+                return (seconds(&x) - seconds(&y)).abs() <= delta;
             }
             if x.class() != y.class() {
                 return false;

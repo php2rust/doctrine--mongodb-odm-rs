@@ -58,6 +58,11 @@ pub fn create_mock(class: impl ToValue) -> Value {
     })
 }
 
+/// Whether the object is a mock.
+pub fn is_mock(object: &super::Object) -> bool {
+    object.downcast_ref::<Mock>().is_some()
+}
+
 fn matcher(times: Times) -> Value {
     Value::new_object(Matcher(times))
 }

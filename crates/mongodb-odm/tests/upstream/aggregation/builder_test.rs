@@ -281,16 +281,18 @@ fn testPipelineConvertsTypes() {
             .call("field", args!["id"])?
             .call(
                 "expression",
-                args![builder.call("expr", &[])?.call(
-                    "cond",
-                    args![
+                args![
+                    builder.call("expr", &[])?.call(
+                        "cond",
+                        args![
                             builder
                                 .call("expr", &[])?
                                 .call("lt", args!["$createdAt", date_time])?,
                             true,
                             false
                         ]
-                )?],
+                    )?
+                ],
             )?
             .call("field", args!["numPosts"])?
             .call("sum", args![1])?

@@ -6,8 +6,8 @@
 
 pub mod aggregation;
 pub mod apm;
-mod array_collection;
 mod arguments;
+mod array_collection;
 pub mod configuration;
 mod deprecation;
 pub mod document_manager;

@@ -89,7 +89,8 @@ static FAIL_POINTS: Mutex<()> = Mutex::new(());
 static TYPES: RwLock<()> = RwLock::new(());
 
 /// Such tests.
-const CHANGE_TYPES: [&str; 4] = [
+const CHANGE_TYPES: [&str; 5] = [
+    "DocumentPersisterTest",
     "CustomTypeTest",
     "CustomMappingTest",
     "CustomFieldMappingTest",
@@ -147,6 +148,10 @@ fn run_set(class: &'static TestClass, test: &str, set: &str, body: impl Fn(&Case
     }
     eprintln!("{}::{test}{set}", class.name);
     let short = class.name.rsplit('\\').next().unwrap();
+    if ATLAS.contains(&short) && std::env::var("DOCTRINE_MONGODB_ATLAS").is_err() {
+        eprintln!("skipped: DOCTRINE_MONGODB_ATLAS is not set");
+        return;
+    }
     let (mut _shared, mut _alone) = (None, None);
     if CHANGE_TYPES.contains(&short) {
         _alone = Some(TYPES.write().unwrap_or_else(PoisonError::into_inner));
@@ -154,6 +159,7 @@ fn run_set(class: &'static TestClass, test: &str, set: &str, body: impl Fn(&Case
         _shared = Some(TYPES.read().unwrap_or_else(PoisonError::into_inner));
     }
     let _released = FailPoint;
+    let _types = _alone.is_some().then_some(DefaultTypes);
     let this = Case::new(class, test);
     let result = (class.properties)(&this, &[])
         .and_then(|_| (class.set_up)(&this, &[]))
@@ -165,6 +171,23 @@ fn run_set(class: &'static TestClass, test: &str, set: &str, body: impl Fn(&Case
         Err(thrown) => panic!("{}::{test}{set} threw {thrown}", class.name),
     }
 }
+
+/// Forgets the types that a test added.
+struct DefaultTypes;
+
+impl Drop for DefaultTypes {
+    fn drop(&mut self) {
+        php2rs_doctrine_mongodb_odm::types::reset_types();
+    }
+}
+
+/// Upstream's tests of the group `atlas`: they need a server with Atlas
+/// Search.
+const ATLAS: [&str; 3] = [
+    "AtlasSearchTest",
+    "SchemaManagerWaitForSearchIndexesTest",
+    "VectorSearchTest",
+];
 
 /// Gives the fail point back at the end of a test.
 struct FailPoint;
@@ -310,7 +333,7 @@ impl Drop for Inner {
 
 /// `DocumentManager::create($client, $config, $eventManager)`.
 pub fn create(a: &[Value]) -> R {
-    let client = native::<Client>(&param(a, 0)).cloned();
+    let client = super::child_classes::client(&param(a, 0))?;
     let configuration = param(a, 1);
     let configuration =
         native::<ConfigurationHandle>(&configuration).map(|handle| handle.read(Clone::clone));
@@ -389,7 +412,13 @@ pub fn client(_: &Case) -> R {
 
 /// `BaseTestCase::getUri()`.
 pub fn getUri(_: &Case, _: &[Value]) -> R {
-    Ok(server().to_value())
+    // The fail points are for the commands of this application only.
+    Ok(server()
+        .map(|uri| {
+            let separator = if uri.contains('?') { "&" } else { "/?" };
+            format!("{uri}{separator}appName={}", database())
+        })
+        .to_value())
 }
 
 /// `$this->markTestSkipped($message)`.

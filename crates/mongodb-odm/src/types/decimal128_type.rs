@@ -3,7 +3,9 @@
 //!
 //! Upstream: doctrine/mongodb-odm src/Types/Decimal128Type.php
 
+use std::cell::Cell;
 use std::cmp::Ordering;
+use std::iter;
 
 use php2rs_compatibility_tools::value::{Thrown, Value, ops};
 use php2rs_mongodb_mongodb::php2rs_ext_mongodb::bson::Decimal128;
@@ -79,7 +81,19 @@ fn combine(a: &[u8], b: &[u8], subtract: bool) -> Vec<u8> {
     result
 }
 
-/// `bcadd($left, $right, 0)`, or `bcsub()`.
+thread_local! {
+    /// PHP's `bcmath.scale`: 0 until [`bcscale`] changes it.
+    static SCALE: Cell<usize> = const { Cell::new(0) };
+}
+
+/// PHP's `bcscale($scale)`: the number of decimals that the differences and
+/// versions of [`Decimal128Type`] keep, on this thread. Gives the number
+/// from before.
+pub fn bcscale(scale: usize) -> usize {
+    SCALE.replace(scale)
+}
+
+/// `bcadd($left, $right)`, or `bcsub()`.
 fn bc_add(left: &str, right: &str, subtract: bool) -> Result<String, Thrown> {
     let parse = |position: usize, text: &str| {
         Decimal::parse(text).ok_or_else(|| {
@@ -108,16 +122,26 @@ fn bc_add(left: &str, right: &str, subtract: bool) -> Result<String, Thrown> {
     } else {
         (a.negative, combine(&left, &right, true))
     };
-    let integer: String = digits[..length - scale]
-        .iter()
-        .skip_while(|digit| **digit == 0)
-        .map(|digit| char::from(b'0' + digit))
-        .collect();
-    Ok(match (integer.is_empty(), negative) {
-        (true, _) => "0".to_owned(),
-        (false, true) => format!("-{integer}"),
-        (false, false) => integer,
-    })
+    let (integer, decimals) = digits.split_at(length - scale);
+    let zeros = integer.iter().take_while(|digit| **digit == 0).count();
+    let integer = &integer[zeros.min(integer.len() - 1)..];
+    let kept = SCALE.get();
+    let decimals = decimals.iter().chain(iter::repeat(&0)).take(kept);
+    let mut result = String::new();
+    if negative
+        && integer
+            .iter()
+            .chain(decimals.clone())
+            .any(|digit| *digit != 0)
+    {
+        result.push('-');
+    }
+    result.extend(integer.iter().map(|digit| char::from(b'0' + digit)));
+    if kept > 0 {
+        result.push('.');
+    }
+    result.extend(decimals.map(|digit| char::from(b'0' + digit)));
+    Ok(result)
 }
 
 fn text(value: &Value) -> Result<String, Thrown> {
@@ -173,7 +197,7 @@ impl Type for Decimal128Type {
 
 #[cfg(test)]
 mod tests {
-    use super::bc_add;
+    use super::{bc_add, bcscale};
 
     #[test]
     fn sums_are_those_of_bcmath() {
@@ -196,6 +220,17 @@ mod tests {
             assert_eq!(Ok(sum.to_owned()), bc_add(left, right, false));
             assert_eq!(Ok(difference.to_owned()), bc_add(left, right, true));
         }
+        let before = bcscale(2);
+        for (left, right, sum, difference) in [
+            ("0.70", "0.50", "1.20", "0.20"),
+            ("-0.004", "0", "0.00", "0.00"),
+            ("1", "2.005", "3.00", "-1.00"),
+            ("-0.05", "0.1", "0.05", "-0.15"),
+        ] {
+            assert_eq!(Ok(sum.to_owned()), bc_add(left, right, false));
+            assert_eq!(Ok(difference.to_owned()), bc_add(left, right, true));
+        }
+        assert_eq!(2, bcscale(before));
         let error = bc_add("1e3", "1", false).unwrap_err();
         assert_eq!(
             "bcadd(): Argument #1 ($num1) is not well-formed",

@@ -10,7 +10,9 @@ use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable, T
 use php2rs_compatibility_tools::value::iteration::PhpIterator;
 use php2rs_compatibility_tools::value::object::GenericObject;
 use php2rs_compatibility_tools::value::stream::Resource;
-use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value, date_create, ops};
+use php2rs_compatibility_tools::value::{
+    Key, Object, PhpArray, PhpObject, Thrown, Value, date_create, ops,
+};
 use php2rs_doctrine_event_manager::EventArgs;
 use php2rs_doctrine_mongodb_odm::id::{
     GeneratorObject, IdGenerator, IncrementGenerator, ObjectIdGenerator, UuidGenerator,
@@ -20,6 +22,7 @@ use php2rs_doctrine_mongodb_odm::iterator::{
 };
 use php2rs_doctrine_mongodb_odm::mapping::class_metadata::ClassMetadata;
 use php2rs_doctrine_mongodb_odm::mapping::class_metadata_factory::ClassMetadataFactory;
+use php2rs_doctrine_mongodb_odm::object::DocumentObject;
 use php2rs_doctrine_mongodb_odm::persistent_collection::PersistentCollection;
 use php2rs_doctrine_mongodb_odm::persistent_collection::factory::{
     DefaultPersistentCollectionFactory, PersistentCollectionFactory,
@@ -28,6 +31,7 @@ use php2rs_doctrine_mongodb_odm::persistent_collection::generator::{
     DefaultPersistentCollectionGenerator, PersistentCollectionGenerator,
 };
 use php2rs_doctrine_mongodb_odm::persisters::collection_persister::CollectionPersister;
+use php2rs_doctrine_mongodb_odm::persisters::document_persister::DocumentPersister;
 use php2rs_doctrine_mongodb_odm::persisters::persistence_builder::PersistenceBuilder;
 use php2rs_doctrine_mongodb_odm::query::ReferencePrimer;
 use php2rs_doctrine_mongodb_odm::repository::{
@@ -35,16 +39,18 @@ use php2rs_doctrine_mongodb_odm::repository::{
 };
 use php2rs_doctrine_mongodb_odm::tools::ResolveTargetDocumentListener;
 use php2rs_doctrine_mongodb_odm::types::{DateImmutableType, DateType};
-use php2rs_doctrine_mongodb_odm::unit_of_work::Hints;
+use php2rs_doctrine_mongodb_odm::unit_of_work::{Hints, UnitOfWork};
 use php2rs_doctrine_mongodb_odm::utility::EncryptedFieldsMapGenerator;
 use php2rs_doctrine_mongodb_odm::{DocumentManager, DocumentRepository, event, hydrator};
+use php2rs_mongodb_mongodb::builder::Pipeline;
+use php2rs_mongodb_mongodb::php2rs_ext_mongodb::driver::Manager;
 
 use super::natives::{php_iterator, primer};
 use super::objects::{
     self, Event, FiltersHandle, IntoPhp, MetadataFactoryHandle, Native, UnitOfWorkHandle, argument,
     native, wrap,
 };
-use super::{Php, R, ToValue, args, array, error, param, text};
+use super::{Php, R, ToValue, args, array, child_classes, error, param, text};
 
 const ODM: &str = "Doctrine\\ODM\\MongoDB\\";
 
@@ -214,7 +220,9 @@ impl Native for PartHandle {
     fn address(&self) -> Option<usize> {
         match self {
             Self::Collections(factory) => Some(Arc::as_ptr(factory).cast::<()>() as usize),
-            Self::CollectionClasses(generator) => Some(Arc::as_ptr(generator).cast::<()>() as usize),
+            Self::CollectionClasses(generator) => {
+                Some(Arc::as_ptr(generator).cast::<()>() as usize)
+            }
             _ => None,
         }
     }
@@ -232,9 +240,9 @@ impl Native for PartHandle {
                     .create(dm, argument(a, 1)?, argument(a, 2)?)
                     .map(|collection| Value::Object(collection))
             })(),
-            (Self::CollectionClasses(generator), "loadClass") => {
-                generator.load_class(&text(&a[0]), ops::to_int(&a[1])).into_php()
-            }
+            (Self::CollectionClasses(generator), "loadClass") => generator
+                .load_class(&text(&a[0]), ops::to_int(&a[1]))
+                .into_php(),
             (Self::EncryptedFields(factory), "getEncryptedFieldsMap") => {
                 EncryptedFieldsMapGenerator::new(factory)
                     .get_encrypted_fields_map()
@@ -280,7 +288,10 @@ impl GeneratorHandle {
     /// The generator of the library.
     pub fn generator(&self) -> R<Arc<dyn IdGenerator>> {
         let options = self.options.lock().unwrap();
-        fn with(mut generator: impl IdGenerator + 'static, options: &[(String, Value)]) -> R<Arc<dyn IdGenerator>> {
+        fn with(
+            mut generator: impl IdGenerator + 'static,
+            options: &[(String, Value)],
+        ) -> R<Arc<dyn IdGenerator>> {
             for (name, value) in options {
                 assert!(generator.set_option(name, value)?);
             }
@@ -317,6 +328,36 @@ impl Native for GeneratorHandle {
         };
         generator_method(&generator, name, a)
     }
+}
+
+/// A generator of `unserialize()`.
+pub fn unserialized_generator(class: &str, properties: &PhpArray) -> Option<R> {
+    if ![
+        IncrementGenerator::CLASS,
+        UuidGenerator::CLASS,
+        ObjectIdGenerator::CLASS,
+    ]
+    .contains(&class)
+    {
+        return None;
+    }
+    let options = properties
+        .iter()
+        .filter(|(_, value)| !value.is_null())
+        .map(|(name, value)| {
+            let name = text(&name.to_value());
+            (name.rsplit('\0').next().unwrap().to_owned(), value.clone())
+        })
+        .collect();
+    let handle = GeneratorHandle {
+        class: class.to_owned(),
+        options: Arc::new(Mutex::new(options)),
+    };
+    Some(
+        handle
+            .generator()
+            .map(|generator| Value::new_object(GeneratorObject(generator))),
+    )
 }
 
 /// `$generator->$name(...$arguments)`.
@@ -422,11 +463,141 @@ impl ResultIterator for Hydrating {
     }
 }
 
+/// `new \ReflectionProperty($persister, 'collection')`.
+#[derive(Debug)]
+struct PersisterCollection;
+
+impl PhpObject for PersisterCollection {
+    fn class(&self) -> &'static str {
+        "ReflectionProperty"
+    }
+
+    fn properties(&self) -> PhpArray {
+        PhpArray::new()
+    }
+
+    fn call_method(&self, name: &str, a: &[Value]) -> Option<R> {
+        (name == "setValue").then(|| {
+            let persister = native::<Arc<DocumentPersister>>(&a[0]).unwrap();
+            persister.set_collection(child_classes::collection(&a[1])?.unwrap());
+            Ok(Value::Null)
+        })
+    }
+}
+
+/// A `ReflectionMethod`, a `ReflectionObject` or its `ReflectionProperty`,
+/// for the private parts of the library that upstream's tests look at, and
+/// the `ReflectionClass` of a document.
+#[derive(Debug)]
+struct Reflection {
+    class: String,
+    name: String,
+}
+
+impl PhpObject for Reflection {
+    fn class(&self) -> &str {
+        &self.class
+    }
+
+    fn properties(&self) -> PhpArray {
+        PhpArray::new()
+    }
+
+    fn call_method(&self, name: &str, a: &[Value]) -> Option<R> {
+        Some(match name {
+            "invoke" => a[0].call(&self.name, &a[1..]),
+            "getProperty" => Ok(Value::new_object(Self {
+                class: "ReflectionProperty".to_owned(),
+                name: text(&a[0]),
+            })),
+            "getValue" => a[0].get(&self.name),
+            "markLazyObjectAsInitialized" => {
+                let document = a[0].object().downcast_ref::<DocumentObject>().unwrap();
+                document.mark_lazy_object_as_initialized();
+                Ok(Value::Null)
+            }
+            _ => return None,
+        })
+    }
+}
+
+/// `$metadata->getReflectionClass()`.
+pub fn reflection_class(class: &str) -> Value {
+    Value::new_object(Reflection {
+        class: "ReflectionClass".to_owned(),
+        name: class.to_owned(),
+    })
+}
+
+/// A private property of the unit of work: a number, or an array of which
+/// only the length is known.
+pub fn unit_of_work_property(unit: &UnitOfWork, name: &str) -> Option<Value> {
+    let shown = format!("{unit:?}");
+    let snake: String = name
+        .chars()
+        .flat_map(|letter| {
+            let break_before = letter.is_ascii_uppercase().then_some('_');
+            break_before
+                .into_iter()
+                .chain([letter.to_ascii_lowercase()])
+        })
+        .collect();
+    let (_, rest) = shown.split_once(&format!(" {snake}: "))?;
+    let number = rest.split([',', ' ']).next()?.parse::<usize>().ok()?;
+    Some(if name == "commitsInProgress" {
+        Value::Int(i64::try_from(number).unwrap())
+    } else {
+        Value::Array(PhpArray::list(vec![Value::Null; number]))
+    })
+}
+
+/// `DateTimeZone`.
+#[derive(Debug)]
+struct Zone(PhpArray);
+
+impl PhpObject for Zone {
+    fn class(&self) -> &'static str {
+        "DateTimeZone"
+    }
+
+    fn properties(&self) -> PhpArray {
+        self.0.clone()
+    }
+
+    fn call_method(&self, name: &str, _: &[Value]) -> Option<R> {
+        (name == "getName").then(|| Ok(self.0.get(&Key::from("name")).cloned().unwrap_or_default()))
+    }
+}
+
+/// `new DateTimeZone($name)`.
+pub fn zone(name: Value) -> Value {
+    Value::new_object(Zone(PhpArray::from_iter([("name", name)])))
+}
+
 /// `new $class(...$arguments)`.
 pub fn new(class: &str, a: &[Value]) -> Option<R> {
     if class == "ArrayIterator" {
         let elements = a.first().map_or_else(|| Ok(Vec::new()), Php::each);
         return Some(elements.and_then(|elements| Iter::new(elements, false, None).into_php()));
+    }
+    if class == "ReflectionProperty"
+        && native::<Arc<DocumentPersister>>(&a[0]).is_some()
+        && text(&a[1]) == "collection"
+    {
+        return Some(Ok(Value::new_object(PersisterCollection)));
+    }
+    if class == "ReflectionMethod" || class == "ReflectionObject" {
+        return Some(Ok(Value::new_object(Reflection {
+            class: class.to_owned(),
+            name: a.get(1).map(text).unwrap_or_default(),
+        })));
+    }
+    if class == "MongoDB\\Driver\\Manager" {
+        let none = PhpArray::new();
+        return Some(Manager::new(None, &none).map(Manager::object));
+    }
+    if class == "MongoDB\\Builder\\Pipeline" {
+        return Some(Pipeline::new(&PhpArray::list(a.iter().cloned())));
     }
     if class.starts_with("PersistentCollections\\") && class.ends_with("Persistent") {
         let dm = Arc::downgrade(&dm_of(&a[1]));
@@ -435,7 +606,9 @@ pub fn new(class: &str, a: &[Value]) -> Option<R> {
     }
     let name = class.strip_prefix(ODM)?;
     Some(match name {
-        "Id\\IncrementGenerator" | "Id\\UuidGenerator" | "Id\\ObjectIdGenerator"
+        "Id\\IncrementGenerator"
+        | "Id\\UuidGenerator"
+        | "Id\\ObjectIdGenerator"
         | "Id\\AutoGenerator" => GeneratorHandle {
             class: class.to_owned(),
             options: Arc::default(),
@@ -463,7 +636,8 @@ pub fn new(class: &str, a: &[Value]) -> Option<R> {
         "Persisters\\PersistenceBuilder" => PersistenceBuilder::new(&dm_of(&a[0])).into_php(),
         "Persisters\\CollectionPersister" => CollectionPersister::new(&dm_of(&a[0])).into_php(),
         "Event\\PreLoadEventArgs" => (|| {
-            let event = event::PreLoadEventArgs::new(argument(a, 0)?, dm_of(&a[1]), argument(a, 2)?);
+            let event =
+                event::PreLoadEventArgs::new(argument(a, 0)?, dm_of(&a[1]), argument(a, 2)?);
             Event::PreLoad(event).into_php()
         })(),
         "Event\\OnClassMetadataNotFoundEventArgs" => Event::OnClassMetadataNotFound(
@@ -536,11 +710,7 @@ fn resource(value: &Value) -> &Resource {
 
 /// The methods of a repository that its Rust type does not have by name.
 pub fn repository_method(this: &Arc<DocumentRepository>, name: &str, a: &[Value]) -> Option<R> {
-    let filename = |index: usize| {
-        a.get(index)
-            .filter(|name| !name.is_null())
-            .map(super::text)
-    };
+    let filename = |index: usize| a.get(index).filter(|name| !name.is_null()).map(super::text);
     Some((|| match name {
         "getClassMetadata" => {
             let dm = this.get_document_manager()?;
@@ -611,23 +781,19 @@ fn modify(date: &DateTimeImmutable, modifier: &str) -> DateTimeImmutable {
 
 /// `$timezone`, as an object.
 fn zone_object(zone: &TimeZone) -> Value {
-    Value::new_object(GenericObject::new(
-        "DateTimeZone",
-        PhpArray::from_iter([(Key::from("name"), Value::from(zone.name()))]),
-    ))
+    self::zone(Value::from(zone.name()))
 }
 
 /// The methods of `DateTime` and `DateTimeImmutable`.
 pub fn date_method(this: &Value, date: &DateTimeImmutable, name: &str, a: &[Value]) -> Option<R> {
     let changed = match name {
+        "setTimeZone" => return date_method(this, date, "setTimezone", a),
         "format" => return Some(Ok(Value::from(date.format(&text(&a[0]))))),
         "getTimestamp" => return Some(Ok(Value::Int(date.timestamp()))),
         "getOffset" => return Some(Ok(Value::Int(date.offset().into()))),
         "getTimezone" => return Some(Ok(zone_object(&date.timezone()))),
         "modify" => modify(date, &text(&a[0])),
-        "setTimestamp" => {
-            DateTimeImmutable::from_timestamp(ops::to_int(&a[0]), 0, date.timezone())
-        }
+        "setTimestamp" => DateTimeImmutable::from_timestamp(ops::to_int(&a[0]), 0, date.timezone()),
         "setTimezone" => {
             let name = text(&a[0].get("name").unwrap());
             date.set_timezone(TimeZone::identifier(&name).unwrap())
@@ -635,7 +801,10 @@ pub fn date_method(this: &Value, date: &DateTimeImmutable, name: &str, a: &[Valu
         _ => return None,
     };
     Some(Ok(match this.object().downcast_ref::<DateTime>() {
-        Some(_) => DateTime::object(changed),
+        Some(mutable) => {
+            mutable.set(changed);
+            this.clone()
+        }
         None => changed.object(),
     }))
 }

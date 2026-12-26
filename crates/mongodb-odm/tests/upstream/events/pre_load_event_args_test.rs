@@ -2,9 +2,6 @@
 
 use crate::php::*;
 
-const GROUP: &str = "Documents\\Group";
-const PRE_LOAD_EVENT_ARGS: &str = "Doctrine\\ODM\\MongoDB\\Event\\PreLoadEventArgs";
-
 const TEST: TestClass = TestClass {
     name: "Doctrine\\ODM\\MongoDB\\Tests\\Events\\PreLoadEventArgsTest",
     ..TestClass::BASE
@@ -13,20 +10,21 @@ const TEST: TestClass = TestClass {
 #[test]
 fn testGetData() {
     run(&TEST, "testGetData", |this| {
-        let document = new(GROUP, args!["test"])?;
-        let dm = this.dm();
-        let data = array! { "id" => "1234", "name" => "test" };
-
-        let event_args = new(PRE_LOAD_EVENT_ARGS, args![document, dm, data])?;
-        let data_owner = event_args.clone();
-        let mut event_args_data = event_args.call("getData", &[])?;
-
-        assert_equals("test", event_args_data.at("name")?);
-
-        event_args_data.write(&[at("name")], "alt name")?;
-        data_owner.call("setData", args![event_args_data])?;
-
-        assert_equals("alt name", data.at("name")?);
+        let document = new("Documents\\Group", args!["test"])?;
+        let event_args = new(
+            "Doctrine\\ODM\\MongoDB\\Event\\PreLoadEventArgs",
+            args![
+                document,
+                this.dm(),
+                array! { "id" => "1234", "name" => "test" }
+            ],
+        )?;
+        let mut data = event_args.call("getData", &[])?;
+        assert_equals("test", data.at("name")?);
+        // PHP changes the data through a reference.
+        data.write(&[at("name")], "alt name")?;
+        event_args.call("setData", args![data])?;
+        assert_equals("alt name", event_args.call("getData", &[])?.at("name")?);
         Ok(())
     });
 }

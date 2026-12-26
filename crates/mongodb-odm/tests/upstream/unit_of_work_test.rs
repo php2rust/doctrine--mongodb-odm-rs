@@ -15,7 +15,6 @@ const PRE_UPDATE_LISTENER_MOCK: &str =
     "Doctrine\\ODM\\MongoDB\\Tests\\Mocks\\PreUpdateListenerMock";
 const NOT_SAVED: &str = "Documents\\Functional\\NotSaved";
 const FILE: &str = "Documents\\File";
-const CLOSURE: &str = "Closure";
 const DATE_TIME: &str = "DateTime";
 const USER: &str = "Documents\\User";
 const FILE_WITHOUT_METADATA: &str = "Documents\\FileWithoutMetadata";
@@ -38,7 +37,6 @@ const FORUM_STAR: &str = "Documents\\ForumStar";
 const EXCEPTION_THROWING_LISTENER_MOCK: &str =
     "Doctrine\\ODM\\MongoDB\\Tests\\Mocks\\ExceptionThrowingListenerMock";
 const THROWABLE: &str = "Throwable";
-const UNIT_OF_WORK: &str = "Doctrine\\ODM\\MongoDB\\UnitOfWork";
 const COLLECTION: &str = "MongoDB\\Collection";
 const REFLECTION_PROPERTY: &str = "ReflectionProperty";
 const WRITE_CONCERN: &str = "MongoDB\\Driver\\WriteConcern";
@@ -481,24 +479,19 @@ fn testNoUpdatesOnGridFSFields() {
     run(&TEST, "testNoUpdatesOnGridFSFields", |this| {
         let file = new(FILE, &[])?;
 
-        let access = call_static(
-            CLOSURE,
-            "bind",
-            args![
-                {
-                    let this = this.clone();
-                    closure(move |a| {
-                        let property_value = param(a, 0);
-                        let value = param(a, 1);
-                        let this = &this;
-                        this.set(&text(&property_value), &value)?;
-                        Ok(Value::Null)
-                    })
-                },
-                file,
-                file
-            ],
-        )?;
+        let access = {
+            let this = &file;
+            {
+                let this = this.clone();
+                closure(move |a| {
+                    let property_value = param(a, 0);
+                    let value = param(a, 1);
+                    let this = &this;
+                    this.set(&text(&property_value), &value)?;
+                    Ok(Value::Null)
+                })
+            }
+        };
 
         access.invoke(args!["id", 1234])?;
         access.invoke(args!["filename", "foo"])?;
@@ -538,24 +531,19 @@ fn testComputingChangesetForFileWithoutMetadataThrowsNoError() {
         |this| {
             let file = new(FILE_WITHOUT_METADATA, &[])?;
 
-            let access = call_static(
-                CLOSURE,
-                "bind",
-                args![
-                    {
-                        let this = this.clone();
-                        closure(move |a| {
-                            let property_value = param(a, 0);
-                            let value = param(a, 1);
-                            let this = &this;
-                            this.set(&text(&property_value), &value)?;
-                            Ok(Value::Null)
-                        })
-                    },
-                    file,
-                    file
-                ],
-            )?;
+            let access = {
+                let this = &file;
+                {
+                    let this = this.clone();
+                    closure(move |a| {
+                        let property_value = param(a, 0);
+                        let value = param(a, 1);
+                        let this = &this;
+                        this.set(&text(&property_value), &value)?;
+                        Ok(Value::Null)
+                    })
+                }
+            };
 
             access.invoke(args!["filename", "foo"])?;
 
@@ -1136,18 +1124,10 @@ fn testCommitsInProgressIsUpdatedOnException() {
         match result {
             Ok(()) => {}
             Err(thrown) if thrown_is(&thrown, THROWABLE) => {
-                let get_commits_in_progress = call_static(
-                    CLOSURE,
-                    "bind",
-                    args![
-                        closure(|a| {
-                            let unit_of_work = param(a, 0);
-                            unit_of_work.get("commitsInProgress")
-                        }),
-                        this.dm().call("getUnitOfWork", &[])?,
-                        UNIT_OF_WORK
-                    ],
-                )?;
+                let get_commits_in_progress = closure(|a| {
+                    let unit_of_work = param(a, 0);
+                    unit_of_work.get("commitsInProgress")
+                });
 
                 assert_same(
                     0,

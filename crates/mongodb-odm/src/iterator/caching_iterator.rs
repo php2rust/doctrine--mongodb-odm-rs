@@ -128,6 +128,10 @@ impl PhpIterator for CachingIterator {
 }
 
 impl ResultIterator for CachingIterator {
+    fn count(&mut self) -> Option<Result<i64, Thrown>> {
+        Some(Self::count(self).map(|count| i64::try_from(count).unwrap_or(i64::MAX)))
+    }
+
     fn to_array(&mut self) -> Result<PhpArray, Thrown> {
         self.exhaust_iterator()?;
         let mut array = PhpArray::new();

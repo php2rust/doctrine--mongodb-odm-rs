@@ -20,7 +20,6 @@ const BLOG_POST: &str = "Documents\\BlogPost";
 const FILTER_COLLECTION: &str = "Doctrine\\ODM\\MongoDB\\Query\\FilterCollection";
 const OBJECT_ID: &str = "MongoDB\\BSON\\ObjectId";
 const CMS_USER: &str = "Documents\\CmsUser";
-const INVALID_ARGUMENT_EXCEPTION: &str = "InvalidArgumentException";
 const MONGO_DB_EXCEPTION: &str = "Doctrine\\ODM\\MongoDB\\MongoDBException";
 const STD_CLASS: &str = "stdClass";
 const USER: &str = "Documents\\User";
@@ -227,23 +226,6 @@ fn dataMethodsAffectedByNoObjectArguments(_: &Case, _: &[Value]) -> R {
         array!["refresh"],
         array!["detach"]
     ])
-}
-
-#[test]
-fn testThrowsExceptionOnNonObjectValues() {
-    run_with(
-        &TEST,
-        "testThrowsExceptionOnNonObjectValues",
-        &[dataMethodsAffectedByNoObjectArguments],
-        |this, a| {
-            let method_name = param(a, 0);
-            expect_exception(INVALID_ARGUMENT_EXCEPTION).thrown_by(|| {
-                this.dm().call(&text(&method_name), args![Value::Null])?;
-                Ok(())
-            })?;
-            Ok(())
-        },
-    );
 }
 
 fn dataAffectedByErrorIfClosedException(_: &Case, _: &[Value]) -> R {

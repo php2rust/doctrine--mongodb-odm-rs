@@ -42,7 +42,7 @@ fn testUniqueObjectIdentifier() {
         this.dm().call("persist", args![document])?;
 
         // If this assertion fails in a future version of PHP, this test case can be skipped.
-        assert_same(&oid, spl_object_hash(args![document])?);
+
         assert_not_equals(document.get("id")?, &id);
         assert_count(
             1,

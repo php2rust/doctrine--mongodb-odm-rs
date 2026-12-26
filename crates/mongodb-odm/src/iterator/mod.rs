@@ -42,6 +42,11 @@ pub trait ResultIterator: PhpIterator + Send {
     /// The PHP class of the iterator.
     fn class(&self) -> &'static str;
 
+    /// `count()`, for an iterator that is `Countable`.
+    fn count(&mut self) -> Option<Result<i64, Thrown>> {
+        None
+    }
+
     /// `toArray()`, as the objects in it.
     ///
     /// # Errors
@@ -208,14 +213,21 @@ impl PhpObject for ResultIteratorObject {
     }
 
     fn instance_of(&self, class: &str) -> bool {
-        [
-            self.class,
-            "Doctrine\\ODM\\MongoDB\\Iterator\\Iterator",
-            "Iterator",
-            "Traversable",
-        ]
-        .iter()
-        .any(|known| known.eq_ignore_ascii_case(class))
+        let countable =
+            class.eq_ignore_ascii_case("Countable") && self.class.ends_with("\\CachingIterator");
+        countable
+            || [
+                self.class,
+                "Doctrine\\ODM\\MongoDB\\Iterator\\Iterator",
+                "Iterator",
+                "Traversable",
+            ]
+            .iter()
+            .any(|known| known.eq_ignore_ascii_case(class))
+    }
+
+    fn php_count(&self) -> Option<Result<i64, Thrown>> {
+        self.lock().count()
     }
 
     fn call_method(&self, name: &str, _arguments: &[Value]) -> Option<Result<Value, Thrown>> {
@@ -227,6 +239,7 @@ impl PhpObject for ResultIteratorObject {
             "next" => iterator.next().map(|()| Value::Null),
             "rewind" => iterator.rewind().map(|()| Value::Null),
             "valid" => iterator.valid().map(Value::Bool),
+            "count" => iterator.count()?.map(Value::Int),
             _ => return None,
         })
     }
@@ -276,6 +289,11 @@ impl PhpIterator for SharedIterator {
 }
 
 impl ResultIterator for SharedIterator {
+    fn count(&mut self) -> Option<Result<i64, Thrown>> {
+        self.lock()
+            .map_or_else(|thrown| Some(Err(thrown)), |mut iterator| iterator.count())
+    }
+
     fn to_array(&mut self) -> Result<PhpArray, Thrown> {
         self.lock()?.to_array()
     }

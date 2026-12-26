@@ -20,7 +20,7 @@ use std::fmt;
 use std::sync::{Arc, LazyLock, RwLock};
 
 pub use binary_uuid_type::BinaryUuidType;
-pub use decimal128_type::Decimal128Type;
+pub use decimal128_type::{Decimal128Type, bcscale};
 use php2rs_compatibility_tools::value::datetime::{
     DateTime, DateTimeImmutable, date_default_timezone_get,
 };
@@ -898,14 +898,15 @@ const BUILTIN_NAMES: [&str; 30] = [
 ];
 
 /// `Type::$typesMap` with `Type::$typeObjects`: one instance per name.
-static TYPES: LazyLock<RwLock<Vec<(String, TypeRef)>>> = LazyLock::new(|| {
-    RwLock::new(
-        BUILTIN_NAMES
-            .iter()
-            .filter_map(|name| builtin(name).map(|t| ((*name).to_owned(), t)))
-            .collect(),
-    )
-});
+static TYPES: LazyLock<RwLock<Vec<(String, TypeRef)>>> =
+    LazyLock::new(|| RwLock::new(default_types()));
+
+fn default_types() -> Vec<(String, TypeRef)> {
+    BUILTIN_NAMES
+        .iter()
+        .filter_map(|name| builtin(name).map(|t| ((*name).to_owned(), t)))
+        .collect()
+}
 
 /// `Type::getType($type)`: `InvalidTypeException` for an unknown name.
 pub fn get_type(name: &str) -> Result<TypeRef, Thrown> {
@@ -962,6 +963,11 @@ pub fn override_type(name: &str, type_object: TypeRef) -> Result<(), Thrown> {
     }
     register_type(name, type_object);
     Ok(())
+}
+
+/// `Type::$typesMap` with its default value: forgets the registered types.
+pub fn reset_types() {
+    *TYPES.write().ignore_poison() = default_types();
 }
 
 /// `Type::getTypesMap()`: the names and the classes.

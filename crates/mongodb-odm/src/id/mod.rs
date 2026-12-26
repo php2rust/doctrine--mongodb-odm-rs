@@ -9,8 +9,8 @@ mod alnum_generator;
 mod symfony_uuid_generator;
 mod uuid_generator;
 
-use std::collections::HashMap;
 use std::any::Any;
+use std::collections::HashMap;
 use std::fmt;
 use std::sync::{Arc, LazyLock, RwLock};
 

@@ -169,10 +169,8 @@ impl<'a> FromArgument<'a> for &'a Hints {
 
 impl FromArgument<'_> for Hints {
     fn from_argument(value: Option<&Value>) -> R<Self> {
-        Ok(Self::from_array(argument(
-            std::slice::from_ref(value_of(value)),
-            0,
-        )?))
+        let hints: Option<&PhpArray> = argument(std::slice::from_ref(value_of(value)), 0)?;
+        Ok(Self::from_array(hints.unwrap_or(&EMPTY)))
     }
 }
 
@@ -975,6 +973,9 @@ impl Native for Arc<ClassMetadata> {
     }
 
     fn call(&self, _: &Value, name: &str, a: &[Value]) -> Option<R> {
+        if name == "getReflectionClass" {
+            return Some(Ok(super::library::reflection_class(self.name())));
+        }
         methods!(self, name, a;
             get_field_mapping(0) get_field_mappings()
             get_identifier_value(0) get_identifier_object(0) set_identifier_value(0, 1)
@@ -1474,14 +1475,21 @@ impl Native for Event {
             }
             Self::DocumentNotFound(event) => {
                 methods!(event, name, a;
-                    get_identifier() is_exception_disabled() disable_exception(0)
+                    get_identifier() is_exception_disabled()
                 );
+                if name == "disableException" {
+                    let disable = a.first().is_none_or(Value::is_truthy);
+                    return Some(event.disable_exception(disable).into_php());
+                }
             }
             Self::OnClassMetadataNotFound(event) => {
                 methods!(event, name, a;
                     get_class_name() get_document_manager() get_found_metadata()
                     set_found_metadata(0)
                 );
+                if name == "getObjectManager" {
+                    return Some(event.get_document_manager().into_php());
+                }
             }
             Self::Lifecycle(_) | Self::Other => {}
         }

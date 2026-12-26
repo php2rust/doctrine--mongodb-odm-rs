@@ -132,9 +132,7 @@ fn remap_association(
 
     match mapping.get(&Key::from("association")) {
         Some(Value::Int(REFERENCE_ONE)) => class.map_one_reference(new_mapping),
-        Some(Value::Int(REFERENCE_MANY)) => {
-            class.map_many_reference(new_mapping)
-        }
+        Some(Value::Int(REFERENCE_MANY)) => class.map_many_reference(new_mapping),
         Some(Value::Int(EMBED_ONE)) => class.map_one_embedded(new_mapping),
         Some(Value::Int(EMBED_MANY)) => class.map_many_embedded(new_mapping),
         _ => return Ok(()),

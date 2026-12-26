@@ -230,7 +230,7 @@ fn getTraversableThatThrows(_: &Case, a: &[Value]) -> R {
     let mut yielded = Yielded::new();
     for (_, item) in items.each()? {
         if item.is(EXCEPTION) {
-            return throw(&item);
+            return Ok(yielded.fail(item));
         }
 
         yielded.value(item);

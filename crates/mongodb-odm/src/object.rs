@@ -496,7 +496,10 @@ impl PhpObject for DocumentObject {
         if !is_collection(self) {
             return None;
         }
-        Some(self.call_method("remove", std::slice::from_ref(offset))?.map(|_| ()))
+        Some(
+            self.call_method("remove", std::slice::from_ref(offset))?
+                .map(|_| ()),
+        )
     }
 }
 

@@ -26,7 +26,7 @@ use php2rs_doctrine_mongodb_odm::query::{
     CriteriaMerger, Query, QueryExpressionVisitor, QueryOptions,
 };
 use php2rs_doctrine_persistence::mapping::driver::{ClassNames, MappingDriver};
-use php2rs_mongodb_mongodb::Collection;
+use php2rs_mongodb_mongodb::builder;
 use php2rs_mongodb_mongodb::php2rs_ext_mongodb::bson::{Binary, VectorType};
 
 use super::objects::{IntoPhp, Native, QueryBuilder, argument, native};
@@ -202,6 +202,18 @@ pub fn call_static(class: &str, name: &str, a: &[Value]) -> Option<R> {
         ("Doctrine\\Common\\Collections\\Criteria", "create") => {
             CriteriaHandle(Mutex::new(Criteria::create())).into_php()
         }
+        ("MongoDB\\Builder\\Stage", "set") => {
+            argument::<PhpArray>(a, 0).and_then(builder::stage::set)
+        }
+        ("MongoDB\\Builder\\Expression", "fieldPath") => {
+            builder::expression::field_path(&text(&a[0]))
+        }
+        ("MongoDB\\Builder\\Expression", "add") => {
+            builder::expression::add(PhpArray::list(a.iter().cloned()))
+        }
+        ("MongoDB\\Builder\\Expression", "multiply") => {
+            builder::expression::multiply(PhpArray::list(a.iter().cloned()))
+        }
         ("Doctrine\\Common\\Collections\\Criteria", "expr") => BuilderHandle.into_php(),
         ("MongoDB\\BSON\\Binary", "fromVector") => {
             let case = text(&a[1].get("name").unwrap());
@@ -210,15 +222,13 @@ pub fn call_static(class: &str, name: &str, a: &[Value]) -> Option<R> {
                 .and_then(|vector| Binary::from_vector(vector, kind.unwrap()))
                 .map(Binary::object)
         }
-        ("Doctrine\\ODM\\MongoDB\\Mapping\\MappingException", "invalidTargetDocument") => {
-            Ok(super::exceptions::exception(
-                &mapping_exception::invalid_target_document(
-                    &text(&a[0]),
-                    &text(&a[1]),
-                    &text(&a[2]),
-                ),
-            ))
-        }
+        ("Doctrine\\ODM\\MongoDB\\Mapping\\MappingException", "invalidTargetDocument") => Ok(
+            super::exceptions::exception(&mapping_exception::invalid_target_document(
+                &text(&a[0]),
+                &text(&a[1]),
+                &text(&a[2]),
+            )),
+        ),
         (
             "Doctrine\\ODM\\MongoDB\\Mapping\\MappingException",
             "invalidClassInReferenceDiscriminatorMap",
@@ -258,7 +268,7 @@ fn query(a: &[Value]) -> R {
     Query::new(
         native::<Arc<DocumentManager>>(&a[0]).unwrap().clone(),
         argument(a, 1)?,
-        native::<Collection>(&a[2]).unwrap().clone(),
+        super::child_classes::collection(&a[2])?.unwrap(),
         argument(a, 3)?,
         argument::<Option<PhpArray>>(a, 4)?.unwrap_or_default(),
         QueryOptions::default(),
@@ -574,6 +584,7 @@ impl Native for CriteriaHandle {
                 criteria.r#where(part(&a[0]).unwrap());
                 fluent(Ok(()))
             }
+            "getWhereExpression" if criteria.get_where_expression().is_none() => Ok(Value::Null),
             "andWhere" => fluent(criteria.and_where(part(&a[0]).unwrap()).map(|_| ())),
             "orWhere" => fluent(criteria.or_where(part(&a[0]).unwrap()).map(|_| ())),
             "orderBy" => {

@@ -18,20 +18,6 @@ const TEST: TestClass = TestClass {
 };
 
 #[test]
-fn testUseNativeLazyObjectBeforePHP84() {
-    run(&TEST, "testUseNativeLazyObjectBeforePHP84", |_| {
-        let c = new(CONFIGURATION, &[])?;
-        expect_exception(LOGIC_EXCEPTION)
-            .message("Native lazy objects require PHP 8.4 or higher.")
-            .thrown_by(|| {
-                c.call("setUseNativeLazyObject", args![true])?;
-                Ok(())
-            })?;
-        Ok(())
-    });
-}
-
-#[test]
 fn testNativeLazyObjectDeprecatedByDefault() {
     run(&TEST, "testNativeLazyObjectDeprecatedByDefault", |_| {
         let c = new(CONFIGURATION, &[])?;

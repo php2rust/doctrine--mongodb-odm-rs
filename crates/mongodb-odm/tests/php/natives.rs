@@ -29,11 +29,11 @@ use php2rs_mongodb_mongodb::{Client, Collection};
 use symfony_uid::value::{Uid, UidValue};
 use symfony_uid::{Uuid, UuidClass};
 
+use super::library::PartHandle;
 use super::objects::{
     self, ConfigurationHandle, EventManagerHandle, FromArgument, IntoPhp, SchemaManagerHandle,
     TypeHandle, argument, native, wrap,
 };
-use super::library::PartHandle;
 use super::{Php, R, ToValue, args, classes, error, exceptions, param, text};
 
 /// `new $class(...$arguments)`.
@@ -41,7 +41,9 @@ pub fn new(class: &str, a: &[Value]) -> R {
     if let Some(object) = new_native(class.trim_start_matches('\\'), a) {
         return object;
     }
-    if let Some(object) = classes::new_declared(class, a) {
+    let class = class.trim_start_matches('\\');
+    let internal = !class.contains('\\') && class.ends_with("Exception");
+    if !internal && let Some(object) = classes::new_declared(class, a) {
         return object;
     }
     if class.ends_with("Exception") || class.ends_with("Error") {
@@ -107,12 +109,7 @@ fn new_native(class: &str, a: &[Value]) -> Option<R> {
         "SplObjectStorage" => Ok(Value::new_object(SplObjectStorage::new())),
         "DateTime" => date(a).map(DateTime::object),
         "DateTimeImmutable" => date(a).map(DateTimeImmutable::object),
-        "DateTimeZone" => Ok(Value::new_object(
-            php2rs_compatibility_tools::value::object::GenericObject::new(
-                "DateTimeZone",
-                PhpArray::from_iter([(Key::from("name"), a[0].clone())]),
-            ),
-        )),
+        "DateTimeZone" => Ok(super::library::zone(a[0].clone())),
         "Doctrine\\Common\\Collections\\ArrayCollection" => {
             argument(a, 0).map(ArrayCollectionObject::value)
         }
@@ -614,6 +611,9 @@ fn collection(this: &Value, name: &str, a: &[Value]) -> Option<R> {
 }
 
 pub fn get(this: &Value, name: &str) -> Option<R> {
+    if let Some(unit) = native::<objects::UnitOfWorkHandle>(this) {
+        return super::library::unit_of_work_property(unit, name).map(Ok);
+    }
     objects::get(this, name)
 }
 

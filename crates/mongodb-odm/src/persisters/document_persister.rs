@@ -11,7 +11,7 @@
     reason = "the document manager and metadata are shared"
 )]
 
-use std::sync::{Arc, Weak};
+use std::sync::{Arc, Mutex, Weak};
 
 use php2rs_compatibility_tools::value::object::{EnumCase, StdClass};
 use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value, php_array};
@@ -30,6 +30,7 @@ use crate::mapping::class_metadata::{
 use crate::mongodb_exception::MAPPING_EXCEPTION;
 use crate::persistent_collection::{PersistentCollection, exception};
 use crate::persisters::persistence_builder::PersistenceBuilder;
+use crate::poison::IgnorePoison as _;
 use crate::query::{Builder, CriteriaMerger, Primers, Query, ReferencePrimer};
 use crate::types::TypeRef;
 use crate::unit_of_work::Hints;
@@ -41,6 +42,8 @@ pub struct DocumentPersister {
     dm: Weak<DocumentManager>,
     class: Arc<ClassMetadata>,
     pb: PersistenceBuilder,
+    /// The collection that replaces the one of the document manager.
+    collection: Mutex<Option<Collection>>,
 }
 
 fn is_list_of_keys(value: &PhpArray, keys: &[&str]) -> bool {
@@ -67,6 +70,7 @@ impl DocumentPersister {
             dm: Arc::downgrade(dm),
             class,
             pb: PersistenceBuilder::new(dm),
+            collection: Mutex::new(None),
         }
     }
 
@@ -82,7 +86,16 @@ impl DocumentPersister {
     }
 
     fn collection(&self) -> Result<Collection, Thrown> {
+        if let Some(collection) = &*self.collection.lock().ignore_poison() {
+            return Ok(collection.clone());
+        }
         self.dm()?.get_document_collection(self.class.name())
+    }
+
+    /// Makes the persister work on another collection than the document
+    /// manager's.
+    pub fn set_collection(&self, collection: Collection) {
+        *self.collection.lock().ignore_poison() = Some(collection);
     }
 
     /// `getWriteOptions($options)`: the default commit options, the class

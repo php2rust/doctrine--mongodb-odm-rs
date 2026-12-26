@@ -14,6 +14,7 @@
 
 pub mod assertions;
 pub mod bases;
+pub mod child_classes;
 pub mod classes;
 pub mod exceptions;
 pub mod functions;
@@ -564,6 +565,12 @@ impl Yielded {
     pub fn from(&mut self, values: impl ToValue) -> R<()> {
         self.pairs.extend(values.to_value().each()?);
         Ok(())
+    }
+
+    /// `throw $exception`, after the elements.
+    pub fn fail(self, exception: impl ToValue) -> Value {
+        let thrown = throw::<()>(exception).unwrap_err();
+        library::Iter::generator(self.pairs, Some(thrown))
     }
 
     pub fn finish(self) -> Value {

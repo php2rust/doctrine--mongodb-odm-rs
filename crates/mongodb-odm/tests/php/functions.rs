@@ -13,6 +13,7 @@ use php2rs_compatibility_tools::value::serialize::{self as serializer, Classes};
 use php2rs_compatibility_tools::value::stream::{self, Resource};
 use php2rs_compatibility_tools::value::{base64, functions as php};
 use php2rs_doctrine_mongodb_odm::mapping::class_metadata::{ClassMetadata, ClassMetadataInfo};
+use php2rs_doctrine_mongodb_odm::persistent_collection;
 use php2rs_doctrine_persistence::php_reflection::{self, ReflectionClass};
 use regex::Regex;
 
@@ -565,6 +566,9 @@ pub fn unserialize(a: &[Value]) -> R {
             Arc::new(move |properties| unserialized(&class, &properties)),
         );
     }
+    for class in ["Doctrine\\ODM\\MongoDB\\PersistentCollection"] {
+        persistent_collection::allow_unserialize(&mut classes, class);
+    }
     Ok(
         serializer::unserialize(&data, &classes, &Registry::default())
             .unwrap_or(Value::Bool(false)),
@@ -577,6 +581,9 @@ fn unserialized(class: &str, properties: &PhpArray) -> R<super::Object> {
         let metadata = ClassMetadata::new(&text(name))?;
         *metadata.write() = ClassMetadataInfo::unserialize(properties)?;
         return Ok(Arc::new(metadata).into_php()?.object().clone());
+    }
+    if let Some(generator) = super::library::unserialized_generator(class, properties) {
+        return Ok(generator?.object().clone());
     }
     let object = ReflectionClass::new(class)?.new_instance_without_constructor()?;
     for (name, value) in properties.iter() {
@@ -708,8 +715,10 @@ pub fn bcadd(a: &[Value]) -> R {
 }
 
 /// `bcscale($scale)`; [`bcadd`] always has two digits.
-pub fn bcscale(_: &[Value]) -> R {
-    Ok(2_i64.into())
+pub fn bcscale(a: &[Value]) -> R {
+    let scale = usize::try_from(ops::to_int(&a[0])).unwrap();
+    let before = php2rs_doctrine_mongodb_odm::types::bcscale(scale);
+    Ok(i64::try_from(before).unwrap().into())
 }
 
 fn resource(value: &Value) -> &Resource {
